@@ -170,7 +170,7 @@ function RollBody({ t }: { t: RollNote }) {
         <div className="mt-0.5 min-h-6 text-xs text-muted">
           {spinning ? <span className="leading-6">Rolling {t.result.expr}...</span> : <Faces r={t.result} tone={dieTone} />}
         </div>
-        {t.notes.length > 0 && <div className="mt-0.5 truncate text-[11px] text-faint">{t.notes.join(" / ")}</div>}
+        {t.notes.length > 0 && <div className="mt-0.5 text-[11px] leading-snug text-faint">{t.notes.join(" / ")}</div>}
       </div>
       <div key={spinning ? "spin" : "done"} className={`text-3xl font-bold tabular-nums ${tone} ${spinning ? "" : "roll-pop"}`}>
         {spinning ? shown : t.result.total}

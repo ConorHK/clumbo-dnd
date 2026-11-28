@@ -1,19 +1,59 @@
-import type { ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import type { Character } from "../model/types";
 import type { SheetState } from "../model/reduce";
-import { hasDice, mainDie, roll as rollExpr, sign } from "../model/rules";
+import { hasDice, mainDie, roll as rollExpr, sign, type Roll } from "../model/rules";
+import { critExpr, ridersFor, type Rider } from "../model/riders";
 import type { Send } from "./App";
 import { Btn, Card } from "./kit";
 import { Die } from "./dice";
 import { Term } from "./tips";
-import { useRoll } from "./toast";
+import { useRoll, useShowRoll } from "./toast";
 import { weaponAttacks } from "../model/items";
 import { ModeTags, useD20, useMods } from "./roller";
 import { SpellRow, isReady } from "./Spells";
 
 export function Actions({ c, s, send }: { c: Character; s: SheetState; send: Send }) {
   const roll = useRoll();
+  const showRoll = useShowRoll();
   const d20 = useD20();
+  const riders = ridersFor(c, s);
+  const [muted, setMuted] = useState<string[]>([]);
+  const [armed, setArmed] = useState<string[]>([]);
+  const [crit, setCrit] = useState(false);
+
+  // A new concentration target starts with its rider switched back on.
+  useEffect(() => setMuted([]), [s.concentration]);
+
+  const concentrating = (r: Rider) => !r.spellId || s.concentration === r.spellId;
+  const isOn = (r: Rider) => (r.spellId ? concentrating(r) && !muted.includes(r.id) : armed.includes(r.id));
+  const active = riders.filter(isOn);
+  const toggle = (r: Rider) => {
+    if (r.spellId) setMuted((m) => (m.includes(r.id) ? m.filter((x) => x !== r.id) : [...m, r.id]));
+    else setArmed((m) => (m.includes(r.id) ? m.filter((x) => x !== r.id) : [...m, r.id]));
+  };
+
+  const rollDamage = (a: { name: string; damage: string; type: string }) => {
+    const parts = [
+      { expr: a.damage, type: a.type, source: "" },
+      ...active.map((r) => ({ expr: r.dice, type: r.type ?? a.type, source: r.name })),
+    ].map((p) => ({ ...p, expr: crit ? critExpr(p.expr) : p.expr }));
+    if (!crit && active.length === 0) {
+      roll(`${a.name} damage`, a.damage);
+      return;
+    }
+    const rolls = parts.map((p) => rollExpr(p.expr));
+    const result: Roll = {
+      expr: parts.map((p) => p.expr).join("+"),
+      dice: rolls.flatMap((r) => r.dice),
+      total: rolls.reduce((sum, r) => sum + r.total, 0),
+    };
+    const breakdown = parts.map((p, i) => `${rolls[i]!.total} ${p.type}${p.source ? ` (${p.source})` : ""}`).join(" + ");
+    showRoll(`${a.name} damage${crit ? " (critical)" : ""}`, result, [breakdown]);
+    setArmed((m) => m.filter((id) => !riders.find((r) => r.id === id)?.oncePerTurn));
+    setCrit(false);
+  };
+
+  const extra = active.map((r) => `+${crit ? critExpr(r.dice) : r.dice}`).join(" ");
   const attackMods = useMods("attack");
   const quick = s.spells.filter(
     (x) => isReady(x, s, c) && (x.level === 0 || x.castingTime.includes("bonus") || x.castingTime.includes("reaction")),
@@ -43,6 +83,35 @@ export function Actions({ c, s, send }: { c: Character; s: SheetState; send: Sen
           </span>
         }
       >
+        <div className="flex flex-wrap items-center gap-1.5 border-b border-line px-3 py-2">
+          <span className="text-[11px] text-faint">On hit, add</span>
+          {riders.map((r) => (
+            <button
+              key={r.id}
+              type="button"
+              disabled={!concentrating(r)}
+              title={concentrating(r) ? r.text : `Cast ${r.name} first.`}
+              onClick={() => toggle(r)}
+              className={`rounded-full border px-2.5 py-1 text-[12px] font-medium ${
+                isOn(r) ? "border-accent/40 bg-accent/12 text-accent" : "border-line text-faint"
+              } disabled:opacity-50`}
+            >
+              {r.name} +{r.dice}
+              {r.type ? ` ${r.type}` : ""}
+              {r.oncePerTurn ? ", once per turn" : ""}
+            </button>
+          ))}
+          <button
+            type="button"
+            onClick={() => setCrit(!crit)}
+            title="Double every damage die on the next roll."
+            className={`rounded-full border px-2.5 py-1 text-[12px] font-medium ${
+              crit ? "border-danger/40 bg-danger/12 text-danger" : "border-line text-faint"
+            }`}
+          >
+            Critical hit
+          </button>
+        </div>
         <div className="divide-y divide-line">
           {attacks.map(({ a, item, ready }) => (
             <div key={a.name} className="flex items-center gap-3 px-3 py-2.5">
@@ -67,11 +136,17 @@ export function Actions({ c, s, send }: { c: Character; s: SheetState; send: Sen
               >
                 <IconLabel icon={<Die className="size-3.5 text-accent" />}>{sign(a.bonus + attackMods.flat)}</IconLabel>
               </Btn>
-              <Btn className="w-24 tabular-nums" disabled={!ready} onClick={() => roll(`${a.name} damage`, a.damage)}>
+              <Btn className="min-w-24 whitespace-nowrap tabular-nums" disabled={!ready} onClick={() => rollDamage(a)}>
                 {hasDice(a.damage) ? (
-                  <IconLabel icon={<Die sides={mainDie(a.damage)} className="size-3.5 text-accent" />}>{a.damage}</IconLabel>
+                  <IconLabel icon={<Die sides={mainDie(a.damage)} className="size-3.5 text-accent" />}>
+                    {crit ? critExpr(a.damage) : a.damage}
+                    {extra && <span className="text-accent"> {extra}</span>}
+                  </IconLabel>
                 ) : (
-                  sign(rollExpr(a.damage).total)
+                  <>
+                    {sign(rollExpr(a.damage).total)}
+                    {extra && <span className="text-accent"> {extra}</span>}
+                  </>
                 )}
               </Btn>
             </div>
