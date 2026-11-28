@@ -22,3 +22,16 @@ export const canEditLibrary = (u: User, item: LibraryItem, campaigns: Campaign[]
   const camp = campaigns.find((c) => c.id === item.campaignId);
   return !!camp && camp.dm === u.id;
 };
+
+export const inCampaign = (u: User, c: Campaign, characters: Character[]) =>
+  isDm(u, c) ||
+  !!c.players?.includes(u.id) ||
+  characters.some((ch) => c.members.includes(ch.id) && ch.owner === u.id);
+
+// Players may add only their own characters to a campaign they belong to.
+export function joinedMembers(u: User, cur: Campaign, next: Campaign, ownerOf: (id: string) => string | undefined) {
+  if (!cur.players?.includes(u.id)) return null;
+  const added = next.members.filter((m) => !cur.members.includes(m));
+  if (!added.length || added.some((m) => ownerOf(m) !== u.id)) return null;
+  return [...cur.members, ...added];
+}

@@ -4,7 +4,7 @@ import type { Server } from "bun";
 import type { Campaign, Character, LibraryItem, SyncRequest, SyncResponse, WireEvent } from "./src/model/types";
 import { importPdf, readPacks } from "./src/import/ddb-pdf";
 import { authConfigFromEnv, createAuth } from "./src/server/auth";
-import { canEditCharacter, canEditLibrary, canEditParty, isDm, type User } from "./src/model/perm";
+import { canEditCharacter, canEditLibrary, canEditParty, isDm, joinedMembers, type User } from "./src/model/perm";
 
 const host = process.env.HOST ?? "127.0.0.1";
 const port = Number(process.env.PORT ?? 8123);
@@ -77,12 +77,6 @@ const write = db.transaction((u: User, req: SyncRequest, rejected: Rejected) => 
   const campaigns = () => allCampaigns.all().map((r) => JSON.parse(r.body) as Campaign);
   const deny = (id: string) => rejected.docs.push(id);
 
-  for (const c of req.campaigns ?? []) {
-    const cur = parse<Campaign>(getCampaign.get(c.id));
-    const ok = cur ? isDm(u, cur) && (u.admin || c.dm === cur.dm) : u.admin || c.dm === u.id;
-    if (!ok) deny(c.id);
-    else changed += campaignTable.put.run({ id: c.id, body: JSON.stringify(c), seq: bump.get()!.v }).changes;
-  }
   for (const l of req.library ?? []) {
     const cur = parse<LibraryItem>(getLibrary.get(l.id));
     const camps = campaigns();
@@ -105,6 +99,21 @@ const write = db.transaction((u: User, req: SyncRequest, rejected: Rejected) => 
       continue;
     }
     changed += putChar.run({ id: c.id, body: JSON.stringify(body), seq: bump.get()!.v }).changes;
+  }
+  // Campaigns come after characters so a player can create a character and join with it in one sync.
+  for (const c of req.campaigns ?? []) {
+    const cur = parse<Campaign>(getCampaign.get(c.id));
+    let body = c;
+    let ok = cur ? isDm(u, cur) && (u.admin || c.dm === cur.dm) : u.admin || c.dm === u.id;
+    if (!ok && cur) {
+      const members = joinedMembers(u, cur, c, (id) => parse<Character>(getChar.get(id))?.owner);
+      if (members) {
+        body = { ...cur, members, updatedAt: Math.max(c.updatedAt, cur.updatedAt + 1) };
+        ok = true;
+      }
+    }
+    if (!ok) deny(c.id);
+    else changed += campaignTable.put.run({ id: c.id, body: JSON.stringify(body), seq: bump.get()!.v }).changes;
   }
   for (const e of req.events ?? []) {
     const camp = parse<Campaign>(getCampaign.get(e.charId));

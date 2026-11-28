@@ -58,7 +58,7 @@ export function App() {
         ) : route.page === "dm" ? (
           <DmPage id={route.id} />
         ) : route.page === "create" ? (
-          <Create />
+          <Create campaignId={route.campaign} />
         ) : route.page === "admin" ? (
           <Admin />
         ) : (
@@ -85,7 +85,7 @@ function SheetById({ id }: { id: string }) {
   if (c.deleted) {
     return (
       <div className="mx-auto max-w-2xl px-4 pt-6 text-[13px] text-muted">
-        This character was deleted. <a href={href.home} className="text-accent">Back to characters</a>
+        This character was deleted. <a href={href.home} className="text-accent">Back home</a>
       </div>
     );
   }
@@ -172,7 +172,7 @@ function CharacterSheet({ c }: { c: Character }) {
     <SheetProvider value={s}>
     <div className="mx-auto max-w-6xl px-4 pb-28 pt-[max(1rem,env(safe-area-inset-top))] lg:pb-10">
       <a href={href.home} className="mb-3 inline-block text-[12px] text-muted hover:text-fg">
-        All characters
+        Home
       </a>
       {!editable && (
         <div className="mb-3 rounded-lg border border-line bg-raised px-3 py-2 text-[13px] text-muted">

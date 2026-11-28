@@ -1,24 +1,21 @@
-
 import { useLiveQuery } from "dexie-react-hooks";
 import { db, liveCharacters } from "../model/db";
 import { signOut, useAuth } from "../model/auth";
+import { inCampaign } from "../model/perm";
 import { Btn, Card } from "./kit";
 import { href } from "./route";
-import { ImportCard } from "./Import";
-import { usePlayerList } from "./players";
+import { usePlayers } from "./players";
 import { CampaignList } from "./Campaign";
-
-interface Player {
-  id: string;
-  name: string;
-}
-
 
 export function Home() {
   const { user } = useAuth();
   const characters = useLiveQuery(() => liveCharacters(), []) ?? [];
-  const players = usePlayerList<Player>("/api/users").list ?? [];
-  const nameOf = (id?: string) => players.find((p) => p.id === id)?.name;
+  const campaigns = useLiveQuery(() => db.campaigns.toArray(), []) ?? [];
+  const { nameOf } = usePlayers();
+  const mine = user ? campaigns.filter((c) => inCampaign(user, c, characters)) : [];
+  const loose = characters.filter(
+    (c) => (user?.admin || c.owner === user?.id) && !campaigns.some((camp) => camp.members.includes(c.id)),
+  );
 
   return (
     <div className="mx-auto flex max-w-2xl flex-col gap-4 px-4 pb-16 pt-[max(1.5rem,env(safe-area-inset-top))]">
@@ -36,42 +33,23 @@ export function Home() {
           </Btn>
         </div>
       </div>
-      <Card title="Characters">
-        <div className="divide-y divide-line">
-          {characters.map((c) => (
-            <div key={c.id} className="flex items-center gap-3 px-3 py-3">
-              <a href={href.sheet(c.id)} className="flex min-w-0 flex-1 items-center gap-3">
-                <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-raised text-sm font-semibold text-muted">
-                  {c.name
-                    .split(/\s+/)
-                    .map((w) => w[0])
-                    .join("")
-                    .slice(0, 2)}
-                </span>
-                <span className="min-w-0 flex-1">
-                  <span className="block truncate text-[14px] font-medium">{c.name}</span>
-                  <span className="block truncate text-[12px] text-muted">
-                    {c.race} {c.className} {c.level}
-                    {" / "}
-                    {c.owner === user?.id
-                      ? "Yours"
-                      : nameOf(c.owner)
-                        ? `Played by ${nameOf(c.owner)}`
-                        : c.owner
-                          ? "Played by someone"
-                          : "No player yet"}
-                  </span>
+      <CampaignList campaigns={mine} characters={characters} nameOf={nameOf} />
+      {loose.length > 0 && (
+        <Card title="Characters not in a campaign">
+          <div className="divide-y divide-line">
+            {loose.map((c) => (
+              <a key={c.id} href={href.sheet(c.id)} className="block px-3 py-2.5 hover:bg-raised">
+                <span className="block truncate text-[13px] font-medium">{c.name}</span>
+                <span className="block truncate text-[12px] text-muted">
+                  {c.race} {c.className} {c.level}
+                  {c.owner !== user?.id && ` / ${nameOf(c.owner) ? `Played by ${nameOf(c.owner)}` : "No player yet"}`}
                 </span>
               </a>
-            </div>
-          ))}
-        </div>
-        <a href={href.create} className="block border-t border-line px-3 py-2.5 text-[13px] font-medium text-accent hover:bg-raised">
-          Create a character
-        </a>
-      </Card>
-      <CampaignList />
-      <ImportCard />
+            ))}
+          </div>
+          <p className="border-t border-line px-3 py-2 text-[12px] text-faint">Ask your DM to add these to a campaign.</p>
+        </Card>
+      )}
     </div>
   );
 }

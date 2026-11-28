@@ -98,3 +98,8 @@ export async function saveCharacter(c: Character) {
 }
 
 export const liveCharacters = () => db.characters.filter((c) => !c.deleted).toArray();
+
+export async function joinCampaign(campaignId: string, charId: string) {
+  const c = await db.campaigns.get(campaignId);
+  if (c && !c.members.includes(charId)) await saveCampaign({ ...c, members: [...c.members, charId] });
+}

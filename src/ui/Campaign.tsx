@@ -13,7 +13,9 @@ import { EffectsBar } from "./Effects";
 import { ItemEditor, Pill } from "./Inventory";
 import { SheetProvider } from "./roller";
 import { authStore, useAuth } from "../model/auth";
-import { isDm } from "../model/perm";
+import { inCampaign, isDm } from "../model/perm";
+import { ImportCard } from "./Import";
+import { usePlayers, type Player } from "./players";
 
 function useSendTo() {
   const toast = useToast();
@@ -67,15 +69,31 @@ function HpBar({ s, c }: { s: SheetState; c: Character }) {
 export function CampaignPage({ id }: { id: string }) {
   const campaign = useCampaign(id);
   const { user } = useAuth();
+  const characters = useLiveQuery(() => liveCharacters(), []) ?? [];
+  const { list: players, nameOf } = usePlayers();
   if (!campaign) return <Page>Loading campaign...</Page>;
   const dm = !!user && isDm(user, campaign);
+  const member = !!user && inCampaign(user, campaign, characters);
+  if (!member) {
+    return (
+      <Page>
+        <a href={href.home} className="text-[12px] text-muted hover:text-fg">
+          Home
+        </a>
+        <p className="text-[13px] text-muted">You are not in {campaign.name}. Ask its DM to add you.</p>
+      </Page>
+    );
+  }
   return (
     <Page>
       <a href={href.home} className="text-[12px] text-muted hover:text-fg">
         Home
       </a>
       <div className="flex items-center justify-between gap-3">
-        <h1 className="text-xl font-semibold tracking-tight">{campaign.name}</h1>
+        <div className="min-w-0">
+          <h1 className="truncate text-xl font-semibold tracking-tight">{campaign.name}</h1>
+          <p className="text-[12px] text-muted">DM: {nameOf(campaign.dm) ?? (campaign.dm ? "Loading..." : "None yet")}</p>
+        </div>
         {dm && (
           <a
             href={href.dm(campaign.id)}
@@ -85,23 +103,83 @@ export function CampaignPage({ id }: { id: string }) {
           </a>
         )}
       </div>
-      <PartyCard campaign={campaign} dm={dm} />
+      <PartyCard campaign={campaign} dm={dm} characters={characters} nameOf={nameOf} />
+      <ImportCard campaignId={campaign.id} />
+      {dm && <PlayersCard campaign={campaign} players={players} />}
       <GroupInventory campaign={campaign} />
     </Page>
   );
 }
 
-function PartyCard({ campaign, dm }: { campaign: Campaign; dm: boolean }) {
-  const characters = useLiveQuery(() => liveCharacters(), []) ?? [];
+function PlayersCard({ campaign, players }: { campaign: Campaign; players: Player[] }) {
+  const assigned = campaign.players ?? [];
+  const setPlayers = (next: string[]) => saveCampaign({ ...campaign, players: next }).then(() => scheduleSync());
+  const outside = players.filter((p) => !assigned.includes(p.id) && p.id !== campaign.dm);
+  return (
+    <Card title="Players">
+      <div className="divide-y divide-line">
+        {assigned.length === 0 && <p className="px-3 py-2.5 text-[13px] text-muted">Add players so they can see this campaign.</p>}
+        {assigned.map((id) => (
+          <div key={id} className="flex items-center gap-3 px-3 py-2">
+            <span className="min-w-0 flex-1 truncate text-[13px]">{players.find((p) => p.id === id)?.name ?? "Loading..."}</span>
+            <Btn variant="ghost" className="h-7 w-7 px-0 text-faint" title="Remove player" onClick={() => setPlayers(assigned.filter((x) => x !== id))}>
+              x
+            </Btn>
+          </div>
+        ))}
+      </div>
+      {outside.length > 0 && (
+        <div className="border-t border-line p-2">
+          <select
+            value=""
+            onChange={(e) => e.target.value && setPlayers([...assigned, e.target.value])}
+            className="h-8 w-full rounded-md border border-line bg-bg px-2 text-[13px] outline-none focus:border-accent"
+          >
+            <option value="">Add a player</option>
+            {outside.map((p) => (
+              <option key={p.id} value={p.id}>
+                {p.name}
+              </option>
+            ))}
+          </select>
+        </div>
+      )}
+    </Card>
+  );
+}
+
+function PartyCard({ campaign, dm, characters, nameOf }: {
+  campaign: Campaign;
+  dm: boolean;
+  characters: Character[];
+  nameOf: (id?: string) => string | undefined;
+}) {
+  const { user } = useAuth();
   const outside = characters.filter((c) => !campaign.members.includes(c.id));
   const setMembers = (members: string[]) => saveCampaign({ ...campaign, members }).then(() => scheduleSync());
+  const player = (owner?: string) =>
+    owner === user?.id ? "Yours" : nameOf(owner) ? `Played by ${nameOf(owner)}` : owner ? "Played by someone" : "No player yet";
   return (
-    <Card title="Party">
+    <Card
+      title="Characters"
+      right={
+        <a href={href.create(campaign.id)} className="rounded-md px-2 py-1 text-[12px] font-medium text-accent hover:bg-raised">
+          Create a character
+        </a>
+      }
+    >
       <div className="divide-y divide-line">
         {campaign.members.map((m) => (
-          <MemberRow key={m} id={m} onRemove={dm ? () => setMembers(campaign.members.filter((x) => x !== m)) : undefined} />
+          <MemberRow
+            key={m}
+            id={m}
+            player={player}
+            onRemove={dm ? () => setMembers(campaign.members.filter((x) => x !== m)) : undefined}
+          />
         ))}
-        {campaign.members.length === 0 && <p className="px-3 py-2.5 text-[13px] text-muted">Add characters to start the party.</p>}
+        {campaign.members.length === 0 && (
+          <p className="px-3 py-2.5 text-[13px] text-muted">Create or import a character to join this campaign.</p>
+        )}
       </div>
       {dm && outside.length > 0 && (
         <div className="border-t border-line p-2">
@@ -123,20 +201,25 @@ function PartyCard({ campaign, dm }: { campaign: Campaign; dm: boolean }) {
   );
 }
 
-function MemberRow({ id, onRemove }: { id: string; onRemove?: () => void }) {
+function MemberRow({ id, player, onRemove }: { id: string; player: (owner?: string) => string; onRemove?: () => void }) {
   const m = useMember(id);
   if (!m) return null;
   const { c, s } = m;
   return (
     <div className="flex items-center gap-3 px-3 py-2.5">
       <a href={href.sheet(c.id)} className="flex min-w-0 flex-1 items-center gap-3">
-        <span className="flex size-9 shrink-0 items-center justify-center overflow-hidden rounded-full bg-raised text-[12px] font-semibold text-muted">
+        <span className="flex size-10 shrink-0 items-center justify-center overflow-hidden rounded-full bg-raised text-[12px] font-semibold text-muted">
           {s.portrait ? <img src={s.portrait} alt="" className="size-full object-cover" /> : initials(c.name)}
         </span>
         <span className="min-w-0 flex-1">
-          <span className="block truncate text-[13px] font-medium">{c.name}</span>
-          <span className="block truncate text-[11px] text-faint">
-            {c.className} {c.level} / HP {s.hp}/{c.maxHp} / AC {armorClass(c, s.items).total}
+          <span className="flex items-baseline justify-between gap-2">
+            <span className="truncate text-[14px] font-medium">{c.name}</span>
+            <span className="shrink-0 text-[12px] tabular-nums text-muted">
+              {s.hp}/{c.maxHp} hit points
+            </span>
+          </span>
+          <span className="block truncate text-[12px] text-muted">
+            {c.race} {c.className} {c.level} / {player(c.owner)}
           </span>
           <span className="mt-1 block">
             <HpBar s={s} c={c} />
@@ -458,28 +541,49 @@ function CampaignItems({ campaign }: { campaign: Campaign }) {
   );
 }
 
-export function CampaignList() {
-  const campaigns = useLiveQuery(() => db.campaigns.toArray(), []) ?? [];
+export function CampaignList({ campaigns, characters, nameOf }: {
+  campaigns: Campaign[];
+  characters: Character[];
+  nameOf: (id?: string) => string | undefined;
+}) {
   const [name, setName] = useState("");
   const create = async () => {
     const n = name.trim();
     if (!n) return;
     const id = uid();
-    await saveCampaign({ id, name: n, members: [], updatedAt: Date.now(), dm: authStore.get().user?.id });
+    await saveCampaign({ id, name: n, members: [], players: [], updatedAt: Date.now(), dm: authStore.get().user?.id });
     scheduleSync();
     location.hash = href.campaign(id);
   };
   return (
-    <Card title="Campaigns">
+    <Card title="Your campaigns">
       <div className="divide-y divide-line">
-        {campaigns.map((c) => (
-          <a key={c.id} href={href.campaign(c.id)} className="flex items-center justify-between px-3 py-3 hover:bg-raised">
-            <span className="text-[14px] font-medium">{c.name}</span>
-            <span className="text-[12px] text-muted">
-              {c.members.length} {c.members.length === 1 ? "character" : "characters"}
-            </span>
-          </a>
-        ))}
+        {campaigns.length === 0 && (
+          <p className="px-3 py-3 text-[13px] text-muted">You are not in a campaign yet. Ask your DM to add you.</p>
+        )}
+        {campaigns.map((c) => {
+          const party = c.members.map((m) => characters.find((ch) => ch.id === m)).filter((ch): ch is Character => !!ch);
+          return (
+            <a key={c.id} href={href.campaign(c.id)} className="block px-3 py-3 hover:bg-raised">
+              <span className="flex items-baseline justify-between gap-3">
+                <span className="truncate text-[15px] font-medium">{c.name}</span>
+                <span className="shrink-0 text-[12px] text-muted">
+                  {party.length} {party.length === 1 ? "character" : "characters"}
+                </span>
+              </span>
+              <span className="block text-[12px] text-muted">DM: {nameOf(c.dm) ?? (c.dm ? "Loading..." : "None yet")}</span>
+              {party.length > 0 && (
+                <span className="mt-1.5 flex flex-wrap gap-1">
+                  {party.map((ch) => (
+                    <span key={ch.id} className="rounded bg-raised px-1.5 py-0.5 text-[11px] text-muted">
+                      {ch.name} ({ch.className} {ch.level})
+                    </span>
+                  ))}
+                </span>
+              )}
+            </a>
+          );
+        })}
       </div>
       <div className="flex gap-2 border-t border-line p-2">
         <input
@@ -490,7 +594,7 @@ export function CampaignList() {
           className="h-8 min-w-0 flex-1 rounded-md border border-line bg-bg px-2 outline-none focus:border-accent"
         />
         <Btn variant="accent" disabled={!name.trim()} onClick={create}>
-          Create
+          Start campaign
         </Btn>
       </div>
     </Card>

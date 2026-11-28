@@ -42,3 +42,13 @@ export function usePlayerList<T>(url: string): { list: T[] | null; reload: () =>
 
   return { list, reload };
 }
+
+export interface Player {
+  id: string;
+  name: string;
+}
+
+export function usePlayers() {
+  const list = usePlayerList<Player>("/api/users").list ?? [];
+  return { list, nameOf: (id?: string) => list.find((p) => p.id === id)?.name };
+}

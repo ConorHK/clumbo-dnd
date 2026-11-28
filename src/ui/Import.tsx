@@ -1,5 +1,5 @@
 import { useRef, useState } from "react";
-import { db, getMeta, setMeta } from "../model/db";
+import { db, getMeta, joinCampaign, setMeta } from "../model/db";
 import { scheduleSync } from "../model/sync";
 import { authStore } from "../model/auth";
 import { ABILITIES, mod, sign } from "../model/rules";
@@ -23,12 +23,13 @@ async function upload(file: File): Promise<Parsed> {
   return body as Parsed;
 }
 
-async function save(c: Character) {
+async function save(c: Character, campaignId?: string) {
   const owner = authStore.get().user?.id;
   c = owner ? { ...c, owner } : c;
   await db.characters.put(c);
   const pending = await getMeta<string[]>("pendingChars", []);
   await setMeta("pendingChars", [...new Set([...pending, c.id])]);
+  if (campaignId) await joinCampaign(campaignId, c.id);
   scheduleSync();
 }
 
@@ -90,7 +91,7 @@ function Preview({ data, onAdd, onCancel, busy }: { data: Parsed; onAdd: () => v
   );
 }
 
-export function ImportCard() {
+export function ImportCard({ campaignId }: { campaignId?: string }) {
   const input = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -114,7 +115,7 @@ export function ImportCard() {
   const add = async () => {
     if (!parsed) return;
     setBusy(true);
-    await save(parsed.character);
+    await save(parsed.character, campaignId);
     location.hash = href.sheet(parsed.character.id);
   };
 

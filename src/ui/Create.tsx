@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from "react";
 import type { Ability, Skill } from "../model/types";
 import { usePacks } from "../model/content";
-import { saveCharacter, uid } from "../model/db";
+import { joinCampaign, saveCharacter, uid } from "../model/db";
 import { scheduleSync } from "../model/sync";
 import { authStore } from "../model/auth";
 import { ABILITIES, SKILLS, mod, sign } from "../model/rules";
@@ -25,7 +25,7 @@ const empty: Draft = {
 const skillName = (s: Skill) => SKILLS.find((x) => x.id === s)?.name ?? s;
 const abilityName = (a: Ability) => ABILITIES.find((x) => x.id === a)?.name ?? a;
 
-export function Create() {
+export function Create({ campaignId }: { campaignId?: string }) {
   const packs = usePacks();
   const [step, setStep] = useState(0);
   const [d, setD] = useState<Draft>(empty);
@@ -59,14 +59,15 @@ export function Create() {
     if (!cls || !sp || !bg || !done.every(Boolean)) return;
     const c = buildCharacter(d, packs, { cls, species: sp, bg }, { id: uid(), owner: authStore.get().user?.id });
     await saveCharacter(c);
+    if (campaignId) await joinCampaign(campaignId, c.id);
     scheduleSync();
     location.hash = href.sheet(c.id);
   };
 
   return (
     <Page>
-      <a href={href.home} className="text-[12px] text-muted hover:text-fg">
-        Home
+      <a href={campaignId ? href.campaign(campaignId) : href.home} className="text-[12px] text-muted hover:text-fg">
+        {campaignId ? "Back to campaign" : "Home"}
       </a>
       <h1 className="text-xl font-semibold tracking-tight">Create a character</h1>
       <div className="flex flex-wrap gap-1.5">
