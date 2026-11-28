@@ -65,16 +65,23 @@ export const spellDc = (c: Character) =>
 export const spellAttack = (c: Character) =>
   c.spellcasting ? profBonus(c.level) + abilityMod(c, c.spellcasting) : null;
 
+export interface Rolled {
+  sides: number;
+  value: number;
+}
+
 export interface Roll {
   expr: string;
-  rolls: number[];
+  dice: Rolled[];
   total: number;
 }
+
+export const mainDie = (expr: string) => Number(expr.match(/d(\d+)/)?.[1] ?? 20);
 
 const die = (sides: number) => 1 + Math.floor(Math.random() * sides);
 
 export function roll(expr: string): Roll {
-  const rolls: number[] = [];
+  const dice: Rolled[] = [];
   let total = 0;
   for (const term of expr.replace(/\s+/g, "").match(/[+-]?[^+-]+/g) ?? []) {
     const neg = term.startsWith("-");
@@ -83,8 +90,9 @@ export function roll(expr: string): Roll {
     let value = 0;
     if (m) {
       for (let i = 0; i < Number(m[1] || 1); i++) {
-        const r = die(Number(m[2]));
-        rolls.push(r);
+        const sides = Number(m[2]);
+        const r = die(sides);
+        dice.push({ sides, value: r });
         value += r;
       }
     } else {
@@ -92,5 +100,5 @@ export function roll(expr: string): Roll {
     }
     total += neg ? -value : value;
   }
-  return { expr, rolls, total };
+  return { expr, dice, total };
 }

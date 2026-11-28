@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react";
-import { roll as rollExpr, type Roll } from "../model/rules";
-import { Dice } from "./kit";
+import { mainDie, roll as rollExpr, type Roll } from "../model/rules";
+import { Die } from "./dice";
 
 interface Note {
   kind: "note";
@@ -95,16 +95,23 @@ function NoteBody({ t, dismiss }: { t: Note; dismiss: (id: number) => void }) {
 }
 
 function natOf(r: Roll) {
-  return /^1?d20([+-]|$)/.test(r.expr) ? r.rolls[0] : undefined;
+  return r.dice.length === 1 && r.dice[0]!.sides === 20 ? r.dice[0]!.value : undefined;
 }
 
-function detailOf(r: Roll) {
-  const nat = natOf(r);
-  if (nat !== undefined) {
-    const bonus = r.total - nat;
-    return `d20 rolled ${nat}${bonus ? `, ${bonus > 0 ? "+" : ""}${bonus}` : ""}`;
-  }
-  return `${r.expr}, rolled ${r.rolls.join(" + ")}`;
+function modifierOf(r: Roll) {
+  const m = r.total - r.dice.reduce((sum, d) => sum + d.value, 0);
+  return m === 0 ? "" : m > 0 ? `+${m}` : `${m}`;
+}
+
+function Faces({ r, tone }: { r: Roll; tone: string }) {
+  return (
+    <div className="flex flex-wrap items-center gap-1">
+      {r.dice.map((d, i) => (
+        <Die key={i} sides={d.sides} value={d.value} className={`size-6 ${tone}`} />
+      ))}
+      {modifierOf(r) && <span className="text-xs font-medium text-muted tabular-nums">{modifierOf(r)}</span>}
+    </div>
+  );
 }
 
 function RollBody({ t }: { t: RollNote }) {
@@ -125,14 +132,19 @@ function RollBody({ t }: { t: RollNote }) {
 
   const nat = natOf(t.result);
   const tone = spinning ? "text-muted" : nat === 20 ? "text-ok" : nat === 1 ? "text-danger" : "text-fg";
+  const dieTone = nat === 20 ? "text-ok" : nat === 1 ? "text-danger" : "text-accent";
 
   return (
     <div className="flex items-center gap-3 px-3 py-2.5">
-      <Dice className={`size-7 text-accent ${spinning ? "dice-tumble" : ""}`} />
+      <Die sides={mainDie(t.result.expr)} className={`size-8 ${dieTone} ${spinning ? "dice-tumble" : ""}`} />
       <div className="min-w-0 flex-1">
-        <div className="truncate text-[13px] font-medium">{t.label}</div>
-        <div className="truncate text-xs text-muted">
-          {spinning ? "Rolling..." : nat === 20 ? "Natural 20!" : nat === 1 ? "Natural 1" : detailOf(t.result)}
+        <div className="truncate text-[13px] font-medium">
+          {t.label}
+          {!spinning && nat === 20 && <span className="ml-1.5 text-ok">Natural 20!</span>}
+          {!spinning && nat === 1 && <span className="ml-1.5 text-danger">Natural 1</span>}
+        </div>
+        <div className="mt-0.5 min-h-6 text-xs text-muted">
+          {spinning ? <span className="leading-6">Rolling {t.result.expr}...</span> : <Faces r={t.result} tone={dieTone} />}
         </div>
       </div>
       <div key={spinning ? "spin" : "done"} className={`text-3xl font-bold tabular-nums ${tone} ${spinning ? "" : "roll-pop"}`}>

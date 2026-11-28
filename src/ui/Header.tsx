@@ -5,7 +5,8 @@ import type { Character } from "../model/types";
 import type { SheetState } from "../model/reduce";
 import { abilityMod, initiative, profBonus, roll, sign, spellAttack, spellDc } from "../model/rules";
 import type { Send } from "./App";
-import { Btn, Dice, Sheet } from "./kit";
+import { Btn, Sheet } from "./kit";
+import { Die } from "./dice";
 import { Term } from "./tips";
 import { useRoll, useToast } from "./toast";
 
@@ -177,7 +178,7 @@ function Stat({ label, value, hint, onClick }: { label: string; value: string | 
       </div>
       <div className="flex items-center gap-1.5 text-lg font-semibold tabular-nums">
         {value}
-        {onClick && <Dice className="size-3.5 text-accent" />}
+        {onClick && <Die className="size-3.5 text-accent" />}
       </div>
       {hint && <div className="truncate text-[10px] text-faint">{hint}</div>}
     </>

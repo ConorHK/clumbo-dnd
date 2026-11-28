@@ -1,6 +1,7 @@
 import type { Character } from "../model/types";
 import { ABILITIES, SKILLS, abilityMod, abilityName, passive, saveBonus, sign, skillBonus, skillRank } from "../model/rules";
-import { Card, Dice } from "./kit";
+import { Card } from "./kit";
+import { Die } from "./dice";
 import { Term } from "./tips";
 import { useRoll } from "./toast";
 
@@ -27,7 +28,7 @@ export function Abilities({ c }: { c: Character }) {
             <div className="flex items-center gap-1.5">
               <span className="text-sm font-semibold tabular-nums">{sign(m)}</span>
               <span className="whitespace-nowrap text-[11px] text-faint tabular-nums">score {c.abilities[a.id]}</span>
-              <Dice className="ml-auto text-accent/70" />
+              <Die className="ml-auto text-accent/70" />
             </div>
           </button>
         );
@@ -119,7 +120,7 @@ function Row({ rank, name, tag, bonus, onClick }: {
       <span className={`size-2 shrink-0 rounded-full border ${dot[rank]}`} />
       <span className="flex-1 truncate">{name}</span>
       {tag && <span className="text-[11px] text-faint">{tag}</span>}
-      <Dice className="text-accent/60" />
+      <Die className="text-accent/60" />
       <span className="w-8 text-right font-medium tabular-nums">{sign(bonus)}</span>
     </button>
   );

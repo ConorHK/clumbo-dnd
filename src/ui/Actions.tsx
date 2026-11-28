@@ -1,8 +1,9 @@
 import type { Character } from "../model/types";
 import type { SheetState } from "../model/reduce";
-import { sign } from "../model/rules";
+import { mainDie, sign } from "../model/rules";
 import type { Send } from "./App";
-import { Btn, Card, Dice } from "./kit";
+import { Btn, Card } from "./kit";
+import { Die } from "./dice";
 import { Term } from "./tips";
 import { useRoll } from "./toast";
 import { SpellRow } from "./Spells";
@@ -41,7 +42,7 @@ export function Actions({ c, s, send }: { c: Character; s: SheetState; send: Sen
                   roll(`${a.name} to hit`, `1d20${sign(a.bonus)}`);
                 }}
               >
-                <Dice className="text-accent" />
+                <Die className="size-3.5 text-accent" />
                 {sign(a.bonus)}
               </Btn>
               <Btn
@@ -50,7 +51,7 @@ export function Actions({ c, s, send }: { c: Character; s: SheetState; send: Sen
                   roll(`${a.name} damage`, a.damage);
                 }}
               >
-                <Dice className="text-accent" />
+                <Die sides={mainDie(a.damage)} className="size-3.5 text-accent" />
                 {a.damage}
               </Btn>
             </div>
