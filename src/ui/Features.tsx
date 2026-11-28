@@ -1,8 +1,9 @@
+import { useState } from "react";
 import type { Character } from "../model/types";
 import type { SheetState } from "../model/reduce";
 import { GLOSSARY } from "../model/glossary";
 import type { Send } from "./App";
-import { Card, Pips } from "./kit";
+import { Btn, Card, Pips } from "./kit";
 import { Term, useTip } from "./tips";
 
 function sourceText(c: Character, source: string) {
@@ -94,11 +95,72 @@ export function Features({ c, s, send }: { c: Character; s: SheetState; send: Se
           ))}
         </div>
       </Card>
-      {c.backstory && (
-        <Card title="Backstory">
-          <p className="whitespace-pre-line px-3 py-2.5 text-[13px] leading-relaxed text-muted">{c.backstory}</p>
-        </Card>
-      )}
+      <EditableText
+        title="Notes"
+        value={s.text.notes}
+        empty="Track quests, names and loot here."
+        onSave={(value) => send({ t: "text", field: "notes", value })}
+      />
+      <EditableText
+        title="Backstory"
+        value={s.text.backstory}
+        empty="Write where your character comes from and what they want."
+        onSave={(value) => send({ t: "text", field: "backstory", value })}
+      />
     </div>
+  );
+}
+
+function EditableText({ title, value, empty, onSave }: {
+  title: string;
+  value: string;
+  empty: string;
+  onSave: (v: string) => void;
+}) {
+  const [draft, setDraft] = useState<string | null>(null);
+  const editing = draft !== null;
+  return (
+    <Card
+      title={title}
+      right={
+        editing ? (
+          <div className="flex gap-1">
+            <Btn variant="ghost" className="h-7" onClick={() => setDraft(null)}>
+              Cancel
+            </Btn>
+            <Btn
+              variant="accent"
+              className="h-7"
+              onClick={() => {
+                if (draft !== value) onSave(draft);
+                setDraft(null);
+              }}
+            >
+              Save
+            </Btn>
+          </div>
+        ) : (
+          <Btn variant="ghost" className="h-7" onClick={() => setDraft(value)}>
+            Edit
+          </Btn>
+        )
+      }
+    >
+      {editing ? (
+        <textarea
+          autoFocus
+          value={draft}
+          onChange={(e) => setDraft(e.target.value)}
+          rows={Math.min(20, Math.max(6, draft.split("\n").length + 2))}
+          className="block w-full resize-y bg-transparent px-3 py-2.5 text-[13px] leading-relaxed outline-none"
+        />
+      ) : value ? (
+        <p className="whitespace-pre-line px-3 py-2.5 text-[13px] leading-relaxed text-muted">{value}</p>
+      ) : (
+        <button type="button" onClick={() => setDraft("")} className="block w-full px-3 py-2.5 text-left text-[13px] text-faint">
+          {empty}
+        </button>
+      )}
+    </Card>
   );
 }

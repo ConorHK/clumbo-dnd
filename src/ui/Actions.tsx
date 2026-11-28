@@ -9,13 +9,15 @@ import { Term } from "./tips";
 import { useRoll } from "./toast";
 import { weaponAttacks } from "../model/items";
 import { ModeTags, useD20, useMods } from "./roller";
-import { SpellRow } from "./Spells";
+import { SpellRow, isReady } from "./Spells";
 
 export function Actions({ c, s, send }: { c: Character; s: SheetState; send: Send }) {
   const roll = useRoll();
   const d20 = useD20();
   const attackMods = useMods("attack");
-  const quick = c.spells.filter((x) => x.level === 0 || x.castingTime.includes("bonus") || x.castingTime.includes("reaction"));
+  const quick = c.spells.filter(
+    (x) => isReady(x, s) && (x.level === 0 || x.castingTime.includes("bonus") || x.castingTime.includes("reaction")),
+  );
 
   const attacks = [...c.attacks, ...weaponAttacks(c, s.items)]
     .map((a) => {

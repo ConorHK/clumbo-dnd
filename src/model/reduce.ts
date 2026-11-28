@@ -1,4 +1,4 @@
-import type { Character, Ev, Item } from "./types";
+import type { Character, Ev, Item, TextField } from "./types";
 import type { ActiveEffect } from "./effects";
 
 export interface SheetState {
@@ -12,6 +12,8 @@ export interface SheetState {
   gold: number;
   concentration: string | null;
   portrait: string | null;
+  prepared: string[];
+  text: Record<TextField, string>;
   effects: ActiveEffect[];
   exhaustion: number;
 }
@@ -27,6 +29,8 @@ export const initial = (c: Character): SheetState => ({
   gold: c.gold,
   concentration: null,
   portrait: null,
+  prepared: c.prepared ?? c.spells.filter((x) => x.level > 0 && !x.alwaysPrepared).map((x) => x.id),
+  text: { backstory: c.backstory, notes: "" },
   effects: [],
   exhaustion: 0,
 });
@@ -121,6 +125,12 @@ export function apply(c: Character, s: SheetState, e: Ev): SheetState {
       return { ...s, gold: Math.max(0, s.gold + e.delta) };
     case "portrait":
       return { ...s, portrait: e.data };
+    case "prepare": {
+      const rest = s.prepared.filter((id) => id !== e.spellId);
+      return { ...s, prepared: e.on ? [...rest, e.spellId] : rest };
+    }
+    case "text":
+      return { ...s, text: { ...s.text, [e.field]: e.value } };
     case "effectAdd":
       return { ...s, effects: [...s.effects, e.effect] };
     case "effectRemove":
@@ -173,6 +183,12 @@ export function describe(c: Character, e: Ev): string {
       return e.delta > 0 ? `Gained ${e.delta} gp` : `Spent ${-e.delta} gp`;
     case "portrait":
       return "Portrait updated";
+    case "prepare": {
+      const name = c.spells.find((x) => x.id === e.spellId)?.name ?? "spell";
+      return `${e.on ? "Prepared" : "Unprepared"} ${name}`;
+    }
+    case "text":
+      return e.field === "backstory" ? "Backstory saved" : "Notes saved";
     case "effectAdd":
       return `${e.effect.def.name} added`;
     case "effectRemove":

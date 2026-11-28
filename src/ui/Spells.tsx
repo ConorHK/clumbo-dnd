@@ -8,10 +8,31 @@ import { Term } from "./tips";
 
 const levelName = (l: number) => (l === 0 ? "Cantrips" : `Level ${l}`);
 
+export const isReady = (sp: Spell, s: SheetState) => sp.level === 0 || !!sp.alwaysPrepared || s.prepared.includes(sp.id);
+
 export function Spells({ c, s, send }: { c: Character; s: SheetState; send: Send }) {
-  const levels = [...new Set(c.spells.map((x) => x.level))].sort((a, b) => a - b);
+  const [managing, setManaging] = useState(false);
+  const shown = managing ? c.spells : c.spells.filter((sp) => isReady(sp, s));
+  const levels = [...new Set(shown.map((x) => x.level))].sort((a, b) => a - b);
+  const count = c.spells.filter((sp) => sp.level > 0 && !sp.alwaysPrepared && s.prepared.includes(sp.id)).length;
+  const full = c.preparedMax !== undefined && count >= c.preparedMax;
+
   return (
     <div className="flex flex-col gap-4">
+      <Card
+        title={<Term k="Prepared Spells" />}
+        right={
+          <Btn variant={managing ? "accent" : "ghost"} className="h-7" onClick={() => setManaging(!managing)}>
+            {managing ? "Done" : "Change"}
+          </Btn>
+        }
+      >
+        <div className="flex items-baseline gap-2 px-3 py-2.5">
+          <span className="text-xl font-semibold tabular-nums">{count}</span>
+          {c.preparedMax !== undefined && <span className="text-[13px] text-muted">of {c.preparedMax} prepared</span>}
+          {managing && <span className="ml-auto text-[11px] text-faint">Tick the spells you want ready today.</span>}
+        </div>
+      </Card>
       {levels.map((l) => {
         const total = c.slots[l - 1] ?? 0;
         const used = s.slotsUsed[l - 1] ?? 0;
@@ -31,16 +52,42 @@ export function Spells({ c, s, send }: { c: Character; s: SheetState; send: Send
             }
           >
             <div className="divide-y divide-line">
-              {c.spells
+              {shown
                 .filter((x) => x.level === l)
-                .map((sp) => (
-                  <SpellRow key={sp.id} c={c} s={s} sp={sp} send={send} />
-                ))}
+                .map((sp) =>
+                  managing && sp.level > 0 ? (
+                    <PrepRow key={sp.id} sp={sp} on={isReady(sp, s)} full={full} send={send} />
+                  ) : (
+                    <SpellRow key={sp.id} c={c} s={s} sp={sp} send={send} />
+                  ),
+                )}
             </div>
           </Card>
         );
       })}
     </div>
+  );
+}
+
+function PrepRow({ sp, on, full, send }: { sp: Spell; on: boolean; full: boolean; send: Send }) {
+  const locked = !!sp.alwaysPrepared;
+  const blocked = !on && full;
+  return (
+    <button
+      type="button"
+      disabled={locked || blocked}
+      onClick={() => send({ t: "prepare", spellId: sp.id, on: !on })}
+      className="flex w-full items-center gap-3 px-3 py-2.5 text-left hover:bg-raised disabled:hover:bg-transparent"
+    >
+      <span
+        className={`flex size-4 shrink-0 items-center justify-center rounded border ${
+          on ? "border-accent bg-accent" : "border-faint"
+        } ${locked ? "opacity-60" : ""}`}
+      />
+      <span className={`flex-1 text-[13px] font-medium ${blocked ? "text-faint" : ""}`}>{sp.name}</span>
+      {locked && <Badge>Always</Badge>}
+      {blocked && <span className="text-[11px] text-faint">Limit reached</span>}
+    </button>
   );
 }
 

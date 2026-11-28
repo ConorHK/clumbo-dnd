@@ -3,8 +3,9 @@ import type { Character } from "./types";
 // Hand-imported from a D&D Beyond PDF export; the PDF importer should produce the same shape.
 export const sample: Character = {
   id: "clumbo-nuts",
-  rev: 5,
+  rev: 6,
   rangedAttackBonus: 2,
+  preparedMax: 6,
   name: "Clumbo Nuts",
   race: "Human",
   className: "Ranger",

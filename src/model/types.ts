@@ -107,6 +107,8 @@ export interface Character {
   id: string;
   rev?: number;
   rangedAttackBonus?: number;
+  preparedMax?: number;
+  prepared?: string[];
   name: string;
   race: string;
   className: string;
@@ -155,7 +157,11 @@ export type Ev =
   | { t: "portrait"; data: string }
   | { t: "effectAdd"; effect: ActiveEffect }
   | { t: "effectRemove"; id: string; name: string }
-  | { t: "exhaustion"; level: number };
+  | { t: "exhaustion"; level: number }
+  | { t: "prepare"; spellId: string; on: boolean }
+  | { t: "text"; field: TextField; value: string };
+
+export type TextField = "backstory" | "notes";
 
 export interface WireEvent {
   id: string;
