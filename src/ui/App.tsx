@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { useLiveQuery } from "dexie-react-hooks";
-import { db, push, seed, undoLast } from "../model/db";
+import { db, liveEvents, push, seed, undo, undoLast } from "../model/db";
+import { scheduleSync, startSync } from "../model/sync";
 import { derive, describe } from "../model/reduce";
 import type { Character, Ev } from "../model/types";
 import { ToastHost, useToast } from "./toast";
@@ -26,7 +27,7 @@ type Tab = (typeof TABS)[number]["id"];
 
 export function App() {
   useEffect(() => {
-    seed();
+    seed().then(startSync);
   }, []);
   const c = useLiveQuery(() => db.characters.toCollection().first());
   if (!c) return null;
@@ -38,15 +39,16 @@ export function App() {
 }
 
 function CharacterSheet({ c }: { c: Character }) {
-  const rows = useLiveQuery(() => db.events.where("charId").equals(c.id).sortBy("seq"), [c.id]);
+  const rows = useLiveQuery(() => liveEvents(c.id), [c.id]);
   const s = useMemo(() => derive(c, (rows ?? []).map((r) => r.ev)), [c, rows]);
   const toast = useToast();
   const [tab, setTab] = useState<Tab>("actions");
 
   const send: Send = (ev) => {
-    push(c.id, ev).then((seq) =>
-      toast({ text: describe(c, ev), undo: () => db.events.delete(seq) }),
-    );
+    push(c.id, ev).then((id) => {
+      scheduleSync();
+      toast({ text: describe(c, ev), undo: () => undo(id).then(() => scheduleSync()) });
+    });
   };
 
   useEffect(() => {
@@ -54,7 +56,10 @@ function CharacterSheet({ c }: { c: Character }) {
       if ((e.metaKey || e.ctrlKey) && e.key === "z" && !(e.target instanceof HTMLInputElement)) {
         e.preventDefault();
         const last = await undoLast(c.id);
-        if (last) toast({ text: `Undid: ${describe(c, last.ev)}` });
+        if (last) {
+          scheduleSync();
+          toast({ text: `Undid: ${describe(c, last.ev)}` });
+        }
       }
     };
     window.addEventListener("keydown", onKey);

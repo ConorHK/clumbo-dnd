@@ -3,6 +3,7 @@
   "private": true,
   "scripts": {
     "dev": "vite",
+    "dev:api": "PORT=8124 bun --watch server.ts",
     "build": "vite build",
     "start": "bun server.ts",
     "typecheck": "tsc --noEmit"

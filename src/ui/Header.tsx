@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { useState, useSyncExternalStore } from "react";
+import { syncStore } from "../model/sync";
 import type { Character } from "../model/types";
 import type { SheetState } from "../model/reduce";
 import { abilityMod, d20, initiative, profBonus, roll, sign, spellAttack, spellDc } from "../model/rules";
@@ -27,6 +28,7 @@ export function Header({ c, s, send }: { c: Character; s: SheetState; send: Send
             {c.race} {c.className} {c.level}
             {c.subclass && <span className="text-faint"> / {c.subclass}</span>}
           </p>
+          <SyncDot />
         </div>
         <div className="flex shrink-0 gap-2">
           <Btn onClick={() => setRest("short")}>Short rest</Btn>
@@ -75,6 +77,23 @@ export function Header({ c, s, send }: { c: Character; s: SheetState; send: Send
         </div>
       </Sheet>
     </header>
+  );
+}
+
+const syncLook = {
+  synced: { dot: "bg-ok", label: "Synced" },
+  syncing: { dot: "bg-warn animate-pulse", label: "Syncing" },
+  offline: { dot: "bg-danger", label: "Offline, saved on device" },
+};
+
+function SyncDot() {
+  const status = useSyncExternalStore(syncStore.subscribe, syncStore.get);
+  const look = syncLook[status];
+  return (
+    <p className="mt-1 flex items-center gap-1.5 text-[11px] text-faint">
+      <span className={`size-1.5 rounded-full ${look.dot}`} />
+      {look.label}
+    </p>
   );
 }
 

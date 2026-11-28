@@ -1,14 +1,29 @@
 import Dexie, { type Table } from "dexie";
-import type { Character, Ev, EventRow } from "./types";
+import type { Character, Ev, LocalEvent } from "./types";
 import { sample } from "./sample";
+
+interface Meta {
+  k: string;
+  v: unknown;
+}
 
 class Store extends Dexie {
   characters!: Table<Character, string>;
-  events!: Table<EventRow, number>;
+  log!: Table<LocalEvent, string>;
+  meta!: Table<Meta, string>;
 
   constructor() {
     super("clumbo");
     this.version(1).stores({ characters: "id", events: "++seq, charId" });
+    this.version(2)
+      .stores({ log: "id, [charId+ts], synced", meta: "k" })
+      .upgrade(async (tx) => {
+        const old = await tx.table("events").toArray();
+        await tx.table("log").bulkPut(old.map(({ seq, ...r }) => ({ ...r, deleted: 0, synced: 0 })));
+        const ids = await tx.table("characters").toCollection().primaryKeys();
+        await tx.table("meta").put({ k: "pendingChars", v: ids });
+      });
+    this.version(3).stores({ events: null });
   }
 }
 
@@ -20,15 +35,37 @@ export function uid() {
   return Array.from(b, (x) => x.toString(16).padStart(2, "0")).join("");
 }
 
-export const push = (charId: string, ev: Ev) =>
-  db.events.add({ id: uid(), charId, ts: Date.now(), ev });
+export async function getMeta<T>(k: string, fallback: T): Promise<T> {
+  return ((await db.meta.get(k))?.v as T | undefined) ?? fallback;
+}
+
+export const setMeta = (k: string, v: unknown) => db.meta.put({ k, v });
+
+export async function push(charId: string, ev: Ev) {
+  const id = uid();
+  await db.log.add({ id, charId, ts: Date.now(), ev, deleted: 0, synced: 0 });
+  return id;
+}
+
+export const undo = (id: string) => db.log.update(id, { deleted: 1, synced: 0 });
 
 export async function undoLast(charId: string) {
-  const last = await db.events.where("charId").equals(charId).last();
-  if (last?.seq !== undefined) await db.events.delete(last.seq);
+  const rows = await db.log.where("[charId+ts]").between([charId, Dexie.minKey], [charId, Dexie.maxKey]).reverse().toArray();
+  const last = rows.find((r) => !r.deleted);
+  if (last) await undo(last.id);
   return last;
 }
 
+export const liveEvents = (charId: string) =>
+  db.log
+    .where("[charId+ts]")
+    .between([charId, Dexie.minKey], [charId, Dexie.maxKey])
+    .filter((r) => !r.deleted)
+    .toArray();
+
 export async function seed() {
-  if ((await db.characters.count()) === 0) await db.characters.put(sample);
+  if (await db.characters.get(sample.id)) return;
+  await db.characters.put(sample);
+  const pending = await getMeta<string[]>("pendingChars", []);
+  await setMeta("pendingChars", [...new Set([...pending, sample.id])]);
 }

@@ -116,10 +116,26 @@ export type Ev =
   | { t: "itemRemove"; id: string }
   | { t: "gold"; delta: number };
 
-export interface EventRow {
-  seq?: number;
+export interface WireEvent {
   id: string;
   charId: string;
   ts: number;
   ev: Ev;
+  deleted: 0 | 1;
+}
+
+export interface LocalEvent extends WireEvent {
+  synced: 0 | 1;
+}
+
+export interface SyncRequest {
+  cursor: number;
+  characters: Character[];
+  events: WireEvent[];
+}
+
+export interface SyncResponse {
+  cursor: number;
+  characters: Character[];
+  events: WireEvent[];
 }
