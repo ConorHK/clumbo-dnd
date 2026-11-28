@@ -119,6 +119,7 @@ export interface Character {
   rev?: number;
   owner?: string;
   deleted?: boolean;
+  levelHistory?: LevelSnapshot[];
   rangedAttackBonus?: number;
   preparedMax?: number;
   prepared?: string[];
@@ -205,4 +206,15 @@ export interface SyncResponse {
   library: LibraryItem[];
   campaigns: Campaign[];
   rejected?: { events: string[]; docs: string[] };
+}
+
+// What a character looked like before a level up, so it can be undone exactly.
+export interface LevelSnapshot {
+  level: number;
+  maxHp: number;
+  abilities: Record<Ability, number>;
+  slots: number[];
+  preparedMax?: number;
+  subclass?: string;
+  featureCount: number;
 }

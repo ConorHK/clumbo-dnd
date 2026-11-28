@@ -5,7 +5,7 @@ import { usePacks } from "../model/content";
 import { saveCharacter } from "../model/db";
 import { scheduleSync } from "../model/sync";
 import { ABILITIES, mod, roll, sign } from "../model/rules";
-import { applyLevel, averageHp, classFor, featuresAt, grantsAsi, subclassesFor } from "../model/progression";
+import { applyLevel, averageHp, classFor, featuresAt, grantsAsi, hasExactUndo, subclassesFor, undoLevel } from "../model/progression";
 import { Btn, Sheet } from "./kit";
 import { useToast } from "./toast";
 
@@ -21,6 +21,69 @@ export function LevelUpButton({ c }: { c: Character }) {
       </button>
       {open && <LevelUpSheet c={c} packs={packs} cls={cls} onClose={() => setOpen(false)} />}
     </>
+  );
+}
+
+export function UndoLevelButton({ c }: { c: Character }) {
+  const packs = usePacks();
+  const [open, setOpen] = useState(false);
+  const cls = packs ? classFor(packs, c.className) : undefined;
+  if (!cls || c.level <= 1) return null;
+  return (
+    <>
+      <button type="button" onClick={() => setOpen(true)} className="font-medium text-muted hover:text-fg hover:underline">
+        Undo level up
+      </button>
+      {open && <UndoSheet c={c} cls={cls} onClose={() => setOpen(false)} />}
+    </>
+  );
+}
+
+function UndoSheet({ c, cls, onClose }: { c: Character; cls: ClassData; onClose: () => void }) {
+  const toast = useToast();
+  const exact = hasExactUndo(c);
+  const [hp, setHp] = useState(String(averageHp(cls.hitDie, c.abilities.con)));
+  const lost = Number(hp) || 0;
+  const confirm = async () => {
+    await saveCharacter(undoLevel(c, cls, lost));
+    scheduleSync();
+    toast({ text: `${c.name} is back to level ${c.level - 1}` });
+    onClose();
+  };
+  return (
+    <Sheet open onClose={onClose} title={`Undo level ${c.level}`}>
+      <div className="flex flex-col gap-3 text-[13px] text-muted">
+        <p>
+          {c.name} goes back to {cls.name} {c.level - 1}. Features gained at level {c.level} are removed, and spell slots and the
+          prepared limit return to level {c.level - 1}.
+        </p>
+        {exact ? (
+          <p>Hit points and ability scores return to exactly what they were before.</p>
+        ) : (
+          <label className="flex flex-col gap-1">
+            <span>
+              This level up happened before undo was recorded. How many hit points did it add? The average is{" "}
+              {averageHp(cls.hitDie, c.abilities.con)}. Ability score changes are not undone; fix them with Edit.
+            </span>
+            <input
+              inputMode="numeric"
+              value={hp}
+              onChange={(e) => setHp(e.target.value.replace(/\D/g, ""))}
+              className="h-9 w-24 rounded-md border border-line bg-bg px-2 text-fg outline-none focus:border-accent"
+            />
+            <span className="text-[11px] text-faint">Max HP goes from {c.maxHp} to {Math.max(1, c.maxHp - lost)}.</span>
+          </label>
+        )}
+      </div>
+      <div className="mt-4 flex justify-end gap-2">
+        <Btn variant="ghost" onClick={onClose}>
+          Cancel
+        </Btn>
+        <Btn variant="danger" onClick={confirm}>
+          Undo level up
+        </Btn>
+      </div>
+    </Sheet>
   );
 }
 

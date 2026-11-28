@@ -12,7 +12,7 @@ import { useToast } from "./toast";
 import { ModeTags, allEffects, useD20, useMods } from "./roller";
 import { EffectsBar } from "./Effects";
 import { speedOf } from "../model/effects";
-import { LevelUpButton } from "./LevelUp";
+import { LevelUpButton, UndoLevelButton } from "./LevelUp";
 import { EditButton } from "./EditCharacter";
 import { armorClass } from "../model/items";
 
@@ -41,6 +41,7 @@ export function Header({ c, s, send, editable }: { c: Character; s: SheetState; 
               <span className="ml-2 inline-flex gap-2 text-[12px]">
                 <EditButton c={c} />
                 <LevelUpButton c={c} />
+                <UndoLevelButton c={c} />
               </span>
             )}
           </p>

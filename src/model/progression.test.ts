@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 import type { ContentPack } from "./content";
-import { applyLevel, averageHp, classFor, featuresAt, grantsAsi, subclassesFor } from "./progression";
+import { applyLevel, averageHp, classFor, featuresAt, grantsAsi, subclassesFor, undoLevel } from "./progression";
 import { buildCharacter, finalScores, type Draft } from "./create";
 import { sample } from "./sample";
 
@@ -56,4 +56,34 @@ test("builds a level 1 Wizard from the pack", () => {
   expect(c.slots).toEqual(wizard.levels[0]!.slots);
   expect(c.skillProfs.length).toBe(new Set([...bg.skills, ...d.skills]).size);
   expect(c.items.length).toBe(wizard.startingEquipment.length + bg.equipment.length);
+});
+
+test("level 7 drops the subclass marker and adds the Hunter feature", () => {
+  const next = applyLevel(sample, packs, ranger, { hp: 7 });
+  const added = next.features.slice(sample.features.length).map((f) => f.name);
+  expect(added.some((n) => /subclass/i.test(n))).toBe(false);
+  expect(added).toContain("Defensive Tactics");
+});
+
+test("undo restores the exact previous character", () => {
+  const next = applyLevel(sample, packs, ranger, { hp: 9 });
+  const back = undoLevel(next, ranger, 0);
+  const { rev, levelHistory, ...rest } = back;
+  const { rev: _r, levelHistory: _h, ...original } = sample;
+  expect(rest).toEqual(original);
+  expect(levelHistory).toEqual([]);
+});
+
+test("undo without history rebuilds the previous level from the rules", () => {
+  const next = applyLevel(sample, packs, ranger, { hp: 7 });
+  const legacy = {
+    ...next,
+    levelHistory: undefined,
+    features: [...next.features, { name: "Ranger Subclass", source: "Ranger 7", text: "marker" }],
+  };
+  const back = undoLevel(legacy, ranger, 7);
+  expect(back.level).toBe(6);
+  expect(back.maxHp).toBe(sample.maxHp);
+  expect(back.slots).toEqual(ranger.levels[5]!.slots);
+  expect(back.features.map((f) => f.name)).toEqual(sample.features.map((f) => f.name));
 });
