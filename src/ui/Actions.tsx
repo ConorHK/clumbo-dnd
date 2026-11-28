@@ -1,14 +1,14 @@
 import type { Character } from "../model/types";
 import type { SheetState } from "../model/reduce";
-import { d20, roll, sign } from "../model/rules";
+import { sign } from "../model/rules";
 import type { Send } from "./App";
 import { Btn, Card, Dice } from "./kit";
 import { Term } from "./tips";
-import { useToast } from "./toast";
+import { useRoll } from "./toast";
 import { SpellRow } from "./Spells";
 
 export function Actions({ c, s, send }: { c: Character; s: SheetState; send: Send }) {
-  const toast = useToast();
+  const roll = useRoll();
   const quick = c.spells.filter((x) => x.level === 0 || x.castingTime.includes("bonus") || x.castingTime.includes("reaction"));
 
   return (
@@ -38,8 +38,7 @@ export function Actions({ c, s, send }: { c: Character; s: SheetState; send: Sen
               <Btn
                 className="w-16 tabular-nums"
                 onClick={() => {
-                  const r = d20(a.bonus);
-                  toast({ text: `${a.name} to hit: ${r.total}`, detail: `d20 ${r.rolls[0]} ${sign(a.bonus)}` });
+                  roll(`${a.name} to hit`, `1d20${sign(a.bonus)}`);
                 }}
               >
                 <Dice className="text-accent" />
@@ -48,8 +47,7 @@ export function Actions({ c, s, send }: { c: Character; s: SheetState; send: Sen
               <Btn
                 className="w-24 tabular-nums"
                 onClick={() => {
-                  const r = roll(a.damage);
-                  toast({ text: `${a.name} damage: ${r.total}`, detail: `${a.damage} [${r.rolls.join(", ")}]` });
+                  roll(`${a.name} damage`, a.damage);
                 }}
               >
                 <Dice className="text-accent" />

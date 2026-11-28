@@ -3,22 +3,21 @@ import { syncStore } from "../model/sync";
 import { applyTheme, loadTheme, nextTheme } from "./theme";
 import type { Character } from "../model/types";
 import type { SheetState } from "../model/reduce";
-import { abilityMod, d20, initiative, profBonus, roll, sign, spellAttack, spellDc } from "../model/rules";
+import { abilityMod, initiative, profBonus, roll, sign, spellAttack, spellDc } from "../model/rules";
 import type { Send } from "./App";
 import { Btn, Dice, Sheet } from "./kit";
 import { Term } from "./tips";
-import { useToast } from "./toast";
+import { useRoll, useToast } from "./toast";
 
 export function Header({ c, s, send }: { c: Character; s: SheetState; send: Send }) {
-  const toast = useToast();
+  const roll = useRoll();
   const [rest, setRest] = useState<"short" | "long" | null>(null);
   const conc = c.spells.find((x) => x.id === s.concentration);
   const dc = spellDc(c);
   const atk = spellAttack(c);
 
   const rollInit = () => {
-    const r = d20(initiative(c));
-    toast({ text: `Initiative: ${r.total}`, detail: `d20 ${r.rolls[0]} ${sign(initiative(c))}` });
+    roll("Initiative", `1d20${sign(initiative(c))}`);
   };
 
   return (

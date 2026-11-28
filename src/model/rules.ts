@@ -94,5 +94,3 @@ export function roll(expr: string): Roll {
   }
   return { expr, rolls, total };
 }
-
-export const d20 = (bonus: number) => roll(`1d20${sign(bonus)}`);

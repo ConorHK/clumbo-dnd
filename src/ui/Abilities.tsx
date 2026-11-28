@@ -1,17 +1,12 @@
 import type { Character } from "../model/types";
-import { ABILITIES, SKILLS, abilityMod, abilityName, d20, passive, saveBonus, sign, skillBonus, skillRank } from "../model/rules";
+import { ABILITIES, SKILLS, abilityMod, abilityName, passive, saveBonus, sign, skillBonus, skillRank } from "../model/rules";
 import { Card, Dice } from "./kit";
 import { Term } from "./tips";
-import { useToast } from "./toast";
+import { useRoll } from "./toast";
 
 function useRoller() {
-  const toast = useToast();
-  return (label: string, bonus: number) => {
-    const r = d20(bonus);
-    const nat = r.rolls[0];
-    const flair = nat === 20 ? " (nat 20)" : nat === 1 ? " (nat 1)" : "";
-    toast({ text: `${label}: ${r.total}${flair}`, detail: `d20 ${nat} ${sign(bonus)}` });
-  };
+  const roll = useRoll();
+  return (label: string, bonus: number) => roll(label, `1d20${sign(bonus)}`);
 }
 
 export function Abilities({ c }: { c: Character }) {
