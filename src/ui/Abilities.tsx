@@ -29,11 +29,11 @@ function AbilityCell({ c, a }: { c: Character; a: (typeof ABILITIES)[number] }) 
     >
       <div className="flex items-center gap-1">
         <span className="truncate text-[11px] font-medium text-muted">{a.name}</span>
-        <ModeTags kind="check" ability={a.id} />
+        <span className="ml-auto text-[11px] font-medium text-faint tabular-nums">{c.abilities[a.id]}</span>
       </div>
       <div className="flex items-center gap-1.5">
         <span className="text-sm font-semibold tabular-nums">{sign(shown)}</span>
-        <span className="whitespace-nowrap text-[11px] text-faint tabular-nums">score {c.abilities[a.id]}</span>
+        <ModeTags kind="check" ability={a.id} />
         <Die className="ml-auto text-accent/70" />
       </div>
     </button>
