@@ -82,6 +82,13 @@ function RefusedNotice() {
 function SheetById({ id }: { id: string }) {
   const c = useLiveQuery(() => db.characters.get(id), [id]);
   if (c === undefined) return null;
+  if (c.deleted) {
+    return (
+      <div className="mx-auto max-w-2xl px-4 pt-6 text-[13px] text-muted">
+        This character was deleted. <a href={href.home} className="text-accent">Back to characters</a>
+      </div>
+    );
+  }
   return <CharacterSheet key={c.id} c={c} />;
 }
 

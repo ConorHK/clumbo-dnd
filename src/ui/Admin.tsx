@@ -1,6 +1,6 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { useLiveQuery } from "dexie-react-hooks";
-import { db, saveCampaign, saveCharacter } from "../model/db";
+import { db, liveCharacters, saveCampaign, saveCharacter } from "../model/db";
 import { scheduleSync } from "../model/sync";
 import { loadAuth, useAuth } from "../model/auth";
 import type { Campaign, Character } from "../model/types";
@@ -32,7 +32,7 @@ export function Admin() {
   const { user } = useAuth();
   const toast = useToast();
   const { accounts, reload } = useAccounts();
-  const characters = useLiveQuery(() => db.characters.toArray(), []) ?? [];
+  const characters = useLiveQuery(() => liveCharacters(), []) ?? [];
   const campaigns = useLiveQuery(() => db.campaigns.toArray(), []) ?? [];
 
   if (!user?.admin) {
@@ -107,6 +107,14 @@ export function Admin() {
                   await saveCharacter({ ...c, owner, rev: (c.rev ?? 0) + 1 } as Character);
                   scheduleSync();
                   toast({ text: owner ? `${nameOf(owner)} now plays ${c.name}` : `${c.name} has no player` });
+                }}
+              />
+              <DeleteButton
+                name={c.name}
+                onDelete={async () => {
+                  await saveCharacter({ ...c, deleted: true, rev: (c.rev ?? 0) + 1 });
+                  scheduleSync();
+                  toast({ text: `Deleted ${c.name}` });
                 }}
               />
             </Row>
@@ -190,4 +198,25 @@ function Row({ label, hint, children }: { label: string; hint: string; children:
 
 function Page({ children }: { children: ReactNode }) {
   return <div className="mx-auto flex max-w-2xl flex-col gap-4 px-4 pb-16 pt-[max(1.5rem,env(safe-area-inset-top))]">{children}</div>;
+}
+
+function DeleteButton({ name, onDelete }: { name: string; onDelete: () => void }) {
+  const [sure, setSure] = useState(false);
+  if (!sure) {
+    return (
+      <Btn variant="ghost" className="h-8 text-danger" onClick={() => setSure(true)}>
+        Delete
+      </Btn>
+    );
+  }
+  return (
+    <span className="flex items-center gap-1">
+      <Btn variant="danger" className="h-8" onClick={onDelete} title={`Delete ${name} for everyone`}>
+        Delete {name}?
+      </Btn>
+      <Btn variant="ghost" className="h-8" onClick={() => setSure(false)}>
+        Keep
+      </Btn>
+    </span>
+  );
 }

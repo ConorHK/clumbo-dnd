@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useLiveQuery } from "dexie-react-hooks";
-import { db } from "../model/db";
+import { db, liveCharacters } from "../model/db";
 import { signOut, useAuth } from "../model/auth";
 import { Btn, Card } from "./kit";
 import { href } from "./route";
@@ -28,7 +28,7 @@ function usePlayers() {
 
 export function Home() {
   const { user } = useAuth();
-  const characters = useLiveQuery(() => db.characters.toArray(), []) ?? [];
+  const characters = useLiveQuery(() => liveCharacters(), []) ?? [];
   const players = usePlayers();
   const nameOf = (id?: string) => players.find((p) => p.id === id)?.name;
 

@@ -95,7 +95,8 @@ const write = db.transaction((u: User, req: SyncRequest, rejected: Rejected) => 
     if (cur) {
       // Clients that never knew the owner keep it rather than clearing it.
       if (body.owner === undefined) body = { ...body, owner: cur.owner };
-      if (!canEditCharacter(u, cur, campaigns()) || (body.owner !== cur.owner && !u.admin)) {
+      const adminOnly = body.owner !== cur.owner || !!body.deleted !== !!cur.deleted;
+      if (!canEditCharacter(u, cur, campaigns()) || (adminOnly && !u.admin)) {
         deny(c.id);
         continue;
       }

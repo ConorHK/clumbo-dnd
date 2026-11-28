@@ -118,6 +118,7 @@ export interface Character {
   id: string;
   rev?: number;
   owner?: string;
+  deleted?: boolean;
   rangedAttackBonus?: number;
   preparedMax?: number;
   prepared?: string[];

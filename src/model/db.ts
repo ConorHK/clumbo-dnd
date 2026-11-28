@@ -1,7 +1,6 @@
 import Dexie, { type Table } from "dexie";
 import type { Campaign, Character, Ev, LibraryItem, LocalEvent } from "./types";
 import { sample } from "./sample";
-import { cleric } from "./sample-cleric";
 
 interface Meta {
   k: string;
@@ -69,7 +68,7 @@ export const liveEvents = (charId: string) =>
     .toArray();
 
 export async function seed() {
-  for (const c of [sample, cleric]) {
+  for (const c of [sample]) {
     const local = await db.characters.get(c.id);
     if (local && (local.rev ?? 0) >= (c.rev ?? 0)) continue;
     await db.characters.put(local?.owner ? { ...c, owner: local.owner } : c);
@@ -97,3 +96,5 @@ export async function saveCharacter(c: Character) {
   await db.characters.put(c);
   await markPending("pendingChars", c.id);
 }
+
+export const liveCharacters = () => db.characters.filter((c) => !c.deleted).toArray();

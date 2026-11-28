@@ -1,6 +1,6 @@
 import { useMemo, useState, type ReactNode } from "react";
 import { useLiveQuery } from "dexie-react-hooks";
-import { db, liveEvents, push, saveCampaign, saveLibraryItem, uid, undo } from "../model/db";
+import { db, liveCharacters, liveEvents, push, saveCampaign, saveLibraryItem, uid, undo } from "../model/db";
 import { scheduleSync } from "../model/sync";
 import { derive, describe, type SheetState } from "../model/reduce";
 import { deriveParty } from "../model/party";
@@ -25,7 +25,8 @@ function useSendTo() {
 }
 
 function useMember(id: string) {
-  const c = useLiveQuery(() => db.characters.get(id), [id]);
+  const found = useLiveQuery(() => db.characters.get(id), [id]);
+  const c = found?.deleted ? undefined : found;
   const rows = useLiveQuery(() => liveEvents(id), [id]);
   const s = useMemo(() => (c && rows ? derive(c, rows.map((r) => r.ev)) : null), [c, rows]);
   return c && s ? { c, s } : null;
@@ -91,7 +92,7 @@ export function CampaignPage({ id }: { id: string }) {
 }
 
 function PartyCard({ campaign, dm }: { campaign: Campaign; dm: boolean }) {
-  const characters = useLiveQuery(() => db.characters.toArray(), []) ?? [];
+  const characters = useLiveQuery(() => liveCharacters(), []) ?? [];
   const outside = characters.filter((c) => !campaign.members.includes(c.id));
   const setMembers = (members: string[]) => saveCampaign({ ...campaign, members }).then(() => scheduleSync());
   return (
@@ -156,7 +157,7 @@ function GroupInventory({ campaign }: { campaign: Campaign }) {
   const sendTo = useSendTo();
   const [gold, setGold] = useState("");
   const [adding, setAdding] = useState(false);
-  const characters = useLiveQuery(() => db.characters.bulkGet(campaign.members), [campaign.members]) ?? [];
+  const characters = (useLiveQuery(() => db.characters.bulkGet(campaign.members), [campaign.members]) ?? []).filter((c) => !c?.deleted);
   const members = characters.filter((c): c is Character => !!c);
 
   const give = (item: Item, to: Character) => {
