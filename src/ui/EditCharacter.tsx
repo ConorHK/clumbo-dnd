@@ -1,0 +1,209 @@
+import { useState, type ReactNode } from "react";
+import type { Ability, Character, Skill } from "../model/types";
+import { saveCharacter } from "../model/db";
+import { scheduleSync } from "../model/sync";
+import { ABILITIES, SKILLS, mod, sign } from "../model/rules";
+import { Btn, Sheet } from "./kit";
+import { useToast } from "./toast";
+
+export function EditButton({ c }: { c: Character }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <button type="button" onClick={() => setOpen(true)} className="font-medium text-accent hover:underline">
+        Edit
+      </button>
+      {open && <EditSheet c={c} onClose={() => setOpen(false)} />}
+    </>
+  );
+}
+
+const field = "h-9 w-full rounded-md border border-line bg-bg px-2 text-[14px] outline-none focus:border-accent";
+const num = (v: string, fallback: number) => (v.trim() === "" || Number.isNaN(Number(v)) ? fallback : Number(v));
+
+type Rank = "none" | "prof" | "expert";
+const nextRank: Record<Rank, Rank> = { none: "prof", prof: "expert", expert: "none" };
+const rankLabel: Record<Rank, string> = { none: "Untrained", prof: "Proficient", expert: "Expertise" };
+
+function EditSheet({ c, onClose }: { c: Character; onClose: () => void }) {
+  const toast = useToast();
+  const [d, setD] = useState<Character>(c);
+  const set = (patch: Partial<Character>) => setD((x) => ({ ...x, ...patch }));
+
+  const rank = (s: Skill): Rank => (d.skillExpertise.includes(s) ? "expert" : d.skillProfs.includes(s) ? "prof" : "none");
+  const cycle = (s: Skill) => {
+    const r = nextRank[rank(s)];
+    set({
+      skillProfs: r === "none" ? d.skillProfs.filter((x) => x !== s) : [...new Set([...d.skillProfs, s])],
+      skillExpertise: r === "expert" ? [...d.skillExpertise, s] : d.skillExpertise.filter((x) => x !== s),
+    });
+  };
+  const toggleSave = (a: Ability) =>
+    set({ saveProfs: d.saveProfs.includes(a) ? d.saveProfs.filter((x) => x !== a) : [...d.saveProfs, a] });
+
+  const save = async () => {
+    if (!d.name.trim()) return;
+    await saveCharacter({ ...d, name: d.name.trim(), rev: (c.rev ?? 0) + 1 });
+    scheduleSync();
+    toast({ text: `Saved ${d.name.trim()}` });
+    onClose();
+  };
+
+  return (
+    <Sheet open onClose={onClose} title={`Edit ${c.name}`}>
+      <div className="flex max-h-[65vh] flex-col gap-4 overflow-y-auto pr-1">
+        <Section title="Basics">
+          <Field label="Name">
+            <input value={d.name} onChange={(e) => set({ name: e.target.value })} className={field} />
+          </Field>
+          <div className="grid grid-cols-2 gap-2">
+            <Field label="Species">
+              <input value={d.race} onChange={(e) => set({ race: e.target.value })} className={field} />
+            </Field>
+            <Field label="Background">
+              <input value={d.background ?? ""} onChange={(e) => set({ background: e.target.value || undefined })} className={field} />
+            </Field>
+            <Field label="Class">
+              <input value={d.className} onChange={(e) => set({ className: e.target.value })} className={field} />
+            </Field>
+            <Field label="Subclass">
+              <input value={d.subclass ?? ""} onChange={(e) => set({ subclass: e.target.value || undefined })} className={field} />
+            </Field>
+          </div>
+          <p className="text-[11px] text-faint">Level up uses the class name to find its rules, so keep it matching a class like Ranger.</p>
+        </Section>
+
+        <Section title="Ability scores">
+          <div className="grid grid-cols-3 gap-2">
+            {ABILITIES.map((a) => (
+              <Field key={a.id} label={`${a.name} (${sign(mod(d.abilities[a.id]))})`}>
+                <input
+                  inputMode="numeric"
+                  value={d.abilities[a.id]}
+                  onChange={(e) => set({ abilities: { ...d.abilities, [a.id]: num(e.target.value, d.abilities[a.id]) } })}
+                  className={field}
+                />
+              </Field>
+            ))}
+          </div>
+        </Section>
+
+        <Section title="Combat">
+          <div className="grid grid-cols-2 gap-2">
+            <Field label="Level">
+              <input inputMode="numeric" value={d.level} onChange={(e) => set({ level: Math.max(1, Math.min(20, num(e.target.value, d.level))) })} className={field} />
+            </Field>
+            <Field label="Max hit points">
+              <input inputMode="numeric" value={d.maxHp} onChange={(e) => set({ maxHp: Math.max(1, num(e.target.value, d.maxHp)) })} className={field} />
+            </Field>
+            <Field label="Armor Class without armor">
+              <input inputMode="numeric" value={d.ac} onChange={(e) => set({ ac: num(e.target.value, d.ac) })} className={field} />
+            </Field>
+            <Field label="Speed in feet">
+              <input inputMode="numeric" value={d.speed} onChange={(e) => set({ speed: num(e.target.value, d.speed) })} className={field} />
+            </Field>
+            <Field label="Extra initiative bonus">
+              <input inputMode="numeric" value={d.initBonus} onChange={(e) => set({ initBonus: num(e.target.value, d.initBonus) })} className={field} />
+            </Field>
+            <Field label="Hit die">
+              <select value={d.hitDie} onChange={(e) => set({ hitDie: Number(e.target.value) })} className={field}>
+                {[6, 8, 10, 12].map((n) => (
+                  <option key={n} value={n}>
+                    d{n}
+                  </option>
+                ))}
+              </select>
+            </Field>
+          </div>
+          <p className="text-[11px] text-faint">Changing the level here skips level up. Use Level up to gain features and HP.</p>
+        </Section>
+
+        <Section title="Saving throws">
+          <div className="grid grid-cols-3 gap-1.5">
+            {ABILITIES.map((a) => (
+              <label key={a.id} className="flex items-center gap-2 rounded-md border border-line px-2 py-1.5 text-[13px]">
+                <input type="checkbox" checked={d.saveProfs.includes(a.id)} onChange={() => toggleSave(a.id)} />
+                {a.name}
+              </label>
+            ))}
+          </div>
+        </Section>
+
+        <Section title="Skills">
+          <p className="mb-1.5 text-[11px] text-faint">Tap a skill to cycle Untrained, Proficient and Expertise.</p>
+          <div className="grid grid-cols-2 gap-1.5">
+            {SKILLS.map((s) => {
+              const r = rank(s.id);
+              return (
+                <button
+                  key={s.id}
+                  type="button"
+                  onClick={() => cycle(s.id)}
+                  className={`flex items-center justify-between rounded-md border px-2 py-1.5 text-left text-[13px] ${
+                    r === "expert" ? "border-warn/50 bg-warn/10" : r === "prof" ? "border-accent/50 bg-accent/10" : "border-line"
+                  }`}
+                >
+                  <span>{s.name}</span>
+                  <span className="text-[11px] text-muted">{rankLabel[r]}</span>
+                </button>
+              );
+            })}
+          </div>
+        </Section>
+
+        <Section title="Spellcasting">
+          <div className="grid grid-cols-2 gap-2">
+            <Field label="Casting ability">
+              <select
+                value={d.spellcasting ?? ""}
+                onChange={(e) => set({ spellcasting: (e.target.value || undefined) as Ability | undefined })}
+                className={field}
+              >
+                <option value="">None</option>
+                {ABILITIES.map((a) => (
+                  <option key={a.id} value={a.id}>
+                    {a.name}
+                  </option>
+                ))}
+              </select>
+            </Field>
+            <Field label="Prepared spell limit">
+              <input
+                inputMode="numeric"
+                value={d.preparedMax ?? ""}
+                onChange={(e) => set({ preparedMax: e.target.value.trim() === "" ? undefined : num(e.target.value, d.preparedMax ?? 0) })}
+                className={field}
+              />
+            </Field>
+          </div>
+        </Section>
+      </div>
+      <div className="mt-4 flex justify-end gap-2">
+        <Btn variant="ghost" onClick={onClose}>
+          Cancel
+        </Btn>
+        <Btn variant="accent" disabled={!d.name.trim()} onClick={save}>
+          Save
+        </Btn>
+      </div>
+    </Sheet>
+  );
+}
+
+function Section({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <div className="flex flex-col gap-2">
+      <div className="text-[11px] font-semibold uppercase tracking-wide text-muted">{title}</div>
+      {children}
+    </div>
+  );
+}
+
+function Field({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <label className="flex flex-col gap-1">
+      <span className="text-[12px] text-muted">{label}</span>
+      {children}
+    </label>
+  );
+}

@@ -13,6 +13,7 @@ import { ModeTags, allEffects, useD20, useMods } from "./roller";
 import { EffectsBar } from "./Effects";
 import { speedOf } from "../model/effects";
 import { LevelUpButton } from "./LevelUp";
+import { EditButton } from "./EditCharacter";
 import { armorClass } from "../model/items";
 
 export function Header({ c, s, send, editable }: { c: Character; s: SheetState; send: Send; editable: boolean }) {
@@ -37,7 +38,8 @@ export function Header({ c, s, send, editable }: { c: Character; s: SheetState; 
             {c.race} {c.className} {c.level}
             {c.subclass && <span className="text-faint"> / {c.subclass}</span>}
             {editable && (
-              <span className="ml-2 text-[12px]">
+              <span className="ml-2 inline-flex gap-2 text-[12px]">
+                <EditButton c={c} />
                 <LevelUpButton c={c} />
               </span>
             )}
