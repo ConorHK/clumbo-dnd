@@ -7,11 +7,12 @@ import { abilityMod, initiative, profBonus, roll, sign, spellAttack, spellDc } f
 import type { Send } from "./App";
 import { Btn, Sheet } from "./kit";
 import { Die } from "./dice";
-import { Term } from "./tips";
+import { Term, useTip } from "./tips";
 import { useToast } from "./toast";
 import { ModeTags, useD20, useMods } from "./roller";
 import { EffectsBar } from "./Effects";
 import { speedOf } from "../model/effects";
+import { armorClass } from "../model/items";
 
 export function Header({ c, s, send }: { c: Character; s: SheetState; send: Send }) {
   const d20 = useD20();
@@ -21,6 +22,7 @@ export function Header({ c, s, send }: { c: Character; s: SheetState; send: Send
   const dc = spellDc(c);
   const atk = spellAttack(c);
   const speed = speedOf(c.speed, s.effects, s.exhaustion);
+  const ac = armorClass(c, s.items);
 
   const rollInit = () => d20("Initiative", initiative(c), "initiative", "dex");
 
@@ -43,7 +45,7 @@ export function Header({ c, s, send }: { c: Character; s: SheetState; send: Send
       </div>
 
       <div className="grid grid-cols-3 gap-2 sm:grid-cols-6">
-        <Stat label="Armor Class" value={c.ac} />
+        <Stat label="Armor Class" value={ac.total} hint={ac.parts.join(" + ")} detail={`${ac.parts.join(" + ")} = ${ac.total}`} />
         <Stat
           label="Initiative"
           value={sign(initiative(c) + initMods.flat)}
@@ -185,14 +187,16 @@ function SyncDot() {
   );
 }
 
-function Stat({ label, value, hint, onClick, tags, warn }: {
+function Stat({ label, value, hint, detail, onClick, tags, warn }: {
   label: string;
   value: string | number;
   hint?: string;
+  detail?: string;
   onClick?: () => void;
   tags?: ReactNode;
   warn?: boolean;
 }) {
+  const tip = useTip();
   const body = (
     <>
       <div className="text-[11px] font-semibold uppercase tracking-wide text-muted">
@@ -207,6 +211,18 @@ function Stat({ label, value, hint, onClick, tags, warn }: {
     </>
   );
   const cls = "flex flex-col justify-start rounded-lg border border-line bg-panel px-3 py-2 text-left";
+  if (detail) {
+    return (
+      <button
+        type="button"
+        onPointerDown={(e) => e.stopPropagation()}
+        onClick={(e) => tip(e.currentTarget, label, detail)}
+        className={`${cls} hover:border-faint`}
+      >
+        {body}
+      </button>
+    );
+  }
   return onClick ? (
     <button type="button" onClick={onClick} className={`${cls} hover:border-faint`}>
       {body}

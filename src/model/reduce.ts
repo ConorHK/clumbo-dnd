@@ -102,8 +102,19 @@ export function apply(c: Character, s: SheetState, e: Ev): SheetState {
       return { ...s, items: [...s.items, e.item] };
     case "itemQty":
       return { ...s, items: s.items.map((i) => (i.id === e.id ? { ...i, qty: Math.max(0, e.qty) } : i)) };
-    case "itemEquip":
-      return { ...s, items: s.items.map((i) => (i.id === e.id ? { ...i, equipped: e.on } : i)) };
+    case "itemEquip": {
+      const target = s.items.find((i) => i.id === e.id);
+      // Only one body armor and one shield can be worn at a time.
+      const slot = target?.kind === "armor" || target?.kind === "shield" ? target.kind : null;
+      const items = s.items.map((i) => {
+        if (i.id === e.id) return { ...i, equipped: e.on };
+        if (e.on && slot && i.kind === slot && i.equipped) return { ...i, equipped: false };
+        return i;
+      });
+      return { ...s, items };
+    }
+    case "itemUpdate":
+      return { ...s, items: s.items.map((i) => (i.id === e.item.id ? e.item : i)) };
     case "itemRemove":
       return { ...s, items: s.items.filter((i) => i.id !== e.id) };
     case "gold":
@@ -153,7 +164,9 @@ export function describe(c: Character, e: Ev): string {
     case "itemQty":
       return "Quantity changed";
     case "itemEquip":
-      return e.on ? "Equipped" : "Unequipped";
+      return `${e.on ? "Equipped" : "Unequipped"} ${e.name ?? "item"}`;
+    case "itemUpdate":
+      return `Updated ${e.item.name}`;
     case "itemRemove":
       return "Item removed";
     case "gold":

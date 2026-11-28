@@ -41,6 +41,22 @@ export interface Spell {
   description: string;
 }
 
+export type ArmorType = "light" | "medium" | "heavy";
+
+export interface ArmorStats {
+  base: number;
+  type: ArmorType;
+}
+
+export interface WeaponStats {
+  damage: string;
+  damageType: string;
+  finesse?: boolean;
+  ranged?: boolean;
+  range?: string;
+  versatile?: string;
+}
+
 export interface Item {
   id: string;
   name: string;
@@ -48,6 +64,10 @@ export interface Item {
   weight?: number;
   equipped?: boolean;
   notes?: string;
+  kind?: "gear" | "armor" | "shield" | "weapon";
+  armor?: ArmorStats;
+  weapon?: WeaponStats;
+  bonus?: number;
 }
 
 export interface Resource {
@@ -76,6 +96,7 @@ export interface Feature {
 export interface Character {
   id: string;
   rev?: number;
+  rangedAttackBonus?: number;
   name: string;
   race: string;
   className: string;
@@ -117,7 +138,8 @@ export type Ev =
   | { t: "deathSave"; ok: boolean }
   | { t: "itemAdd"; item: Item }
   | { t: "itemQty"; id: string; qty: number }
-  | { t: "itemEquip"; id: string; on: boolean }
+  | { t: "itemEquip"; id: string; on: boolean; name?: string }
+  | { t: "itemUpdate"; item: Item }
   | { t: "itemRemove"; id: string }
   | { t: "gold"; delta: number }
   | { t: "portrait"; data: string }

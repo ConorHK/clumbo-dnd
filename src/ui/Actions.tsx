@@ -7,6 +7,7 @@ import { Btn, Card } from "./kit";
 import { Die } from "./dice";
 import { Term } from "./tips";
 import { useRoll } from "./toast";
+import { weaponAttacks } from "../model/items";
 import { ModeTags, useD20, useMods } from "./roller";
 import { SpellRow } from "./Spells";
 
@@ -16,7 +17,7 @@ export function Actions({ c, s, send }: { c: Character; s: SheetState; send: Sen
   const attackMods = useMods("attack");
   const quick = c.spells.filter((x) => x.level === 0 || x.castingTime.includes("bonus") || x.castingTime.includes("reaction"));
 
-  const attacks = c.attacks
+  const attacks = [...c.attacks, ...weaponAttacks(c, s.items)]
     .map((a) => {
       const item = a.itemId ? s.items.find((i) => i.id === a.itemId) : undefined;
       const ready = !a.itemId || (!!item?.equipped && item.qty > 0);
@@ -53,7 +54,7 @@ export function Actions({ c, s, send }: { c: Character; s: SheetState; send: Sen
                 </div>
               </div>
               {!ready && item && item.qty > 0 && (
-                <Btn variant="ghost" className="h-7 text-accent" onClick={() => send({ t: "itemEquip", id: item.id, on: true })}>
+                <Btn variant="ghost" className="h-7 text-accent" onClick={() => send({ t: "itemEquip", id: item.id, on: true, name: item.name })}>
                   Equip
                 </Btn>
               )}
