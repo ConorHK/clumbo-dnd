@@ -20,6 +20,38 @@ html {
   -webkit-tap-highlight-color: transparent;
 }
 
+:root[data-theme="light"] {
+  color-scheme: light;
+  --color-bg: #f7f7f8;
+  --color-panel: #ffffff;
+  --color-raised: #f0f0f2;
+  --color-line: #e2e3e6;
+  --color-fg: #1b1c1f;
+  --color-muted: #5f636b;
+  --color-faint: #8d9199;
+  --color-accent: #5e6ad2;
+  --color-danger: #d43d3d;
+  --color-ok: #2a9461;
+  --color-warn: #b7860b;
+}
+
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme="dark"]) {
+    color-scheme: light;
+    --color-bg: #f7f7f8;
+    --color-panel: #ffffff;
+    --color-raised: #f0f0f2;
+    --color-line: #e2e3e6;
+    --color-fg: #1b1c1f;
+    --color-muted: #5f636b;
+    --color-faint: #8d9199;
+    --color-accent: #5e6ad2;
+    --color-danger: #d43d3d;
+    --color-ok: #2a9461;
+    --color-warn: #b7860b;
+  }
+}
+
 body {
   background: var(--color-bg);
   color: var(--color-fg);
