@@ -6,10 +6,13 @@ import { Btn, Card } from "./kit";
 import { Die } from "./dice";
 import { Term } from "./tips";
 import { useRoll } from "./toast";
+import { ModeTags, useD20, useMods } from "./roller";
 import { SpellRow } from "./Spells";
 
 export function Actions({ c, s, send }: { c: Character; s: SheetState; send: Send }) {
   const roll = useRoll();
+  const d20 = useD20();
+  const attackMods = useMods("attack");
   const quick = c.spells.filter((x) => x.level === 0 || x.castingTime.includes("bonus") || x.castingTime.includes("reaction"));
 
   return (
@@ -31,19 +34,20 @@ export function Actions({ c, s, send }: { c: Character; s: SheetState; send: Sen
           {c.attacks.map((a) => (
             <div key={a.name} className="flex items-center gap-3 px-3 py-2.5">
               <div className="min-w-0 flex-1">
-                <div className="truncate text-[13px] font-medium">{a.name}</div>
+                <div className="flex items-center gap-1.5">
+                  <span className="truncate text-[13px] font-medium">{a.name}</span>
+                  <ModeTags kind="attack" />
+                </div>
                 <div className="text-[11px] text-faint">
                   {a.range} / {a.type}
                 </div>
               </div>
               <Btn
                 className="w-16 tabular-nums"
-                onClick={() => {
-                  roll(`${a.name} to hit`, `1d20${sign(a.bonus)}`);
-                }}
+                onClick={() => d20(`${a.name} to hit`, a.bonus, "attack")}
               >
                 <Die className="size-3.5 text-accent" />
-                {sign(a.bonus)}
+                {sign(a.bonus + attackMods.flat)}
               </Btn>
               <Btn
                 className="w-24 tabular-nums"

@@ -75,13 +75,20 @@ export function Pips({ total, used, onUse, onRestore, color = "bg-accent" }: {
   );
 }
 
-export function Badge({ children, tone = "muted" }: { children: ReactNode; tone?: "muted" | "accent" | "warn" }) {
-  const tones = {
-    muted: "bg-raised text-muted",
-    accent: "bg-accent/15 text-accent",
-    warn: "bg-warn/15 text-warn",
-  };
-  return <span className={`rounded px-1.5 py-0.5 text-[10px] font-medium uppercase ${tones[tone]}`}>{children}</span>;
+const badgeTones = {
+  muted: "bg-raised text-muted",
+  accent: "bg-accent/15 text-accent",
+  warn: "bg-warn/15 text-warn",
+  ok: "bg-ok/15 text-ok",
+  danger: "bg-danger/15 text-danger",
+};
+
+export function Badge({ children, tone = "muted" }: { children: ReactNode; tone?: keyof typeof badgeTones }) {
+  return (
+    <span className={`shrink-0 rounded px-1.5 py-0.5 text-[10px] font-semibold uppercase ${badgeTones[tone]}`}>
+      {children}
+    </span>
+  );
 }
 
 export function Sheet({ open, onClose, title, children }: {

@@ -2,14 +2,19 @@ import { createContext, useContext, useEffect, useState, type ReactNode } from "
 import { GLOSSARY } from "../model/glossary";
 
 interface Tip {
-  term: string;
+  title: string;
+  text: string;
   x: number;
   y: number;
   below: boolean;
 }
 
+type ShowTip = (el: Element, title: string, text: string) => void;
+
 const WIDTH = 256;
-const Ctx = createContext<(t: Tip) => void>(() => {});
+const Ctx = createContext<ShowTip>(() => {});
+
+export const useTip = () => useContext(Ctx);
 
 export function TipHost({ children }: { children: ReactNode }) {
   const [tip, setTip] = useState<Tip | null>(null);
@@ -25,8 +30,20 @@ export function TipHost({ children }: { children: ReactNode }) {
     };
   }, [tip]);
 
+  const show: ShowTip = (el, title, text) => {
+    const r = el.getBoundingClientRect();
+    const below = r.bottom + 160 < window.innerHeight;
+    setTip({
+      title,
+      text,
+      x: Math.min(Math.max(8, r.left), window.innerWidth - WIDTH - 8),
+      y: below ? r.bottom + 6 : r.top - 6,
+      below,
+    });
+  };
+
   return (
-    <Ctx.Provider value={setTip}>
+    <Ctx.Provider value={show}>
       {children}
       {tip && (
         <div
@@ -34,8 +51,8 @@ export function TipHost({ children }: { children: ReactNode }) {
           className="fixed z-50 rounded-lg border border-line bg-raised p-3 text-[13px] leading-relaxed normal-case tracking-normal text-fg shadow-2xl shadow-black/30"
           style={{ left: tip.x, top: tip.y, width: WIDTH, transform: tip.below ? undefined : "translateY(-100%)" }}
         >
-          <div className="mb-1 font-semibold">{tip.term}</div>
-          <div className="text-muted">{GLOSSARY[tip.term]}</div>
+          <div className="mb-1 font-semibold">{tip.title}</div>
+          <div className="text-muted">{tip.text}</div>
         </div>
       )}
     </Ctx.Provider>
@@ -43,8 +60,9 @@ export function TipHost({ children }: { children: ReactNode }) {
 }
 
 export function Term({ k, children }: { k: string; children?: ReactNode }) {
-  const show = useContext(Ctx);
-  if (!GLOSSARY[k]) return <>{children ?? k}</>;
+  const show = useTip();
+  const text = GLOSSARY[k];
+  if (!text) return <>{children ?? k}</>;
   return (
     <span
       role="button"
@@ -54,14 +72,7 @@ export function Term({ k, children }: { k: string; children?: ReactNode }) {
       onClick={(e) => {
         e.stopPropagation();
         e.preventDefault();
-        const r = e.currentTarget.getBoundingClientRect();
-        const below = r.bottom + 160 < window.innerHeight;
-        show({
-          term: k,
-          x: Math.min(Math.max(8, r.left), window.innerWidth - WIDTH - 8),
-          y: below ? r.bottom + 6 : r.top - 6,
-          below,
-        });
+        show(e.currentTarget, k, text);
       }}
     >
       {children ?? k}

@@ -1,4 +1,5 @@
 import type { Character, Ev, Item } from "./types";
+import type { ActiveEffect } from "./effects";
 
 export interface SheetState {
   hp: number;
@@ -11,6 +12,8 @@ export interface SheetState {
   gold: number;
   concentration: string | null;
   portrait: string | null;
+  effects: ActiveEffect[];
+  exhaustion: number;
 }
 
 export const initial = (c: Character): SheetState => ({
@@ -24,6 +27,8 @@ export const initial = (c: Character): SheetState => ({
   gold: c.gold,
   concentration: null,
   portrait: null,
+  effects: [],
+  exhaustion: 0,
 });
 
 const clamp = (n: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, n));
@@ -85,6 +90,7 @@ export function apply(c: Character, s: SheetState, e: Ev): SheetState {
         resUsed: {},
         death: { ok: 0, fail: 0 },
         concentration: null,
+        exhaustion: Math.max(0, s.exhaustion - 1),
       };
     case "deathSave": {
       const death = e.ok
@@ -104,6 +110,12 @@ export function apply(c: Character, s: SheetState, e: Ev): SheetState {
       return { ...s, gold: Math.max(0, s.gold + e.delta) };
     case "portrait":
       return { ...s, portrait: e.data };
+    case "effectAdd":
+      return { ...s, effects: [...s.effects, e.effect] };
+    case "effectRemove":
+      return { ...s, effects: s.effects.filter((x) => x.id !== e.id) };
+    case "exhaustion":
+      return { ...s, exhaustion: clamp(e.level, 0, 6) };
   }
 }
 
@@ -148,5 +160,11 @@ export function describe(c: Character, e: Ev): string {
       return e.delta > 0 ? `Gained ${e.delta} gp` : `Spent ${-e.delta} gp`;
     case "portrait":
       return "Portrait updated";
+    case "effectAdd":
+      return `${e.effect.def.name} added`;
+    case "effectRemove":
+      return `${e.name} removed`;
+    case "exhaustion":
+      return e.level ? `Exhaustion level ${e.level}` : "Exhaustion cleared";
   }
 }

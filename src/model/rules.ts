@@ -68,12 +68,15 @@ export const spellAttack = (c: Character) =>
 export interface Rolled {
   sides: number;
   value: number;
+  neg?: boolean;
 }
 
 export interface Roll {
   expr: string;
   dice: Rolled[];
   total: number;
+  dropped?: number;
+  mode?: "adv" | "dis";
 }
 
 export const mainDie = (expr: string) => Number(expr.match(/d(\d+)/)?.[1] ?? 20);
@@ -94,7 +97,7 @@ export function roll(expr: string): Roll {
       for (let i = 0; i < Number(m[1] || 1); i++) {
         const sides = Number(m[2]);
         const r = die(sides);
-        dice.push({ sides, value: r });
+        dice.push(neg ? { sides, value: r, neg } : { sides, value: r });
         value += r;
       }
     } else {
@@ -103,4 +106,25 @@ export function roll(expr: string): Roll {
     total += neg ? -value : value;
   }
   return { expr, dice, total };
+}
+
+export function rollD20(bonus: number, mode: "adv" | "dis" | undefined, extra: string[]): Roll {
+  const first = die(20);
+  const dice: Rolled[] = [{ sides: 20, value: first }];
+  let kept = first;
+  let dropped: number | undefined;
+  if (mode) {
+    const second = die(20);
+    dice.push({ sides: 20, value: second });
+    const useSecond = mode === "adv" ? second > first : second < first;
+    kept = useSecond ? second : first;
+    dropped = useSecond ? 0 : 1;
+  }
+  let total = kept + bonus;
+  for (const e of extra) {
+    const r = roll(e);
+    dice.push(...r.dice);
+    total += r.total;
+  }
+  return { expr: `1d20${sign(bonus)}`, dice, total, dropped, mode };
 }

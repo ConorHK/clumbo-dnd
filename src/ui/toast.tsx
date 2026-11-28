@@ -15,17 +15,21 @@ interface RollNote {
   id: number;
   label: string;
   result: Roll;
+  notes: string[];
 }
 
 type Toast = Note | RollNote;
 type Show = (t: Omit<Note, "id" | "kind">) => void;
 type RollFn = (label: string, expr: string) => void;
+type ShowRollFn = (label: string, result: Roll, notes: string[]) => void;
 
 const ShowCtx = createContext<Show>(() => {});
 const RollCtx = createContext<RollFn>(() => {});
+const ShowRollCtx = createContext<ShowRollFn>(() => {});
 
 export const useToast = () => useContext(ShowCtx);
 export const useRoll = () => useContext(RollCtx);
+export const useShowRoll = () => useContext(ShowRollCtx);
 
 let next = 0;
 const SPIN_MS = 600;
@@ -47,14 +51,19 @@ export function ToastHost({ children }: { children: ReactNode }) {
   const roll = useCallback<RollFn>(
     (label, expr) => {
       const result = rollExpr(expr);
-      if (hasDice(expr)) add({ kind: "roll", id: ++next, label, result }, 6000);
+      if (hasDice(expr)) add({ kind: "roll", id: ++next, label, result, notes: [] }, 6000);
       else add({ kind: "note", id: ++next, text: `${label}: ${result.total}` }, 4000);
     },
+    [add],
+  );
+  const showRoll = useCallback<ShowRollFn>(
+    (label, result, notes) => add({ kind: "roll", id: ++next, label, result, notes }, 6000),
     [add],
   );
 
   return (
     <ShowCtx.Provider value={show}>
+      <ShowRollCtx.Provider value={showRoll}>
       <RollCtx.Provider value={roll}>
         {children}
         <div className="pointer-events-none fixed inset-x-0 bottom-20 z-40 flex flex-col items-center gap-2 px-4 lg:bottom-6">
@@ -70,6 +79,7 @@ export function ToastHost({ children }: { children: ReactNode }) {
           ))}
         </div>
       </RollCtx.Provider>
+      </ShowRollCtx.Provider>
     </ShowCtx.Provider>
   );
 }
@@ -99,11 +109,13 @@ function NoteBody({ t, dismiss }: { t: Note; dismiss: (id: number) => void }) {
 }
 
 function natOf(r: Roll) {
-  return r.dice.length === 1 && r.dice[0]!.sides === 20 ? r.dice[0]!.value : undefined;
+  if (!r.expr.startsWith("1d20") || r.dice[0]?.sides !== 20) return undefined;
+  return r.dice[r.dropped === 0 ? 1 : 0]?.value;
 }
 
 function modifierOf(r: Roll) {
-  const m = r.total - r.dice.reduce((sum, d) => sum + d.value, 0);
+  const kept = r.dice.reduce((sum, d, i) => (i === r.dropped ? sum : sum + (d.neg ? -d.value : d.value)), 0);
+  const m = r.total - kept;
   return m === 0 ? "" : m > 0 ? `+${m}` : `${m}`;
 }
 
@@ -111,7 +123,10 @@ function Faces({ r, tone }: { r: Roll; tone: string }) {
   return (
     <div className="flex flex-wrap items-center gap-1">
       {r.dice.map((d, i) => (
-        <Die key={i} sides={d.sides} value={d.value} className={`size-6 ${tone}`} />
+        <span key={i} className={`inline-flex items-center ${i === r.dropped ? "opacity-30" : ""}`}>
+          {d.neg && <span className="text-xs font-medium text-muted">-</span>}
+          <Die sides={d.sides} value={d.value} className={`size-6 ${i === r.dropped ? "text-muted" : tone}`} />
+        </span>
       ))}
       {modifierOf(r) && <span className="text-xs font-medium text-muted tabular-nums">{modifierOf(r)}</span>}
     </div>
@@ -144,12 +159,18 @@ function RollBody({ t }: { t: RollNote }) {
       <div className="min-w-0 flex-1">
         <div className="truncate text-[13px] font-medium">
           {t.label}
+          {t.result.mode && (
+            <span className={`ml-1.5 ${t.result.mode === "adv" ? "text-ok" : "text-danger"}`}>
+              {t.result.mode === "adv" ? "Advantage" : "Disadvantage"}
+            </span>
+          )}
           {!spinning && nat === 20 && <span className="ml-1.5 text-ok">Natural 20!</span>}
           {!spinning && nat === 1 && <span className="ml-1.5 text-danger">Natural 1</span>}
         </div>
         <div className="mt-0.5 min-h-6 text-xs text-muted">
           {spinning ? <span className="leading-6">Rolling {t.result.expr}...</span> : <Faces r={t.result} tone={dieTone} />}
         </div>
+        {t.notes.length > 0 && <div className="mt-0.5 truncate text-[11px] text-faint">{t.notes.join(" / ")}</div>}
       </div>
       <div key={spinning ? "spin" : "done"} className={`text-3xl font-bold tabular-nums ${tone} ${spinning ? "" : "roll-pop"}`}>
         {spinning ? shown : t.result.total}

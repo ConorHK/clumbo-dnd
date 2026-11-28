@@ -1,4 +1,4 @@
-import { useRef, useState, useSyncExternalStore } from "react";
+import { useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { syncStore } from "../model/sync";
 import { applyTheme, loadTheme, nextTheme } from "./theme";
 import type { Character } from "../model/types";
@@ -8,18 +8,21 @@ import type { Send } from "./App";
 import { Btn, Sheet } from "./kit";
 import { Die } from "./dice";
 import { Term } from "./tips";
-import { useRoll, useToast } from "./toast";
+import { useToast } from "./toast";
+import { ModeTags, useD20, useMods } from "./roller";
+import { EffectsBar } from "./Effects";
+import { speedOf } from "../model/effects";
 
 export function Header({ c, s, send }: { c: Character; s: SheetState; send: Send }) {
-  const roll = useRoll();
+  const d20 = useD20();
+  const initMods = useMods("initiative", "dex");
   const [rest, setRest] = useState<"short" | "long" | null>(null);
   const conc = c.spells.find((x) => x.id === s.concentration);
   const dc = spellDc(c);
   const atk = spellAttack(c);
+  const speed = speedOf(c.speed, s.effects, s.exhaustion);
 
-  const rollInit = () => {
-    roll("Initiative", `1d20${sign(initiative(c))}`);
-  };
+  const rollInit = () => d20("Initiative", initiative(c), "initiative", "dex");
 
   return (
     <header className="flex flex-col gap-3">
@@ -41,12 +44,24 @@ export function Header({ c, s, send }: { c: Character; s: SheetState; send: Send
 
       <div className="grid grid-cols-3 gap-2 sm:grid-cols-6">
         <Stat label="Armor Class" value={c.ac} />
-        <Stat label="Initiative" value={sign(initiative(c))} onClick={rollInit} />
-        <Stat label="Speed" value={`${c.speed} ft`} hint={c.otherSpeeds.join(", ")} />
+        <Stat
+          label="Initiative"
+          value={sign(initiative(c) + initMods.flat)}
+          onClick={rollInit}
+          tags={<ModeTags kind="initiative" ability="dex" />}
+        />
+        <Stat
+          label="Speed"
+          value={`${speed} ft`}
+          hint={speed === c.speed ? c.otherSpeeds.join(", ") : `Normally ${c.speed} ft`}
+          warn={speed !== c.speed}
+        />
         <Stat label="Proficiency Bonus" value={sign(profBonus(c.level))} />
         {dc !== null && <Stat label="Spell Save DC" value={dc} />}
         {atk !== null && <Stat label="Spell Attack Bonus" value={sign(atk)} />}
       </div>
+
+      <EffectsBar s={s} send={send} />
 
       {conc && (
         <div className="flex items-center justify-between rounded-lg border border-warn/30 bg-warn/10 px-3 py-2 text-[13px]">
@@ -170,15 +185,23 @@ function SyncDot() {
   );
 }
 
-function Stat({ label, value, hint, onClick }: { label: string; value: string | number; hint?: string; onClick?: () => void }) {
+function Stat({ label, value, hint, onClick, tags, warn }: {
+  label: string;
+  value: string | number;
+  hint?: string;
+  onClick?: () => void;
+  tags?: ReactNode;
+  warn?: boolean;
+}) {
   const body = (
     <>
       <div className="text-[11px] font-semibold uppercase tracking-wide text-muted">
         <Term k={label} />
       </div>
-      <div className="flex items-center gap-1.5 text-lg font-semibold tabular-nums">
+      <div className={`flex items-center gap-1.5 text-lg font-semibold tabular-nums ${warn ? "text-danger" : ""}`}>
         {value}
         {onClick && <Die className="size-3.5 text-accent" />}
+        {tags}
       </div>
       {hint && <div className="truncate text-[10px] text-faint">{hint}</div>}
     </>

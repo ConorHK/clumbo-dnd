@@ -1,3 +1,5 @@
+import type { ActiveEffect } from "./effects";
+
 export type Ability = "str" | "dex" | "con" | "int" | "wis" | "cha";
 
 export type Skill =
@@ -115,7 +117,10 @@ export type Ev =
   | { t: "itemEquip"; id: string; on: boolean }
   | { t: "itemRemove"; id: string }
   | { t: "gold"; delta: number }
-  | { t: "portrait"; data: string };
+  | { t: "portrait"; data: string }
+  | { t: "effectAdd"; effect: ActiveEffect }
+  | { t: "effectRemove"; id: string; name: string }
+  | { t: "exhaustion"; level: number };
 
 export interface WireEvent {
   id: string;

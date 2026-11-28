@@ -1,62 +1,63 @@
-import type { Character } from "../model/types";
+import type { Ability, Character } from "../model/types";
+import type { RollKind } from "../model/effects";
 import { ABILITIES, SKILLS, abilityMod, abilityName, passive, saveBonus, sign, skillBonus, skillRank } from "../model/rules";
 import { Card } from "./kit";
 import { Die } from "./dice";
 import { Term } from "./tips";
-import { useRoll } from "./toast";
-
-function useRoller() {
-  const roll = useRoll();
-  return (label: string, bonus: number) => roll(label, `1d20${sign(bonus)}`);
-}
+import { ModeTags, useD20, useMods } from "./roller";
 
 export function Abilities({ c }: { c: Character }) {
-  const rollIt = useRoller();
   return (
     <div className="grid grid-cols-3 divide-line rounded-lg border border-line bg-panel [&>*:nth-child(n+4)]:border-t [&>*:not(:nth-child(3n+1))]:border-l [&>*]:border-line">
-      {ABILITIES.map((a) => {
-        const m = abilityMod(c, a.id);
-        return (
-          <button
-            key={a.id}
-            type="button"
-            title={`${a.name} ${c.abilities[a.id]}`}
-            onClick={() => rollIt(`${a.name} check`, m)}
-            className="px-2.5 py-1.5 text-left transition-colors hover:bg-raised"
-          >
-            <div className="truncate text-[11px] font-medium text-muted">{a.name}</div>
-            <div className="flex items-center gap-1.5">
-              <span className="text-sm font-semibold tabular-nums">{sign(m)}</span>
-              <span className="whitespace-nowrap text-[11px] text-faint tabular-nums">score {c.abilities[a.id]}</span>
-              <Die className="ml-auto text-accent/70" />
-            </div>
-          </button>
-        );
-      })}
+      {ABILITIES.map((a) => (
+        <AbilityCell key={a.id} c={c} a={a} />
+      ))}
     </div>
+  );
+}
+
+function AbilityCell({ c, a }: { c: Character; a: (typeof ABILITIES)[number] }) {
+  const d20 = useD20();
+  const m = abilityMod(c, a.id);
+  const shown = m + useMods("check", a.id).flat;
+  return (
+    <button
+      type="button"
+      title={`${a.name} ${c.abilities[a.id]}`}
+      onClick={() => d20(`${a.name} check`, m, "check", a.id)}
+      className="px-2.5 py-1.5 text-left transition-colors hover:bg-raised"
+    >
+      <div className="flex items-center gap-1">
+        <span className="truncate text-[11px] font-medium text-muted">{a.name}</span>
+        <ModeTags kind="check" ability={a.id} />
+      </div>
+      <div className="flex items-center gap-1.5">
+        <span className="text-sm font-semibold tabular-nums">{sign(shown)}</span>
+        <span className="whitespace-nowrap text-[11px] text-faint tabular-nums">score {c.abilities[a.id]}</span>
+        <Die className="ml-auto text-accent/70" />
+      </div>
+    </button>
   );
 }
 
 const dot = { none: "border-faint", prof: "bg-accent border-accent", expert: "bg-warn border-warn" };
 
 export function SavesSkills({ c }: { c: Character }) {
-  const rollIt = useRoller();
   return (
     <div className="flex flex-col gap-4">
       <Card title={<Term k="Saving Throws" />}>
         <div className="grid grid-cols-2 p-1">
-          {ABILITIES.map((a) => {
-            const b = saveBonus(c, a.id);
-            return (
-              <Row
-                key={a.id}
-                rank={c.saveProfs.includes(a.id) ? "prof" : "none"}
-                name={a.name}
-                bonus={b}
-                onClick={() => rollIt(`${a.name} save`, b)}
-              />
-            );
-          })}
+          {ABILITIES.map((a) => (
+            <Row
+              key={a.id}
+              rank={c.saveProfs.includes(a.id) ? "prof" : "none"}
+              name={a.name}
+              label={`${a.name} save`}
+              bonus={saveBonus(c, a.id)}
+              kind="save"
+              ability={a.id}
+            />
+          ))}
         </div>
       </Card>
       <Card title={<Term k="Passive Scores" />}>
@@ -85,43 +86,47 @@ export function SavesSkills({ c }: { c: Character }) {
         }
       >
         <div className="p-1">
-          {SKILLS.map((s) => {
-            const b = skillBonus(c, s);
-            return (
-              <Row
-                key={s.id}
-                rank={skillRank(c, s.id)}
-                name={s.name}
-                tag={abilityName(s.ability)}
-                bonus={b}
-                onClick={() => rollIt(s.name, b)}
-              />
-            );
-          })}
+          {SKILLS.map((s) => (
+            <Row
+              key={s.id}
+              rank={skillRank(c, s.id)}
+              name={s.name}
+              label={s.name}
+              tag={abilityName(s.ability)}
+              bonus={skillBonus(c, s)}
+              kind="check"
+              ability={s.ability}
+            />
+          ))}
         </div>
       </Card>
     </div>
   );
 }
 
-function Row({ rank, name, tag, bonus, onClick }: {
+function Row({ rank, name, label, tag, bonus, kind, ability }: {
   rank: keyof typeof dot;
   name: string;
+  label: string;
   tag?: string;
   bonus: number;
-  onClick: () => void;
+  kind: RollKind;
+  ability: Ability;
 }) {
+  const d20 = useD20();
+  const shown = bonus + useMods(kind, ability).flat;
   return (
     <button
       type="button"
-      onClick={onClick}
+      onClick={() => d20(label, bonus, kind, ability)}
       className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-[13px] hover:bg-raised"
     >
       <span className={`size-2 shrink-0 rounded-full border ${dot[rank]}`} />
       <span className="flex-1 truncate">{name}</span>
+      <ModeTags kind={kind} ability={ability} />
       {tag && <span className="text-[11px] text-faint">{tag}</span>}
       <Die className="text-accent/60" />
-      <span className="w-8 text-right font-medium tabular-nums">{sign(bonus)}</span>
+      <span className="w-8 text-right font-medium tabular-nums">{sign(shown)}</span>
     </button>
   );
 }

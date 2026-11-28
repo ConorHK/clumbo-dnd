@@ -6,6 +6,7 @@ import { derive, describe } from "../model/reduce";
 import type { Character, Ev } from "../model/types";
 import { ToastHost, useToast } from "./toast";
 import { TipHost } from "./tips";
+import { SheetProvider } from "./roller";
 import { Header } from "./Header";
 import { Hp } from "./Hp";
 import { Abilities, SavesSkills } from "./Abilities";
@@ -87,6 +88,7 @@ function CharacterSheet({ c }: { c: Character }) {
   };
 
   return (
+    <SheetProvider value={s}>
     <div className="mx-auto max-w-6xl px-4 pb-28 pt-[max(1rem,env(safe-area-inset-top))] lg:pb-10">
       <Header c={c} s={s} send={send} />
       <div className="mt-4 grid gap-4 lg:grid-cols-[360px_1fr]">
@@ -121,6 +123,7 @@ function CharacterSheet({ c }: { c: Character }) {
         ))}
       </nav>
     </div>
+    </SheetProvider>
   );
 }
 
