@@ -94,6 +94,9 @@ export function Home() {
             </div>
           ))}
         </div>
+        <a href={href.create} className="block border-t border-line px-3 py-2.5 text-[13px] font-medium text-accent hover:bg-raised">
+          Create a character
+        </a>
       </Card>
       <CampaignList />
       <ImportCard />

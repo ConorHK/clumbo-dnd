@@ -18,6 +18,7 @@ import { Home } from "./Home";
 import { CampaignPage, DmPage } from "./Campaign";
 import { href, useRoute } from "./route";
 import { SignIn } from "./SignIn";
+import { Create } from "./Create";
 import { loadAuth, useAuth } from "../model/auth";
 import { canEditCharacter } from "../model/perm";
 
@@ -54,6 +55,8 @@ export function App() {
           <CampaignPage id={route.id} />
         ) : route.page === "dm" ? (
           <DmPage id={route.id} />
+        ) : route.page === "create" ? (
+          <Create />
         ) : (
           <Home />
         )}
