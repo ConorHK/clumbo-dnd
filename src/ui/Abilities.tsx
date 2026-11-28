@@ -8,11 +8,13 @@ import { ModeTags, useD20, useMods } from "./roller";
 
 export function Abilities({ c }: { c: Character }) {
   return (
-    <div className="grid grid-cols-3 divide-line rounded-lg border border-line bg-panel [&>*:nth-child(n+4)]:border-t [&>*:not(:nth-child(3n+1))]:border-l [&>*]:border-line">
-      {ABILITIES.map((a) => (
-        <AbilityCell key={a.id} c={c} a={a} />
-      ))}
-    </div>
+    <Card title={<Term k="Abilities">Ability checks</Term>} right={<span className="text-[11px] text-faint">For rolls no skill covers</span>}>
+      <div className="grid grid-cols-3 [&>*:nth-child(n+4)]:border-t [&>*:not(:nth-child(3n+1))]:border-l [&>*]:border-line">
+        {ABILITIES.map((a) => (
+          <AbilityCell key={a.id} c={c} a={a} />
+        ))}
+      </div>
+    </Card>
   );
 }
 

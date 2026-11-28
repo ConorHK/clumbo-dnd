@@ -9,9 +9,11 @@ export const GLOSSARY: Record<string, string> = {
   "Hit Dice": "Dice you spend on a short rest to heal. You get half of them back on a long rest.",
   "Temp HP": "A buffer that is lost before your real HP. It does not stack; keep the higher amount.",
   "Death Saves": "At 0 HP, roll a d20 each turn. 10 or more is a success. Three successes and you stabilize; three failures and you die.",
-  Abilities: "Your six core stats. The big number (like +4) is the modifier you add to rolls. The score sets the modifier.",
+  Abilities:
+    "Your six core stats, which every other roll is built on. Tap one for a raw ability check when no skill fits, like Strength to force a door. The big number is what you add; the small one is the score it comes from.",
   "Saving Throws": "A roll to resist danger, like dodging a trap or shaking off a spell. A filled dot means you add your proficiency bonus.",
-  Skills: "Rolls for specific tasks, like sneaking or spotting things. Tap a skill to roll it.",
+  Skills:
+    "Specific tasks that each use one ability, like Stealth using Dexterity. If you are trained, you add your proficiency bonus too, so a skill is often higher than its ability. Your DM tells you which to roll.",
   Proficient: "Trained in it. Add your proficiency bonus.",
   Expertise: "Highly trained in it. Add double your proficiency bonus.",
   "Passive Scores": "10 plus the skill bonus. The DM uses these when you are not rolling, like noticing a hidden enemy.",
