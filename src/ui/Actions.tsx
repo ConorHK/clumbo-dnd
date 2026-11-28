@@ -12,7 +12,15 @@ export function Actions({ c, s, send }: { c: Character; s: SheetState; send: Sen
 
   return (
     <div className="flex flex-col gap-4">
-      <Card title="Attacks">
+      <Card
+        title="Attacks"
+        right={
+          <span className="flex gap-3 text-[11px] text-faint">
+            <span className="w-14 text-center">To hit</span>
+            <span className="w-20 text-center">Damage</span>
+          </span>
+        }
+      >
         <div className="divide-y divide-line">
           {c.attacks.map((a) => (
             <div key={a.name} className="flex items-center gap-3 px-3 py-2.5">

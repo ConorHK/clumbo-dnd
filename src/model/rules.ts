@@ -30,6 +30,8 @@ export const SKILLS: { id: Skill; name: string; ability: Ability }[] = [
   { id: "survival", name: "Survival", ability: "wis" },
 ];
 
+export const abilityName = (a: Ability) => ABILITIES.find((x) => x.id === a)!.name;
+
 export const mod = (score: number) => Math.floor((score - 10) / 2);
 export const sign = (n: number) => (n >= 0 ? `+${n}` : `${n}`);
 export const profBonus = (level: number) => 2 + Math.floor((level - 1) / 4);

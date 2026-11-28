@@ -50,7 +50,7 @@ export function Hp({ c, s, send }: { c: Character; s: SheetState; send: Send }) 
             Heal
           </Btn>
           <Btn disabled={!(n > 0)} onClick={() => act("temp")}>
-            Temp
+            Temp HP
           </Btn>
         </div>
       </div>

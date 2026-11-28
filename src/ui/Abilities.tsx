@@ -1,5 +1,5 @@
 import type { Character } from "../model/types";
-import { ABILITIES, SKILLS, abilityMod, d20, passive, saveBonus, sign, skillBonus, skillRank } from "../model/rules";
+import { ABILITIES, SKILLS, abilityMod, abilityName, d20, passive, saveBonus, sign, skillBonus, skillRank } from "../model/rules";
 import { Card } from "./kit";
 import { useToast } from "./toast";
 
@@ -16,7 +16,7 @@ function useRoller() {
 export function Abilities({ c }: { c: Character }) {
   const rollIt = useRoller();
   return (
-    <div className="grid grid-cols-6 divide-x divide-line rounded-lg border border-line bg-panel">
+    <div className="grid grid-cols-3 divide-line rounded-lg border border-line bg-panel [&>*:nth-child(n+4)]:border-t [&>*:not(:nth-child(3n+1))]:border-l [&>*]:border-line">
       {ABILITIES.map((a) => {
         const m = abilityMod(c, a.id);
         return (
@@ -25,11 +25,13 @@ export function Abilities({ c }: { c: Character }) {
             type="button"
             title={`${a.name} ${c.abilities[a.id]}`}
             onClick={() => rollIt(`${a.name} check`, m)}
-            className="py-1.5 text-center transition-colors first:rounded-l-lg last:rounded-r-lg hover:bg-raised"
+            className="px-2.5 py-1.5 text-left transition-colors hover:bg-raised"
           >
-            <div className="text-[10px] font-semibold uppercase text-muted">{a.id}</div>
-            <div className="text-sm font-semibold tabular-nums">{sign(m)}</div>
-            <div className="text-[10px] text-faint tabular-nums">{c.abilities[a.id]}</div>
+            <div className="truncate text-[11px] font-medium text-muted">{a.name}</div>
+            <div className="flex items-baseline gap-1.5">
+              <span className="text-sm font-semibold tabular-nums">{sign(m)}</span>
+              <span className="text-[11px] text-faint tabular-nums">score {c.abilities[a.id]}</span>
+            </div>
           </button>
         );
       })}
@@ -59,11 +61,28 @@ export function SavesSkills({ c }: { c: Character }) {
           })}
         </div>
       </Card>
+      <Card title="Passive scores">
+        <div className="grid grid-cols-3 divide-x divide-line">
+          {(["perception", "insight", "investigation"] as const).map((id) => (
+            <div key={id} className="px-3 py-2">
+              <div className="truncate text-[11px] text-muted capitalize">{id}</div>
+              <div className="text-sm font-semibold tabular-nums">{passive(c, id)}</div>
+            </div>
+          ))}
+        </div>
+      </Card>
       <Card
         title="Skills"
         right={
-          <span className="text-[11px] text-faint">
-            Passive Per {passive(c, "perception")} / Ins {passive(c, "insight")} / Inv {passive(c, "investigation")}
+          <span className="flex items-center gap-3 text-[11px] text-faint">
+            <span className="flex items-center gap-1">
+              <span className={`size-2 rounded-full border ${dot.prof}`} />
+              Proficient
+            </span>
+            <span className="flex items-center gap-1">
+              <span className={`size-2 rounded-full border ${dot.expert}`} />
+              Expertise
+            </span>
           </span>
         }
       >
@@ -75,7 +94,7 @@ export function SavesSkills({ c }: { c: Character }) {
                 key={s.id}
                 rank={skillRank(c, s.id)}
                 name={s.name}
-                tag={s.ability}
+                tag={abilityName(s.ability)}
                 bonus={b}
                 onClick={() => rollIt(s.name, b)}
               />
@@ -102,7 +121,7 @@ function Row({ rank, name, tag, bonus, onClick }: {
     >
       <span className={`size-2 shrink-0 rounded-full border ${dot[rank]}`} />
       <span className="flex-1 truncate">{name}</span>
-      {tag && <span className="text-[10px] uppercase text-faint">{tag}</span>}
+      {tag && <span className="text-[11px] text-faint">{tag}</span>}
       <span className="w-8 text-right font-medium tabular-nums">{sign(bonus)}</span>
     </button>
   );

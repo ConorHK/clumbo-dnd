@@ -1,7 +1,7 @@
 import { useState } from "react";
 import type { Character, Spell } from "../model/types";
 import type { SheetState } from "../model/reduce";
-import { sign, spellAttack, spellDc } from "../model/rules";
+import { abilityName, sign, spellAttack, spellDc } from "../model/rules";
 import type { Send } from "./App";
 import { Badge, Btn, Card, Pips } from "./kit";
 
@@ -55,7 +55,11 @@ export function SpellRow({ c, s, sp, send }: { c: Character; s: SheetState; sp: 
   const slot = sp.level > 0 ? firstFreeSlot(c, s, sp.level) : null;
   const free = sp.freeCast ? c.resources.find((r) => r.id === sp.freeCast) : undefined;
   const freeLeft = free ? free.max - (s.resUsed[free.id] ?? 0) : 0;
-  const hit = sp.attack ? sign(spellAttack(c) ?? 0) : sp.save ? `${sp.save.toUpperCase()} ${spellDc(c)}` : null;
+  const hit = sp.attack
+    ? `${sign(spellAttack(c) ?? 0)} to hit`
+    : sp.save
+      ? `DC ${spellDc(c)} ${abilityName(sp.save)} save`
+      : null;
 
   return (
     <div className="px-3 py-2.5">
@@ -63,8 +67,8 @@ export function SpellRow({ c, s, sp, send }: { c: Character; s: SheetState; sp: 
         <button type="button" onClick={() => setOpen(!open)} className="min-w-0 flex-1 text-left">
           <div className="flex flex-wrap items-center gap-1.5">
             <span className="text-[13px] font-medium">{sp.name}</span>
-            {sp.concentration && <Badge tone="warn">C</Badge>}
-            {sp.ritual && <Badge>R</Badge>}
+            {sp.concentration && <Badge tone="warn">Concentration</Badge>}
+            {sp.ritual && <Badge>Ritual</Badge>}
             {s.concentration === sp.id && <Badge tone="accent">Active</Badge>}
           </div>
           <div className="truncate text-[11px] text-faint">

@@ -38,12 +38,12 @@ export function Header({ c, s, send }: { c: Character; s: SheetState; send: Send
       </div>
 
       <div className="grid grid-cols-3 gap-2 sm:grid-cols-6">
-        <Stat label="AC" value={c.ac} />
+        <Stat label="Armor Class" value={c.ac} />
         <Stat label="Initiative" value={sign(initiative(c))} onClick={rollInit} />
         <Stat label="Speed" value={`${c.speed} ft`} hint={c.otherSpeeds.join(", ")} />
-        <Stat label="Proficiency" value={sign(profBonus(c.level))} />
-        {dc !== null && <Stat label="Spell DC" value={dc} />}
-        {atk !== null && <Stat label="Spell attack" value={sign(atk)} />}
+        <Stat label="Proficiency Bonus" value={sign(profBonus(c.level))} />
+        {dc !== null && <Stat label="Spell Save DC" value={dc} />}
+        {atk !== null && <Stat label="Spell Attack Bonus" value={sign(atk)} />}
       </div>
 
       {conc && (
