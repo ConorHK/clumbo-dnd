@@ -1,10 +1,11 @@
-import { useEffect, useState } from "react";
+
 import { useLiveQuery } from "dexie-react-hooks";
 import { db, liveCharacters } from "../model/db";
 import { signOut, useAuth } from "../model/auth";
 import { Btn, Card } from "./kit";
 import { href } from "./route";
 import { ImportCard } from "./Import";
+import { usePlayerList } from "./players";
 import { CampaignList } from "./Campaign";
 
 interface Player {
@@ -12,24 +13,11 @@ interface Player {
   name: string;
 }
 
-function usePlayers() {
-  const [players, setPlayers] = useState<Player[]>([]);
-  useEffect(() => {
-    const load = () =>
-      fetch("/api/users")
-        .then((r) => (r.ok ? r.json() : []))
-        .then(setPlayers, () => {});
-    load();
-    window.addEventListener("focus", load);
-    return () => window.removeEventListener("focus", load);
-  }, []);
-  return players;
-}
 
 export function Home() {
   const { user } = useAuth();
   const characters = useLiveQuery(() => liveCharacters(), []) ?? [];
-  const players = usePlayers();
+  const players = usePlayerList<Player>("/api/users").list ?? [];
   const nameOf = (id?: string) => players.find((p) => p.id === id)?.name;
 
   return (
@@ -65,7 +53,13 @@ export function Home() {
                   <span className="block truncate text-[12px] text-muted">
                     {c.race} {c.className} {c.level}
                     {" / "}
-                    {c.owner === user?.id ? "Yours" : nameOf(c.owner) ? `Played by ${nameOf(c.owner)}` : "No player yet"}
+                    {c.owner === user?.id
+                      ? "Yours"
+                      : nameOf(c.owner)
+                        ? `Played by ${nameOf(c.owner)}`
+                        : c.owner
+                          ? "Played by someone"
+                          : "No player yet"}
                   </span>
                 </span>
               </a>

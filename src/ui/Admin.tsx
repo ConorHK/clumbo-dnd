@@ -1,4 +1,5 @@
 import { useEffect, useState, type ReactNode } from "react";
+import { usePlayerList } from "./players";
 import { useLiveQuery } from "dexie-react-hooks";
 import { db, liveCharacters, saveCampaign, saveCharacter } from "../model/db";
 import { scheduleSync } from "../model/sync";
@@ -16,22 +17,10 @@ interface Account {
   created: number;
 }
 
-function useAccounts() {
-  const [accounts, setAccounts] = useState<Account[] | null>(null);
-  const load = () =>
-    fetch("/api/admin/users")
-      .then((r) => (r.ok ? r.json() : []))
-      .then(setAccounts, () => setAccounts([]));
-  useEffect(() => {
-    load();
-  }, []);
-  return { accounts, reload: load };
-}
-
 export function Admin() {
   const { user } = useAuth();
   const toast = useToast();
-  const { accounts, reload } = useAccounts();
+  const { list: accounts, reload } = usePlayerList<Account>("/api/admin/users");
   const characters = useLiveQuery(() => liveCharacters(), []) ?? [];
   const campaigns = useLiveQuery(() => db.campaigns.toArray(), []) ?? [];
 
@@ -175,6 +164,7 @@ function PlayerSelect({ players, value, empty, onChange }: {
       className="h-8 w-36 rounded-md border border-line bg-bg px-1 text-[12px] outline-none"
     >
       <option value="">{empty}</option>
+      {value && !players.some((p) => p.id === value) && <option value={value}>Loading player...</option>}
       {players.map((p) => (
         <option key={p.id} value={p.id}>
           {p.name}

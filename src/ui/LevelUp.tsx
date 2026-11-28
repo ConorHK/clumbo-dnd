@@ -167,6 +167,23 @@ function LevelUpSheet({ c, packs, cls, onClose }: { c: Character; packs: Content
           </Section>
         )}
 
+        <Section title="New features">
+          {gained.length === 0 ? (
+            <p className="text-[13px] text-muted">No new features at this level.</p>
+          ) : (
+            <div className="divide-y divide-line rounded-lg border border-line">
+              {gained.map((f) => (
+                <div key={f.id} className="px-3 py-2">
+                  <button type="button" onClick={() => setOpen(open === f.id ? null : f.id)} className="flex w-full items-center justify-between text-left">
+                    <span className="text-[13px] font-medium">{f.name}</span>
+                    <span className="text-[11px] text-faint">{open === f.id ? "Hide" : "Read"}</span>
+                  </button>
+                  {open === f.id && <FeatureText text={f.text} />}
+                </div>
+              ))}
+            </div>
+          )}
+        </Section>
         {choosable.map(({ f, options }) => (
           <Section key={f.id} title={`Choose for ${f.name}`}>
             <div className="flex flex-col gap-1.5">
@@ -188,24 +205,6 @@ function LevelUpSheet({ c, packs, cls, onClose }: { c: Character; packs: Content
             </div>
           </Section>
         ))}
-
-        <Section title="New features">
-          {gained.length === 0 ? (
-            <p className="text-[13px] text-muted">No new features at this level.</p>
-          ) : (
-            <div className="divide-y divide-line rounded-lg border border-line">
-              {gained.map((f) => (
-                <div key={f.id} className="px-3 py-2">
-                  <button type="button" onClick={() => setOpen(open === f.id ? null : f.id)} className="flex w-full items-center justify-between text-left">
-                    <span className="text-[13px] font-medium">{f.name}</span>
-                    <span className="text-[11px] text-faint">{open === f.id ? "Hide" : "Read"}</span>
-                  </button>
-                  {open === f.id && <FeatureText text={f.text} />}
-                </div>
-              ))}
-            </div>
-          )}
-        </Section>
 
         {cls.spellcasting && (
           <Section title="Spellcasting">
