@@ -1,5 +1,5 @@
 import type { Attack, Character, Item, ItemTemplate, LibraryItem, WeaponStats } from "./types";
-import { summarize, type EffectDef } from "./effects";
+import { effectTags, type EffectDef, type Tag } from "./effects";
 import { abilityMod, profBonus, sign } from "./rules";
 
 
@@ -203,25 +203,45 @@ export function weaponAttacks(c: Character, items: Item[]): Attack[] {
   });
 }
 
-export function itemSummary(i: ItemTemplate) {
-  const bonusText = i.bonus ? (i.kind === "gear" ? `+${i.bonus} AC` : `+${i.bonus} magic`) : "";
-  const effectText = i.effect ? summarize(i.effect) : "";
-  const magic = [bonusText, effectText].filter(Boolean).join(", ");
-  const join = (...xs: string[]) => xs.filter(Boolean).join(", ");
+export function itemTags(i: ItemTemplate): Tag[] {
+  const tags: Tag[] = [];
   if (i.kind === "armor" && i.armor) {
     const dex = i.armor.type === "heavy" ? "" : i.armor.type === "medium" ? " + Dex (max 2)" : " + Dex";
-    return join(`${i.armor.type} armor, AC ${i.armor.base}${dex}`, magic);
+    tags.push({ text: `AC ${i.armor.base}${dex}`, tone: "accent" });
+    tags.push({ text: `${i.armor.type[0]!.toUpperCase()}${i.armor.type.slice(1)} armor`, tone: "muted" });
   }
-  if (i.kind === "shield") return join("Shield, +2 AC", magic);
+  if (i.kind === "shield") tags.push({ text: "+2 AC", tone: "accent" });
   if (i.kind === "weapon" && i.weapon) {
     const w = i.weapon;
-    return join(
-      `${w.damage} ${w.damageType}`,
-      w.versatile ? `${w.versatile} two-handed` : "",
-      w.finesse ? "finesse" : "",
-      w.range ?? "",
-      magic,
-    );
+    tags.push({ text: `${w.damage} ${w.damageType}`, tone: "accent" });
+    if (w.versatile) tags.push({ text: `${w.versatile} two-handed`, tone: "muted" });
+    if (w.finesse) tags.push({ text: "Finesse", tone: "muted" });
+    if (w.range) tags.push({ text: w.range, tone: "muted" });
   }
-  return magic;
+  if (i.bonus) {
+    tags.push({ text: i.kind === "weapon" ? `+${i.bonus} to hit and damage` : `+${i.bonus} AC`, tone: "accent" });
+  }
+  if (i.effect) tags.push(...effectTags(i.effect));
+  return tags;
+}
+
+export const itemSummary = (i: ItemTemplate) =>
+  itemTags(i)
+    .map((t) => t.text)
+    .join(", ");
+
+export type Category = "weapons" | "armor" | "magic" | "gear";
+
+export const CATEGORIES: { id: Category; label: string }[] = [
+  { id: "weapons", label: "Weapons" },
+  { id: "armor", label: "Armor and shields" },
+  { id: "magic", label: "Magic items" },
+  { id: "gear", label: "Gear" },
+];
+
+export function categoryOf(i: ItemTemplate): Category {
+  if (i.kind === "weapon") return "weapons";
+  if (i.kind === "armor" || i.kind === "shield") return "armor";
+  if (i.bonus || i.effect) return "magic";
+  return "gear";
 }

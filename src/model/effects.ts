@@ -1,4 +1,5 @@
 import type { Ability, Item, Skill } from "./types";
+import { ABILITIES, SKILLS } from "./rules";
 
 export type Mode = "adv" | "dis";
 export type RollKind = "attack" | "check" | "save" | "initiative";
@@ -229,26 +230,41 @@ export function speedOf(base: number, effects: ActiveEffect[], exhaustion: numbe
   return Math.max(0, base - 5 * exhaustion);
 }
 
-const modeWord = { adv: "advantage", dis: "disadvantage" };
+export interface Tag {
+  text: string;
+  tone: "accent" | "ok" | "danger" | "muted";
+}
 
-const skillWord = (s: string) => s.replace(/([A-Z])/g, " $1").replace(/^./, (x) => x.toUpperCase());
+const modeWord = { adv: "Advantage", dis: "Disadvantage" };
+const modeTone = { adv: "ok", dis: "danger" } as const;
+const names = (xs: string[]) => xs.join(" and ");
+const abilityNames = (xs: Ability[]) => names(xs.map((a) => ABILITIES.find((x) => x.id === a)?.name ?? a));
+const skillNames = (xs: Skill[]) => names(xs.map((s) => SKILLS.find((x) => x.id === s)?.name ?? s));
+
+export function effectTags(def: EffectDef): Tag[] {
+  const tags: Tag[] = [];
+  const checks = def.checkOnly ? skillNames(def.checkOnly) : "ability checks";
+  const saves = def.saveOnly ? `${abilityNames(def.saveOnly)} saves` : "saves";
+  const what = { attack: "attacks", check: checks, save: saves };
+  if (def.attack) tags.push({ text: `${modeWord[def.attack]} on attacks`, tone: modeTone[def.attack] });
+  if (def.check) tags.push({ text: `${modeWord[def.check]} on ${checks}`, tone: modeTone[def.check] });
+  if (def.save) tags.push({ text: `${modeWord[def.save]} on ${saves}`, tone: modeTone[def.save] });
+  if (def.autoFail) tags.push({ text: `Fails ${abilityNames(def.autoFail)} saves`, tone: "danger" });
+  if (def.initiative && def.initiative !== def.check)
+    tags.push({ text: `${modeWord[def.initiative]} on initiative`, tone: modeTone[def.initiative] });
+  for (const [k, v] of Object.entries(def.dice ?? {})) {
+    const neg = v.startsWith("-");
+    tags.push({ text: `${neg ? v : `+${v}`} to ${what[k as Base]}`, tone: neg ? "danger" : "accent" });
+  }
+  for (const [k, v] of Object.entries(def.flat ?? {})) {
+    if (v) tags.push({ text: `${v > 0 ? "+" : ""}${v} to ${what[k as Base]}`, tone: v > 0 ? "accent" : "danger" });
+  }
+  if (def.speedZero) tags.push({ text: "Speed 0", tone: "danger" });
+  return tags;
+}
 
 export function summarize(def: EffectDef): string {
-  const parts: string[] = [];
-  const checks = def.checkOnly ? def.checkOnly.map(skillWord).join("/") : "Checks";
-  if (def.attack) parts.push(`Attacks: ${modeWord[def.attack]}`);
-  if (def.check) parts.push(`${checks}: ${modeWord[def.check]}`);
-  if (def.save) parts.push(`${def.saveOnly ? def.saveOnly.map((a) => a.toUpperCase()).join("/") + " saves" : "Saves"}: ${modeWord[def.save]}`);
-  if (def.autoFail) parts.push(`${def.autoFail.map((a) => a.toUpperCase()).join("/")} saves fail`);
-  if (def.initiative && def.initiative !== def.check) parts.push(`Initiative: ${modeWord[def.initiative]}`);
-  for (const [k, v] of Object.entries(def.dice ?? {})) parts.push(`${v.startsWith("-") ? v : `+${v}`} ${k}s`);
-  for (const [k, v] of Object.entries(def.flat ?? {})) {
-    if (!v) continue;
-    const what = k === "check" ? checks.toLowerCase() : k === "save" && def.saveOnly ? `${def.saveOnly.map((a) => a.toUpperCase()).join("/")} saves` : `${k}s`;
-    parts.push(`${v > 0 ? "+" : ""}${v} ${what}`);
-  }
-  if (def.speedZero) parts.push("Speed 0");
-  return parts.join(", ") || "No roll changes";
+  return effectTags(def).map((t) => t.text).join(", ") || "No roll changes";
 }
 
 export function itemEffects(items: Item[]): ActiveEffect[] {

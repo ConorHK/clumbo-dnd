@@ -2,14 +2,15 @@ import { useState, type ReactNode } from "react";
 import { useLiveQuery } from "dexie-react-hooks";
 import type { SheetState } from "../model/reduce";
 import type { Ability, ArmorType, Item, LibraryItem, Skill } from "../model/types";
-import type { EffectDef } from "../model/effects";
 import { ABILITIES, SKILLS } from "../model/rules";
 import { db, saveLibraryItem, uid } from "../model/db";
 import { scheduleSync } from "../model/sync";
-import { itemSummary, searchCatalog, type CatalogMatch } from "../model/items";
+import { CATEGORIES, categoryOf, itemSummary, itemTags, searchCatalog, type CatalogMatch } from "../model/items";
+import type { EffectDef, Tag } from "../model/effects";
 import type { Send } from "./App";
 import { Badge, Btn, Card, Sheet } from "./kit";
 import { Choose, type Choice } from "./Effects";
+import { Term } from "./tips";
 
 type Editing = { mode: "inventory"; item: Item } | { mode: "library"; item: LibraryItem };
 
@@ -61,8 +62,8 @@ export function Inventory({ s, send }: { s: SheetState; send: Send }) {
         </div>
       </Card>
 
-      <Card title="Equipment">
-        <div className="border-b border-line p-2">
+      <Card title="Add equipment">
+        <div className="p-2">
           <div className="flex gap-2">
             <input
               placeholder="Add item, like Breastplate"
@@ -95,37 +96,26 @@ export function Inventory({ s, send }: { s: SheetState; send: Send }) {
             </div>
           )}
         </div>
-        <div className="divide-y divide-line">
-          {s.items.map((i) => (
-            <div key={i.id} className={`flex items-center gap-2 px-3 py-2 ${i.qty === 0 ? "opacity-50" : ""}`}>
-              <button
-                type="button"
-                title={i.equipped ? "Unequip" : "Equip"}
-                onClick={() => send({ t: "itemEquip", id: i.id, on: !i.equipped, name: i.name })}
-                className={`size-4 shrink-0 rounded border ${i.equipped ? "border-accent bg-accent" : "border-faint"}`}
-              />
-              <button type="button" onClick={() => setEditing({ mode: "inventory", item: i })} className="min-w-0 flex-1 text-left">
-                <div className="truncate text-[13px]">{i.name}</div>
-                {(itemSummary(i) || i.notes) && (
-                  <div className="truncate text-[11px] text-faint">{[itemSummary(i), i.notes].filter(Boolean).join(" / ")}</div>
-                )}
-              </button>
-              <div className="flex items-center">
-                <Btn variant="ghost" className="h-7 w-7 px-0" onClick={() => send({ t: "itemQty", id: i.id, qty: i.qty - 1 })}>
-                  -
-                </Btn>
-                <span className="w-7 text-center text-[13px] tabular-nums">{i.qty}</span>
-                <Btn variant="ghost" className="h-7 w-7 px-0" onClick={() => send({ t: "itemQty", id: i.id, qty: i.qty + 1 })}>
-                  +
-                </Btn>
-              </div>
-              <Btn variant="ghost" className="h-7 w-7 px-0 text-faint" title="Remove" onClick={() => send({ t: "itemRemove", id: i.id })}>
-                x
-              </Btn>
-            </div>
-          ))}
-        </div>
       </Card>
+
+      {CATEGORIES.map((cat) => {
+        const items = s.items.filter((i) => categoryOf(i) === cat.id);
+        if (items.length === 0) return null;
+        const worn = items.filter((i) => i.equipped).length;
+        return (
+          <Card
+            key={cat.id}
+            title={cat.label}
+            right={<span className="text-[11px] text-faint">{cat.id === "gear" ? items.length : `${worn} of ${items.length} equipped`}</span>}
+          >
+            <div className="divide-y divide-line">
+              {items.map((i) => (
+                <ItemRow key={i.id} i={i} send={send} onEdit={() => setEditing({ mode: "inventory", item: i })} />
+              ))}
+            </div>
+          </Card>
+        );
+      })}
 
       <Card
         title="Campaign items"
@@ -183,6 +173,58 @@ export function Inventory({ s, send }: { s: SheetState; send: Send }) {
         />
       )}
     </div>
+  );
+}
+
+function ItemRow({ i, send, onEdit }: { i: Item; send: Send; onEdit: () => void }) {
+  const tags = itemTags(i);
+  return (
+    <div className={`flex items-center gap-2 px-3 py-2 ${i.qty === 0 ? "opacity-50" : ""}`}>
+      <button
+        type="button"
+        title={i.equipped ? "Unequip" : "Equip"}
+        onClick={() => send({ t: "itemEquip", id: i.id, on: !i.equipped, name: i.name })}
+        className={`size-4 shrink-0 rounded border ${i.equipped ? "border-accent bg-accent" : "border-faint"}`}
+      />
+      <button type="button" onClick={onEdit} className="min-w-0 flex-1 text-left">
+        <div className="truncate text-[13px] font-medium">{i.name}</div>
+        {tags.length > 0 && (
+          <div className="mt-1 flex flex-wrap gap-1">
+            {tags.map((t) => (
+              <Pill key={t.text} tag={t} dim={!i.equipped && i.kind !== "gear"} />
+            ))}
+          </div>
+        )}
+        {i.notes && <div className="mt-0.5 truncate text-[11px] text-faint">{i.notes}</div>}
+      </button>
+      <div className="flex items-center">
+        <Btn variant="ghost" className="h-7 w-7 px-0" onClick={() => send({ t: "itemQty", id: i.id, qty: i.qty - 1 })}>
+          -
+        </Btn>
+        <span className="w-7 text-center text-[13px] tabular-nums">{i.qty}</span>
+        <Btn variant="ghost" className="h-7 w-7 px-0" onClick={() => send({ t: "itemQty", id: i.id, qty: i.qty + 1 })}>
+          +
+        </Btn>
+      </div>
+      <Btn variant="ghost" className="h-7 w-7 px-0 text-faint" title="Remove" onClick={() => send({ t: "itemRemove", id: i.id })}>
+        x
+      </Btn>
+    </div>
+  );
+}
+
+const pillTones = {
+  accent: "bg-accent/12 text-accent",
+  ok: "bg-ok/12 text-ok",
+  danger: "bg-danger/12 text-danger",
+  muted: "bg-raised text-muted",
+};
+
+function Pill({ tag, dim }: { tag: Tag; dim?: boolean }) {
+  return (
+    <span className={`rounded px-1.5 py-0.5 text-[11px] font-medium ${pillTones[tag.tone]} ${dim ? "opacity-60" : ""}`}>
+      {tag.text}
+    </span>
   );
 }
 
@@ -244,7 +286,7 @@ function ItemEditor({ item, library, onClose, onSave }: {
     onSave(clean);
   };
 
-  const title = library ? (item.id ? "Edit campaign item" : "New campaign item") : item.id ? `Edit ${item.name}` : "New item";
+  const title = library ? (item.id ? "Edit campaign item" : "New campaign item") : item.id ? `Edit ${item.name}` : "New custom item";
 
   return (
     <Sheet open onClose={onClose} title={title}>
@@ -252,13 +294,13 @@ function ItemEditor({ item, library, onClose, onSave }: {
         <Field label="Name">
           <input value={d.name} onChange={(e) => set({ name: e.target.value })} className={field} />
         </Field>
-        <Field label="Type">
+        <Field label="Kind of item">
           <Segments options={KINDS} value={kind} onChange={(v) => set({ kind: v })} />
         </Field>
 
         {kind === "armor" && (
           <>
-            <Field label="Base AC">
+            <Field label={<Term k="Armor Class" />}>
               <input
                 inputMode="numeric"
                 value={armor.base}
@@ -266,16 +308,16 @@ function ItemEditor({ item, library, onClose, onSave }: {
                 className={field}
               />
             </Field>
-            <Field label="Weight class">
+            <Field label="Armor type">
               <Segments options={ARMOR_TYPES} value={armor.type} onChange={(v) => set({ armor: { ...armor, type: v } })} />
             </Field>
-            <p className="text-[11px] text-faint">Light adds all your Dexterity. Medium adds up to +2. Heavy adds none.</p>
+            <p className="text-[11px] text-faint">Light: add your full Dexterity. Medium: add up to +2 Dexterity. Heavy: no Dexterity.</p>
           </>
         )}
 
         {kind === "weapon" && (
           <>
-            <Field label="Damage">
+            <Field label="Damage dice and type">
               <div className="flex gap-2">
                 <input
                   value={weapon.damage}
@@ -291,36 +333,38 @@ function ItemEditor({ item, library, onClose, onSave }: {
                 />
               </div>
             </Field>
-            <Field label="Two-handed damage">
+            <Field label="Damage with two hands">
               <input
                 value={weapon.versatile ?? ""}
                 onChange={(e) => set({ weapon: { ...weapon, versatile: e.target.value || undefined } })}
-                placeholder="1d10"
+                placeholder="Leave blank for one-handed weapons"
                 className={field}
               />
             </Field>
-            <Field label="Range">
+            <Field label="Reach or range">
               <input
                 value={weapon.range ?? ""}
                 onChange={(e) => set({ weapon: { ...weapon, range: e.target.value || undefined } })}
-                placeholder="5 ft"
+                placeholder="5 ft, or 80/320 ft for ranged"
                 className={field}
               />
             </Field>
             <div className="flex gap-4 text-[13px] text-muted">
               <label className="flex items-center gap-2">
                 <input type="checkbox" checked={!!weapon.finesse} onChange={(e) => set({ weapon: { ...weapon, finesse: e.target.checked } })} />
-                Finesse: uses Dex if higher
+                <span>
+                  <Term k="Finesse" />: uses Strength or Dexterity, whichever is higher
+                </span>
               </label>
               <label className="flex items-center gap-2">
                 <input type="checkbox" checked={!!weapon.ranged} onChange={(e) => set({ weapon: { ...weapon, ranged: e.target.checked } })} />
-                Ranged
+                Ranged: uses Dexterity
               </label>
             </div>
           </>
         )}
 
-        <Field label="Magic bonus">
+        <Field label={<Term k="Magic Bonus" />}>
           <Segments options={BONUSES} value={d.bonus ?? 0} onChange={(v) => set({ bonus: v })} />
         </Field>
         <p className="-mt-2 text-[11px] text-faint">
@@ -328,9 +372,13 @@ function ItemEditor({ item, library, onClose, onSave }: {
         </p>
 
         <div className="rounded-lg border border-line p-3">
-          <div className="mb-2 text-[11px] font-semibold uppercase tracking-wide text-muted">Effects while equipped</div>
+          <div className="text-[11px] font-semibold uppercase tracking-wide text-muted">While equipped</div>
+          <p className="mb-2 mt-1 text-[11px] text-faint">
+            Leave these on Normal unless the item says otherwise. <Term k="Advantage" />: roll two d20s, keep the higher.{" "}
+            <Term k="Disadvantage" />: keep the lower.
+          </p>
           <div className="flex flex-col gap-2">
-            <Choose label="Attacks" value={(fx.attack ?? "none") as Choice} onChange={(v) => setFx({ attack: v === "none" ? undefined : v })} />
+            <Choose label="Attack rolls" value={(fx.attack ?? "none") as Choice} onChange={(v) => setFx({ attack: v === "none" ? undefined : v })} />
             <Choose label="Ability checks" value={(fx.check ?? "none") as Choice} onChange={(v) => setFx({ check: v === "none" ? undefined : v })} />
             <Choose label="Saving throws" value={(fx.save ?? "none") as Choice} onChange={(v) => setFx({ save: v === "none" ? undefined : v })} />
             <Choose
@@ -338,35 +386,35 @@ function ItemEditor({ item, library, onClose, onSave }: {
               value={(fx.initiative ?? "none") as Choice}
               onChange={(v) => setFx({ initiative: v === "none" ? undefined : v })}
             />
-            <Bonus label="Attack bonus" value={fx.flat?.attack ?? 0} onChange={(n) => setFlat("attack", n)} />
-            <Bonus label="Check bonus" value={fx.flat?.check ?? 0} onChange={(n) => setFlat("check", n)} />
-            <Bonus label="Save bonus" value={fx.flat?.save ?? 0} onChange={(n) => setFlat("save", n)} />
+            <Bonus label="Bonus to attacks" value={fx.flat?.attack ?? 0} onChange={(n) => setFlat("attack", n)} />
+            <Bonus label="Bonus to checks" value={fx.flat?.check ?? 0} onChange={(n) => setFlat("check", n)} />
+            <Bonus label="Bonus to saves" value={fx.flat?.save ?? 0} onChange={(n) => setFlat("save", n)} />
             <div className="flex items-center gap-2">
-              <span className="w-24 shrink-0 text-[12px] text-muted">Checks apply to</span>
+              <span className="w-24 shrink-0 text-[12px] text-muted">Only for skill</span>
               <select
                 value={fx.checkOnly?.[0] ?? ""}
                 onChange={(e) => setFx({ checkOnly: e.target.value ? [e.target.value as Skill] : undefined })}
                 className={field}
               >
-                <option value="">All ability checks</option>
+                <option value="">Every check</option>
                 {SKILLS.map((s) => (
                   <option key={s.id} value={s.id}>
-                    {s.name} only
+                    {s.name}
                   </option>
                 ))}
               </select>
             </div>
             <div className="flex items-center gap-2">
-              <span className="w-24 shrink-0 text-[12px] text-muted">Saves apply to</span>
+              <span className="w-24 shrink-0 text-[12px] text-muted">Only for save</span>
               <select
                 value={fx.saveOnly?.[0] ?? ""}
                 onChange={(e) => setFx({ saveOnly: e.target.value ? [e.target.value as Ability] : undefined })}
                 className={field}
               >
-                <option value="">All saving throws</option>
+                <option value="">Every save</option>
                 {ABILITIES.map((a) => (
                   <option key={a.id} value={a.id}>
-                    {a.name} only
+                    {a.name}
                   </option>
                 ))}
               </select>
@@ -379,11 +427,12 @@ function ItemEditor({ item, library, onClose, onSave }: {
             value={d.description ?? ""}
             onChange={(e) => set({ description: e.target.value || undefined })}
             rows={3}
+            placeholder="What it looks like and what it does"
             className="w-full rounded-md border border-line bg-bg p-2 outline-none focus:border-accent"
           />
         </Field>
         {!library && (
-          <Field label="Notes">
+          <Field label="Your notes">
             <input value={d.notes ?? ""} onChange={(e) => set({ notes: e.target.value || undefined })} className={field} />
           </Field>
         )}
@@ -400,7 +449,7 @@ function ItemEditor({ item, library, onClose, onSave }: {
   );
 }
 
-function Field({ label, children }: { label: string; children: ReactNode }) {
+function Field({ label, children }: { label: ReactNode; children: ReactNode }) {
   return (
     <div className="flex flex-col gap-1">
       <span className="text-[11px] font-semibold uppercase tracking-wide text-muted">{label}</span>

@@ -34,4 +34,8 @@ export const GLOSSARY: Record<string, string> = {
   Tools: "Add your proficiency bonus to checks with these.",
   Languages: "Languages you speak, read and write.",
   Feat: "A special talent you chose, like Alert. Gained from background, species or level ups.",
+  Advantage: "Roll two d20s and keep the higher one.",
+  Disadvantage: "Roll two d20s and keep the lower one. Advantage and disadvantage cancel out.",
+  Finesse: "A light, precise weapon, like a rapier. Attack with Strength or Dexterity, whichever is higher.",
+  "Magic Bonus": "A +1, +2 or +3 on magic gear. Weapons add it to attack and damage rolls. Armor and other gear add it to Armor Class.",
 };
