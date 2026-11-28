@@ -165,7 +165,7 @@ function CharacterSheet({ c }: { c: Character }) {
           You are viewing {c.name}. Only the owner or the DM can make changes.
         </div>
       )}
-      <Header c={c} s={s} send={send} />
+      <Header c={c} s={s} send={send} editable={editable} />
       <div className="mt-4 grid gap-4 lg:grid-cols-[360px_1fr]">
         <aside className="flex flex-col gap-4">
           <Hp c={c} s={s} send={send} />

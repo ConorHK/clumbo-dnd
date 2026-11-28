@@ -12,9 +12,10 @@ import { useToast } from "./toast";
 import { ModeTags, allEffects, useD20, useMods } from "./roller";
 import { EffectsBar } from "./Effects";
 import { speedOf } from "../model/effects";
+import { LevelUpButton } from "./LevelUp";
 import { armorClass } from "../model/items";
 
-export function Header({ c, s, send }: { c: Character; s: SheetState; send: Send }) {
+export function Header({ c, s, send, editable }: { c: Character; s: SheetState; send: Send; editable: boolean }) {
   const d20 = useD20();
   const initMods = useMods("initiative", "dex");
   const [rest, setRest] = useState<"short" | "long" | null>(null);
@@ -35,6 +36,11 @@ export function Header({ c, s, send }: { c: Character; s: SheetState; send: Send
           <p className="text-[13px] text-muted">
             {c.race} {c.className} {c.level}
             {c.subclass && <span className="text-faint"> / {c.subclass}</span>}
+            {editable && (
+              <span className="ml-2 text-[12px]">
+                <LevelUpButton c={c} />
+              </span>
+            )}
           </p>
           <SyncDot />
         </div>

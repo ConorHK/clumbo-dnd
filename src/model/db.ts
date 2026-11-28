@@ -92,3 +92,8 @@ export async function saveLibraryItem(item: LibraryItem) {
   await db.library.put({ ...item, updatedAt: Date.now() });
   await markPending("pendingLibrary", item.id);
 }
+
+export async function saveCharacter(c: Character) {
+  await db.characters.put(c);
+  await markPending("pendingChars", c.id);
+}
