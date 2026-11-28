@@ -15,7 +15,7 @@ export function Actions({ c, s, send }: { c: Character; s: SheetState; send: Sen
   const roll = useRoll();
   const d20 = useD20();
   const attackMods = useMods("attack");
-  const quick = c.spells.filter(
+  const quick = s.spells.filter(
     (x) => isReady(x, s) && (x.level === 0 || x.castingTime.includes("bonus") || x.castingTime.includes("reaction")),
   );
 

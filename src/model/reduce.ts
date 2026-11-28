@@ -1,4 +1,4 @@
-import type { Character, Ev, Item, TextField } from "./types";
+import type { Character, Ev, Item, Spell, TextField } from "./types";
 import type { ActiveEffect } from "./effects";
 
 export interface SheetState {
@@ -12,6 +12,7 @@ export interface SheetState {
   gold: number;
   concentration: string | null;
   portrait: string | null;
+  spells: Spell[];
   prepared: string[];
   text: Record<TextField, string>;
   effects: ActiveEffect[];
@@ -29,6 +30,7 @@ export const initial = (c: Character): SheetState => ({
   gold: c.gold,
   concentration: null,
   portrait: null,
+  spells: c.spells,
   prepared: c.prepared ?? c.spells.filter((x) => x.level > 0 && !x.alwaysPrepared).map((x) => x.id),
   text: { backstory: c.backstory, notes: "" },
   effects: [],
@@ -60,7 +62,7 @@ export function apply(c: Character, s: SheetState, e: Ev): SheetState {
     case "slot":
       return { ...s, slotsUsed: useSlot(c, s.slotsUsed, e.level, e.delta) };
     case "cast": {
-      const spell = c.spells.find((x) => x.id === e.spellId);
+      const spell = s.spells.find((x) => x.id === e.spellId);
       const slotsUsed = e.slot ? useSlot(c, s.slotsUsed, e.slot, 1) : s.slotsUsed;
       const concentration = spell?.concentration ? spell.id : s.concentration;
       const next = { ...s, slotsUsed, concentration };
@@ -131,6 +133,16 @@ export function apply(c: Character, s: SheetState, e: Ev): SheetState {
     }
     case "text":
       return { ...s, text: { ...s.text, [e.field]: e.value } };
+    case "learn":
+      if (s.spells.some((x) => x.id === e.spell.id)) return s;
+      return { ...s, spells: [...s.spells, e.spell] };
+    case "forget":
+      return {
+        ...s,
+        spells: s.spells.filter((x) => x.id !== e.spellId),
+        prepared: s.prepared.filter((id) => id !== e.spellId),
+        concentration: s.concentration === e.spellId ? null : s.concentration,
+      };
     case "effectAdd":
       return { ...s, effects: [...s.effects, e.effect] };
     case "effectRemove":
@@ -142,7 +154,8 @@ export function apply(c: Character, s: SheetState, e: Ev): SheetState {
 
 export const derive = (c: Character, evs: Ev[]) => evs.reduce((s, e) => apply(c, s, e), initial(c));
 
-export function describe(c: Character, e: Ev): string {
+export function describe(c: Character, e: Ev, s?: SheetState): string {
+  const spellName = (id: string) => (s?.spells ?? c.spells).find((x) => x.id === id)?.name ?? "spell";
   switch (e.t) {
     case "damage":
       return `Took ${e.n} damage`;
@@ -153,7 +166,7 @@ export function describe(c: Character, e: Ev): string {
     case "slot":
       return e.delta > 0 ? `Used level ${e.level} slot` : `Restored level ${e.level} slot`;
     case "cast": {
-      const name = c.spells.find((x) => x.id === e.spellId)?.name ?? "spell";
+      const name = spellName(e.spellId);
       if (e.free) return `Cast ${name} (free)`;
       return e.slot ? `Cast ${name} (level ${e.slot})` : `Cast ${name}`;
     }
@@ -184,11 +197,15 @@ export function describe(c: Character, e: Ev): string {
     case "portrait":
       return "Portrait updated";
     case "prepare": {
-      const name = c.spells.find((x) => x.id === e.spellId)?.name ?? "spell";
+      const name = spellName(e.spellId);
       return `${e.on ? "Prepared" : "Unprepared"} ${name}`;
     }
     case "text":
       return e.field === "backstory" ? "Backstory saved" : "Notes saved";
+    case "learn":
+      return `Added ${e.spell.name}`;
+    case "forget":
+      return `Removed ${e.name}`;
     case "effectAdd":
       return `${e.effect.def.name} added`;
     case "effectRemove":

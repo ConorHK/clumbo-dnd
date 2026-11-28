@@ -18,7 +18,7 @@ export function Header({ c, s, send }: { c: Character; s: SheetState; send: Send
   const d20 = useD20();
   const initMods = useMods("initiative", "dex");
   const [rest, setRest] = useState<"short" | "long" | null>(null);
-  const conc = c.spells.find((x) => x.id === s.concentration);
+  const conc = s.spells.find((x) => x.id === s.concentration);
   const dc = spellDc(c);
   const atk = spellAttack(c);
   const speed = speedOf(c.speed, allEffects(s), s.exhaustion);

@@ -2,19 +2,24 @@ import { useState } from "react";
 import type { Character, Spell } from "../model/types";
 import type { SheetState } from "../model/reduce";
 import { abilityName, sign, spellAttack, spellDc } from "../model/rules";
+import { spellsFor, usePacks } from "../model/content";
 import type { Send } from "./App";
-import { Badge, Btn, Card, Pips } from "./kit";
+import { Badge, Btn, Card, Pips, Sheet } from "./kit";
 import { Term } from "./tips";
 
 const levelName = (l: number) => (l === 0 ? "Cantrips" : `Level ${l}`);
 
 export const isReady = (sp: Spell, s: SheetState) => sp.level === 0 || !!sp.alwaysPrepared || s.prepared.includes(sp.id);
 
+const preparedCount = (s: SheetState) =>
+  s.spells.filter((sp) => sp.level > 0 && !sp.alwaysPrepared && s.prepared.includes(sp.id)).length;
+
 export function Spells({ c, s, send }: { c: Character; s: SheetState; send: Send }) {
   const [managing, setManaging] = useState(false);
-  const shown = managing ? c.spells : c.spells.filter((sp) => isReady(sp, s));
+  const [adding, setAdding] = useState(false);
+  const shown = managing ? s.spells : s.spells.filter((sp) => isReady(sp, s));
   const levels = [...new Set(shown.map((x) => x.level))].sort((a, b) => a - b);
-  const count = c.spells.filter((sp) => sp.level > 0 && !sp.alwaysPrepared && s.prepared.includes(sp.id)).length;
+  const count = preparedCount(s);
   const full = c.preparedMax !== undefined && count >= c.preparedMax;
 
   return (
@@ -22,9 +27,14 @@ export function Spells({ c, s, send }: { c: Character; s: SheetState; send: Send
       <Card
         title={<Term k="Prepared Spells" />}
         right={
-          <Btn variant={managing ? "accent" : "ghost"} className="h-7" onClick={() => setManaging(!managing)}>
-            {managing ? "Done" : "Change"}
-          </Btn>
+          <div className="flex gap-1">
+            <Btn variant="ghost" className="h-7" onClick={() => setAdding(true)}>
+              Add spells
+            </Btn>
+            <Btn variant={managing ? "accent" : "ghost"} className="h-7" onClick={() => setManaging(!managing)}>
+              {managing ? "Done" : "Change"}
+            </Btn>
+          </div>
         }
       >
         <div className="flex items-baseline gap-2 px-3 py-2.5">
@@ -55,8 +65,8 @@ export function Spells({ c, s, send }: { c: Character; s: SheetState; send: Send
               {shown
                 .filter((x) => x.level === l)
                 .map((sp) =>
-                  managing && sp.level > 0 ? (
-                    <PrepRow key={sp.id} sp={sp} on={isReady(sp, s)} full={full} send={send} />
+                  managing ? (
+                    <ManageRow key={sp.id} sp={sp} on={isReady(sp, s)} full={full} send={send} />
                   ) : (
                     <SpellRow key={sp.id} c={c} s={s} sp={sp} send={send} />
                   ),
@@ -65,29 +75,150 @@ export function Spells({ c, s, send }: { c: Character; s: SheetState; send: Send
           </Card>
         );
       })}
+      {adding && <SpellPicker c={c} s={s} send={send} full={full} onClose={() => setAdding(false)} />}
     </div>
   );
 }
 
-function PrepRow({ sp, on, full, send }: { sp: Spell; on: boolean; full: boolean; send: Send }) {
+function ManageRow({ sp, on, full, send }: { sp: Spell; on: boolean; full: boolean; send: Send }) {
   const locked = !!sp.alwaysPrepared;
+  const cantrip = sp.level === 0;
   const blocked = !on && full;
   return (
-    <button
-      type="button"
-      disabled={locked || blocked}
-      onClick={() => send({ t: "prepare", spellId: sp.id, on: !on })}
-      className="flex w-full items-center gap-3 px-3 py-2.5 text-left hover:bg-raised disabled:hover:bg-transparent"
-    >
-      <span
-        className={`flex size-4 shrink-0 items-center justify-center rounded border ${
-          on ? "border-accent bg-accent" : "border-faint"
-        } ${locked ? "opacity-60" : ""}`}
-      />
-      <span className={`flex-1 text-[13px] font-medium ${blocked ? "text-faint" : ""}`}>{sp.name}</span>
-      {locked && <Badge>Always</Badge>}
-      {blocked && <span className="text-[11px] text-faint">Limit reached</span>}
-    </button>
+    <div className="flex items-center gap-3 px-3 py-2">
+      {cantrip ? (
+        <span className="flex-1 text-[13px] font-medium">{sp.name}</span>
+      ) : (
+        <button
+          type="button"
+          disabled={locked || blocked}
+          onClick={() => send({ t: "prepare", spellId: sp.id, on: !on })}
+          className="flex flex-1 items-center gap-3 text-left"
+        >
+          <span
+            className={`size-4 shrink-0 rounded border ${on ? "border-accent bg-accent" : "border-faint"} ${locked ? "opacity-60" : ""}`}
+          />
+          <span className={`flex-1 text-[13px] font-medium ${blocked ? "text-faint" : ""}`}>{sp.name}</span>
+          {blocked && <span className="text-[11px] text-faint">Limit reached</span>}
+        </button>
+      )}
+      {locked ? (
+        <Badge>Always</Badge>
+      ) : (
+        <Btn
+          variant="ghost"
+          className="h-7 w-7 px-0 text-faint"
+          title={`Remove ${sp.name}`}
+          onClick={() => send({ t: "forget", spellId: sp.id, name: sp.name })}
+        >
+          x
+        </Btn>
+      )}
+    </div>
+  );
+}
+
+function SpellDetails({ sp }: { sp: Spell }) {
+  return (
+    <div className="mt-2 whitespace-pre-line rounded-md bg-raised p-2.5 text-[13px] leading-relaxed text-muted">
+      <div className="mb-1 text-[11px] text-faint">
+        {sp.school} / {sp.castingTime} / {sp.range} / {sp.components} / {sp.duration}
+      </div>
+      {sp.description}
+      {sp.higherLevel && (
+        <>
+          {"\n\n"}
+          <span className="font-medium text-fg">At higher levels. </span>
+          {sp.higherLevel}
+        </>
+      )}
+    </div>
+  );
+}
+
+function SpellPicker({ c, s, send, full, onClose }: {
+  c: Character;
+  s: SheetState;
+  send: Send;
+  full: boolean;
+  onClose: () => void;
+}) {
+  const packs = usePacks();
+  const [query, setQuery] = useState("");
+  const [level, setLevel] = useState<number | "all">("all");
+  const [allClasses, setAllClasses] = useState(false);
+  const [open, setOpen] = useState<string | null>(null);
+  const maxLevel = c.slots.length;
+  const known = new Set(s.spells.map((x) => x.id));
+  const q = query.trim().toLowerCase();
+  const list = packs
+    ? spellsFor(packs, allClasses ? null : c.className, maxLevel).filter(
+        (sp) => (level === "all" || sp.level === level) && (!q || sp.name.toLowerCase().includes(q)),
+      )
+    : [];
+
+  const learn = (sp: Spell) => {
+    send({ t: "learn", spell: sp });
+    if (sp.level > 0 && !full) send({ t: "prepare", spellId: sp.id, on: true });
+  };
+
+  return (
+    <Sheet open onClose={onClose} title={allClasses ? "Add spells from any class" : `Add ${c.className} spells`}>
+      <div className="flex flex-col gap-2">
+        <input
+          placeholder="Search spells"
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+          className="h-8 rounded-md border border-line bg-bg px-2 outline-none focus:border-accent"
+        />
+        <div className="flex flex-wrap gap-1">
+          {(["all", ...Array.from({ length: maxLevel + 1 }, (_, i) => i)] as const).map((l) => (
+            <button
+              key={l}
+              type="button"
+              onClick={() => setLevel(l)}
+              className={`rounded-full px-2.5 py-1 text-[12px] font-medium ${level === l ? "bg-accent text-white" : "bg-raised text-muted"}`}
+            >
+              {l === "all" ? "All" : l === 0 ? "Cantrips" : `Level ${l}`}
+            </button>
+          ))}
+        </div>
+        <label className="flex items-center gap-2 text-[12px] text-muted">
+          <input type="checkbox" checked={allClasses} onChange={(e) => setAllClasses(e.target.checked)} />
+          Show spells from every class, for feats like Magic Initiate
+        </label>
+      </div>
+      <div className="mt-2 max-h-[50vh] divide-y divide-line overflow-y-auto rounded-md border border-line">
+        {!packs && <p className="px-3 py-2.5 text-[13px] text-muted">Loading spells...</p>}
+        {packs && list.length === 0 && <p className="px-3 py-2.5 text-[13px] text-muted">No spells match.</p>}
+        {list.map((sp) => (
+          <div key={sp.id} className="px-3 py-2">
+            <div className="flex items-center gap-2">
+              <button type="button" onClick={() => setOpen(open === sp.id ? null : sp.id)} className="min-w-0 flex-1 text-left">
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <span className="text-[13px] font-medium">{sp.name}</span>
+                  {sp.concentration && <Badge tone="warn">Concentration</Badge>}
+                  {sp.ritual && <Badge>Ritual</Badge>}
+                </div>
+                <div className="truncate text-[11px] text-faint">
+                  {levelName(sp.level)} / {sp.school} / {sp.castingTime}
+                </div>
+              </button>
+              <Btn className="h-7" disabled={known.has(sp.id)} onClick={() => learn(sp)}>
+                {known.has(sp.id) ? "Added" : "Add"}
+              </Btn>
+            </div>
+            {open === sp.id && <SpellDetails sp={sp} />}
+          </div>
+        ))}
+      </div>
+      <p className="mt-2 text-[10px] leading-snug text-faint">{packs?.map((p) => p.attribution).join(" ")}</p>
+      <div className="mt-3 flex justify-end">
+        <Btn variant="accent" onClick={onClose}>
+          Done
+        </Btn>
+      </div>
+    </Sheet>
   );
 }
 
@@ -115,12 +246,16 @@ export function SpellRow({ c, s, sp, send }: { c: Character; s: SheetState; sp: 
         <button type="button" onClick={() => setOpen(!open)} className="min-w-0 flex-1 text-left">
           <div className="flex flex-wrap items-center gap-1.5">
             <span className="text-[13px] font-medium">{sp.name}</span>
-            {sp.concentration && <Badge tone="warn">
+            {sp.concentration && (
+              <Badge tone="warn">
                 <Term k="Concentration" />
-              </Badge>}
-            {sp.ritual && <Badge>
+              </Badge>
+            )}
+            {sp.ritual && (
+              <Badge>
                 <Term k="Ritual" />
-              </Badge>}
+              </Badge>
+            )}
             {s.concentration === sp.id && <Badge tone="accent">Active</Badge>}
           </div>
           <div className="truncate text-[11px] text-faint">
@@ -142,14 +277,7 @@ export function SpellRow({ c, s, sp, send }: { c: Character; s: SheetState; sp: 
           </Btn>
         )}
       </div>
-      {open && (
-        <div className="mt-2 rounded-md bg-raised p-2.5 text-[13px] leading-relaxed text-muted">
-          <div className="mb-1 text-[11px] text-faint">
-            {sp.school} / {sp.components} / {sp.duration}
-          </div>
-          {sp.description}
-        </div>
-      )}
+      {open && <SpellDetails sp={sp} />}
     </div>
   );
 }

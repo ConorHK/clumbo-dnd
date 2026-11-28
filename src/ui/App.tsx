@@ -74,7 +74,7 @@ function CharacterSheet({ c }: { c: Character }) {
   const send: Send = (ev) => {
     push(c.id, ev).then((id) => {
       scheduleSync();
-      toast({ text: describe(c, ev), undo: () => undo(id).then(() => scheduleSync()) });
+      toast({ text: describe(c, ev, s), undo: () => undo(id).then(() => scheduleSync()) });
     });
   };
 
@@ -85,13 +85,13 @@ function CharacterSheet({ c }: { c: Character }) {
         const last = await undoLast(c.id);
         if (last) {
           scheduleSync();
-          toast({ text: `Undid: ${describe(c, last.ev)}` });
+          toast({ text: `Undid: ${describe(c, last.ev, s)}` });
         }
       }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [c, toast]);
+  }, [c, s, toast]);
 
   if (!rows) return null;
 

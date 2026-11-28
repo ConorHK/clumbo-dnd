@@ -39,6 +39,8 @@ export interface Spell {
   alwaysPrepared?: boolean;
   freeCast?: string;
   description: string;
+  higherLevel?: string;
+  classes?: string[];
 }
 
 export type ArmorType = "light" | "medium" | "heavy";
@@ -159,6 +161,8 @@ export type Ev =
   | { t: "effectRemove"; id: string; name: string }
   | { t: "exhaustion"; level: number }
   | { t: "prepare"; spellId: string; on: boolean }
+  | { t: "learn"; spell: Spell }
+  | { t: "forget"; spellId: string; name: string }
   | { t: "text"; field: TextField; value: string };
 
 export type TextField = "backstory" | "notes";
