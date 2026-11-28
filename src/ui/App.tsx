@@ -97,7 +97,7 @@ function CharacterSheet({ c }: { c: Character }) {
             <SavesSkills c={c} />
           </div>
         </aside>
-        <main className="min-w-0">
+        <main className="min-h-dvh min-w-0">
           <nav className="sticky top-0 z-30 -mx-4 mb-3 hidden border-b border-line bg-bg/90 px-4 backdrop-blur lg:mx-0 lg:flex lg:px-0">
             {TABS.filter((t) => !("mobileOnly" in t)).map((t) => (
               <TabButton key={t.id} active={tab === t.id} onClick={() => setTab(t.id)}>
@@ -113,10 +113,7 @@ function CharacterSheet({ c }: { c: Character }) {
           <button
             key={t.id}
             type="button"
-            onClick={() => {
-              setTab(t.id);
-              window.scrollTo({ top: 0 });
-            }}
+            onClick={() => setTab(t.id)}
             className={`flex-1 py-3 text-xs font-medium ${tab === t.id ? "text-fg" : "text-faint"}`}
           >
             {t.label}
