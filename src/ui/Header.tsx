@@ -122,7 +122,7 @@ function Stat({ label, value, hint, onClick }: { label: string; value: string | 
       {hint && <div className="truncate text-[10px] text-faint">{hint}</div>}
     </>
   );
-  const cls = "rounded-lg border border-line bg-panel px-3 py-2 text-left";
+  const cls = "flex flex-col justify-start rounded-lg border border-line bg-panel px-3 py-2 text-left";
   return onClick ? (
     <button type="button" onClick={onClick} className={`${cls} hover:border-faint`}>
       {body}
