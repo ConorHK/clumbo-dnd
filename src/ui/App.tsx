@@ -1,0 +1,134 @@
+import { useEffect, useMemo, useState } from "react";
+import { useLiveQuery } from "dexie-react-hooks";
+import { db, push, seed, undoLast } from "../model/db";
+import { derive, describe } from "../model/reduce";
+import type { Character, Ev } from "../model/types";
+import { ToastHost, useToast } from "./toast";
+import { Header } from "./Header";
+import { Hp } from "./Hp";
+import { Abilities, SavesSkills } from "./Abilities";
+import { Actions } from "./Actions";
+import { Spells } from "./Spells";
+import { Inventory } from "./Inventory";
+import { Features } from "./Features";
+
+export type Send = (ev: Ev) => void;
+
+const TABS = [
+  { id: "actions", label: "Actions" },
+  { id: "spells", label: "Spells" },
+  { id: "inventory", label: "Inventory" },
+  { id: "features", label: "Features" },
+  { id: "skills", label: "Skills", mobileOnly: true },
+] as const;
+
+type Tab = (typeof TABS)[number]["id"];
+
+export function App() {
+  useEffect(() => {
+    seed();
+  }, []);
+  const c = useLiveQuery(() => db.characters.toCollection().first());
+  if (!c) return null;
+  return (
+    <ToastHost>
+      <CharacterSheet c={c} />
+    </ToastHost>
+  );
+}
+
+function CharacterSheet({ c }: { c: Character }) {
+  const rows = useLiveQuery(() => db.events.where("charId").equals(c.id).sortBy("seq"), [c.id]);
+  const s = useMemo(() => derive(c, (rows ?? []).map((r) => r.ev)), [c, rows]);
+  const toast = useToast();
+  const [tab, setTab] = useState<Tab>("actions");
+
+  const send: Send = (ev) => {
+    push(c.id, ev).then((seq) =>
+      toast({ text: describe(c, ev), undo: () => db.events.delete(seq) }),
+    );
+  };
+
+  useEffect(() => {
+    const onKey = async (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key === "z" && !(e.target instanceof HTMLInputElement)) {
+        e.preventDefault();
+        const last = await undoLast(c.id);
+        if (last) toast({ text: `Undid: ${describe(c, last.ev)}` });
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [c, toast]);
+
+  if (!rows) return null;
+
+  const panel = (id: Tab) => {
+    switch (id) {
+      case "actions":
+        return <Actions c={c} s={s} send={send} />;
+      case "spells":
+        return <Spells c={c} s={s} send={send} />;
+      case "inventory":
+        return <Inventory s={s} send={send} />;
+      case "features":
+        return <Features c={c} s={s} send={send} />;
+      case "skills":
+        return <SavesSkills c={c} />;
+    }
+  };
+
+  return (
+    <div className="mx-auto max-w-6xl px-4 pb-28 pt-[max(1rem,env(safe-area-inset-top))] lg:pb-10">
+      <Header c={c} s={s} send={send} />
+      <div className="mt-4 grid gap-4 lg:grid-cols-[300px_1fr]">
+        <aside className="flex flex-col gap-4">
+          <Hp c={c} s={s} send={send} />
+          <Abilities c={c} />
+          <div className="hidden lg:block">
+            <SavesSkills c={c} />
+          </div>
+        </aside>
+        <main className="min-w-0">
+          <nav className="sticky top-0 z-30 -mx-4 mb-3 hidden border-b border-line bg-bg/90 px-4 backdrop-blur lg:mx-0 lg:flex lg:px-0">
+            {TABS.filter((t) => !("mobileOnly" in t)).map((t) => (
+              <TabButton key={t.id} active={tab === t.id} onClick={() => setTab(t.id)}>
+                {t.label}
+              </TabButton>
+            ))}
+          </nav>
+          {panel(tab === "skills" ? "skills" : tab)}
+        </main>
+      </div>
+      <nav className="fixed inset-x-0 bottom-0 z-30 flex border-t border-line bg-panel/95 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden">
+        {TABS.map((t) => (
+          <button
+            key={t.id}
+            type="button"
+            onClick={() => {
+              setTab(t.id);
+              window.scrollTo({ top: 0 });
+            }}
+            className={`flex-1 py-3 text-xs font-medium ${tab === t.id ? "text-fg" : "text-faint"}`}
+          >
+            {t.label}
+          </button>
+        ))}
+      </nav>
+    </div>
+  );
+}
+
+function TabButton({ active, onClick, children }: { active: boolean; onClick: () => void; children: string }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className={`-mb-px border-b-2 px-3 py-2 text-[13px] font-medium transition-colors ${
+        active ? "border-accent text-fg" : "border-transparent text-muted hover:text-fg"
+      }`}
+    >
+      {children}
+    </button>
+  );
+}

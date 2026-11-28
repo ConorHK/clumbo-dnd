@@ -1,0 +1,125 @@
+export type Ability = "str" | "dex" | "con" | "int" | "wis" | "cha";
+
+export type Skill =
+  | "acrobatics"
+  | "animalHandling"
+  | "arcana"
+  | "athletics"
+  | "deception"
+  | "history"
+  | "insight"
+  | "intimidation"
+  | "investigation"
+  | "medicine"
+  | "nature"
+  | "perception"
+  | "performance"
+  | "persuasion"
+  | "religion"
+  | "sleightOfHand"
+  | "stealth"
+  | "survival";
+
+export interface Spell {
+  id: string;
+  name: string;
+  level: number;
+  school: string;
+  castingTime: string;
+  range: string;
+  components: string;
+  duration: string;
+  concentration?: boolean;
+  ritual?: boolean;
+  attack?: boolean;
+  save?: Ability;
+  damage?: string;
+  alwaysPrepared?: boolean;
+  freeCast?: string;
+  description: string;
+}
+
+export interface Item {
+  id: string;
+  name: string;
+  qty: number;
+  weight?: number;
+  equipped?: boolean;
+  notes?: string;
+}
+
+export interface Resource {
+  id: string;
+  name: string;
+  max: number;
+  recharge: "short" | "long";
+}
+
+export interface Attack {
+  name: string;
+  bonus: number;
+  damage: string;
+  type: string;
+  range: string;
+}
+
+export interface Feature {
+  name: string;
+  source: string;
+  text: string;
+}
+
+export interface Character {
+  id: string;
+  name: string;
+  race: string;
+  className: string;
+  subclass?: string;
+  background?: string;
+  level: number;
+  abilities: Record<Ability, number>;
+  saveProfs: Ability[];
+  skillProfs: Skill[];
+  skillExpertise: Skill[];
+  initBonus: number;
+  maxHp: number;
+  ac: number;
+  speed: number;
+  otherSpeeds: string[];
+  hitDie: number;
+  spellcasting?: Ability;
+  slots: number[];
+  spells: Spell[];
+  items: Item[];
+  resources: Resource[];
+  features: Feature[];
+  attacks: Attack[];
+  gold: number;
+  proficiencies: { label: string; items: string[] }[];
+  backstory: string;
+}
+
+export type Ev =
+  | { t: "damage"; n: number }
+  | { t: "heal"; n: number }
+  | { t: "temp"; n: number }
+  | { t: "slot"; level: number; delta: 1 | -1 }
+  | { t: "cast"; spellId: string; slot: number | null; free?: string }
+  | { t: "drop" }
+  | { t: "resource"; id: string; delta: 1 | -1 }
+  | { t: "shortRest"; spent: number; healed: number }
+  | { t: "longRest" }
+  | { t: "deathSave"; ok: boolean }
+  | { t: "itemAdd"; item: Item }
+  | { t: "itemQty"; id: string; qty: number }
+  | { t: "itemEquip"; id: string; on: boolean }
+  | { t: "itemRemove"; id: string }
+  | { t: "gold"; delta: number };
+
+export interface EventRow {
+  seq?: number;
+  id: string;
+  charId: string;
+  ts: number;
+  ev: Ev;
+}

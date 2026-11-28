@@ -6,8 +6,9 @@ Bun.serve({
   port,
   async fetch(req) {
     const path = new URL(req.url).pathname;
-    const file = Bun.file(`public${path === "/" ? "/index.html" : path}`);
-    return (await file.exists()) ? new Response(file) : new Response("Not found", { status: 404 });
+    const file = Bun.file(`dist${path}`);
+    // Unknown paths get the SPA shell so client routes still load.
+    return new Response((await file.exists()) && path !== "/" ? file : Bun.file("dist/index.html"));
   },
 });
 

@@ -1,0 +1,146 @@
+import type { Character, Ev, Item } from "./types";
+
+export interface SheetState {
+  hp: number;
+  temp: number;
+  slotsUsed: number[];
+  hitDiceUsed: number;
+  resUsed: Record<string, number>;
+  death: { ok: number; fail: number };
+  items: Item[];
+  gold: number;
+  concentration: string | null;
+}
+
+export const initial = (c: Character): SheetState => ({
+  hp: c.maxHp,
+  temp: 0,
+  slotsUsed: c.slots.map(() => 0),
+  hitDiceUsed: 0,
+  resUsed: {},
+  death: { ok: 0, fail: 0 },
+  items: c.items,
+  gold: c.gold,
+  concentration: null,
+});
+
+const clamp = (n: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, n));
+
+function useSlot(c: Character, used: number[], level: number, delta: number) {
+  const i = level - 1;
+  const next = [...used];
+  next[i] = clamp((next[i] ?? 0) + delta, 0, c.slots[i] ?? 0);
+  return next;
+}
+
+export function apply(c: Character, s: SheetState, e: Ev): SheetState {
+  switch (e.t) {
+    case "damage": {
+      const fromTemp = Math.min(s.temp, e.n);
+      const hp = Math.max(0, s.hp - (e.n - fromTemp));
+      return { ...s, temp: s.temp - fromTemp, hp };
+    }
+    case "heal": {
+      const death = s.hp === 0 ? { ok: 0, fail: 0 } : s.death;
+      return { ...s, hp: Math.min(c.maxHp, s.hp + e.n), death };
+    }
+    case "temp":
+      return { ...s, temp: Math.max(s.temp, e.n) };
+    case "slot":
+      return { ...s, slotsUsed: useSlot(c, s.slotsUsed, e.level, e.delta) };
+    case "cast": {
+      const spell = c.spells.find((x) => x.id === e.spellId);
+      const slotsUsed = e.slot ? useSlot(c, s.slotsUsed, e.slot, 1) : s.slotsUsed;
+      const concentration = spell?.concentration ? spell.id : s.concentration;
+      const next = { ...s, slotsUsed, concentration };
+      return e.free ? apply(c, next, { t: "resource", id: e.free, delta: 1 }) : next;
+    }
+    case "drop":
+      return { ...s, concentration: null };
+    case "resource": {
+      const r = c.resources.find((x) => x.id === e.id);
+      if (!r) return s;
+      const used = clamp((s.resUsed[r.id] ?? 0) + e.delta, 0, r.max);
+      return { ...s, resUsed: { ...s.resUsed, [r.id]: used } };
+    }
+    case "shortRest": {
+      const resUsed = { ...s.resUsed };
+      for (const r of c.resources) if (r.recharge === "short") resUsed[r.id] = 0;
+      return {
+        ...s,
+        hp: Math.min(c.maxHp, s.hp + e.healed),
+        hitDiceUsed: Math.min(c.level, s.hitDiceUsed + e.spent),
+        resUsed,
+      };
+    }
+    case "longRest":
+      return {
+        ...s,
+        hp: c.maxHp,
+        temp: 0,
+        slotsUsed: c.slots.map(() => 0),
+        hitDiceUsed: Math.max(0, s.hitDiceUsed - Math.max(1, Math.floor(c.level / 2))),
+        resUsed: {},
+        death: { ok: 0, fail: 0 },
+        concentration: null,
+      };
+    case "deathSave": {
+      const death = e.ok
+        ? { ...s.death, ok: Math.min(3, s.death.ok + 1) }
+        : { ...s.death, fail: Math.min(3, s.death.fail + 1) };
+      return { ...s, death };
+    }
+    case "itemAdd":
+      return { ...s, items: [...s.items, e.item] };
+    case "itemQty":
+      return { ...s, items: s.items.map((i) => (i.id === e.id ? { ...i, qty: Math.max(0, e.qty) } : i)) };
+    case "itemEquip":
+      return { ...s, items: s.items.map((i) => (i.id === e.id ? { ...i, equipped: e.on } : i)) };
+    case "itemRemove":
+      return { ...s, items: s.items.filter((i) => i.id !== e.id) };
+    case "gold":
+      return { ...s, gold: Math.max(0, s.gold + e.delta) };
+  }
+}
+
+export const derive = (c: Character, evs: Ev[]) => evs.reduce((s, e) => apply(c, s, e), initial(c));
+
+export function describe(c: Character, e: Ev): string {
+  switch (e.t) {
+    case "damage":
+      return `Took ${e.n} damage`;
+    case "heal":
+      return `Healed ${e.n}`;
+    case "temp":
+      return `${e.n} temp HP`;
+    case "slot":
+      return e.delta > 0 ? `Used level ${e.level} slot` : `Restored level ${e.level} slot`;
+    case "cast": {
+      const name = c.spells.find((x) => x.id === e.spellId)?.name ?? "spell";
+      if (e.free) return `Cast ${name} (free)`;
+      return e.slot ? `Cast ${name} (level ${e.slot})` : `Cast ${name}`;
+    }
+    case "drop":
+      return "Dropped concentration";
+    case "resource": {
+      const name = c.resources.find((x) => x.id === e.id)?.name ?? "resource";
+      return e.delta > 0 ? `Used ${name}` : `Restored ${name}`;
+    }
+    case "shortRest":
+      return `Short rest, healed ${e.healed}`;
+    case "longRest":
+      return "Long rest";
+    case "deathSave":
+      return e.ok ? "Death save passed" : "Death save failed";
+    case "itemAdd":
+      return `Added ${e.item.name}`;
+    case "itemQty":
+      return "Quantity changed";
+    case "itemEquip":
+      return e.on ? "Equipped" : "Unequipped";
+    case "itemRemove":
+      return "Item removed";
+    case "gold":
+      return e.delta > 0 ? `Gained ${e.delta} gp` : `Spent ${-e.delta} gp`;
+  }
+}
