@@ -158,6 +158,7 @@ const syncLook = {
   synced: { dot: "bg-ok", label: "Synced" },
   syncing: { dot: "bg-warn animate-pulse", label: "Syncing" },
   offline: { dot: "bg-danger", label: "Offline, saved on device" },
+  signedOut: { dot: "bg-danger", label: "Signed out, saved on device" },
 };
 
 const themeLabel = { system: "Auto theme", light: "Light", dark: "Dark" };

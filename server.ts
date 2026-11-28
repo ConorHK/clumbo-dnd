@@ -3,6 +3,8 @@ import { mkdirSync } from "node:fs";
 import type { Server } from "bun";
 import type { Campaign, Character, LibraryItem, SyncRequest, SyncResponse, WireEvent } from "./src/model/types";
 import { importPdf, readPacks } from "./src/import/ddb-pdf";
+import { authConfigFromEnv, createAuth } from "./src/server/auth";
+import { canEditCharacter, canEditLibrary, canEditParty, isDm, type User } from "./src/model/perm";
 
 const host = process.env.HOST ?? "127.0.0.1";
 const port = Number(process.env.PORT ?? 8123);
@@ -59,18 +61,64 @@ const eventsSince = db.query<{ id: string; charId: string; ts: number; ev: strin
   "select id, char_id as charId, ts, ev, deleted from events where seq > ? order by seq",
 );
 
-const write = db.transaction((chars: Character[], events: WireEvent[], library: LibraryItem[], campaigns: Campaign[]) => {
+const getChar = db.query<{ body: string }, [string]>("select body from characters where id = ?");
+const getCampaign = db.query<{ body: string }, [string]>("select body from campaigns where id = ?");
+const getLibrary = db.query<{ body: string }, [string]>("select body from library where id = ?");
+const allCampaigns = db.query<{ body: string }, []>("select body from campaigns");
+const parse = <T>(row: { body: string } | null) => (row ? (JSON.parse(row.body) as T) : null);
+
+interface Rejected {
+  events: string[];
+  docs: string[];
+}
+
+const write = db.transaction((u: User, req: SyncRequest, rejected: Rejected) => {
   let changed = 0;
-  for (const l of library) {
-    changed += libraryTable.put.run({ id: l.id, body: JSON.stringify(l), seq: bump.get()!.v }).changes;
+  const campaigns = () => allCampaigns.all().map((r) => JSON.parse(r.body) as Campaign);
+  const deny = (id: string) => rejected.docs.push(id);
+
+  for (const c of req.campaigns ?? []) {
+    const cur = parse<Campaign>(getCampaign.get(c.id));
+    const ok = cur ? isDm(u, cur) && (u.admin || c.dm === cur.dm) : u.admin || c.dm === u.id;
+    if (!ok) deny(c.id);
+    else changed += campaignTable.put.run({ id: c.id, body: JSON.stringify(c), seq: bump.get()!.v }).changes;
   }
-  for (const c of campaigns) {
-    changed += campaignTable.put.run({ id: c.id, body: JSON.stringify(c), seq: bump.get()!.v }).changes;
+  for (const l of req.library ?? []) {
+    const cur = parse<LibraryItem>(getLibrary.get(l.id));
+    const camps = campaigns();
+    if (!canEditLibrary(u, l, camps) || (cur && !canEditLibrary(u, cur, camps))) deny(l.id);
+    else changed += libraryTable.put.run({ id: l.id, body: JSON.stringify(l), seq: bump.get()!.v }).changes;
   }
-  for (const c of chars) {
-    changed += putChar.run({ id: c.id, body: JSON.stringify(c), seq: bump.get()!.v }).changes;
+  for (const c of req.characters ?? []) {
+    const cur = parse<Character>(getChar.get(c.id));
+    let body = c;
+    if (cur) {
+      // Clients that never knew the owner keep it rather than clearing it.
+      if (body.owner === undefined) body = { ...body, owner: cur.owner };
+      if (!canEditCharacter(u, cur, campaigns()) || (body.owner !== cur.owner && !u.admin)) {
+        deny(c.id);
+        continue;
+      }
+    } else if (!u.admin && c.owner !== u.id) {
+      deny(c.id);
+      continue;
+    }
+    changed += putChar.run({ id: c.id, body: JSON.stringify(body), seq: bump.get()!.v }).changes;
   }
-  for (const e of events) {
+  for (const e of req.events ?? []) {
+    const camp = parse<Campaign>(getCampaign.get(e.charId));
+    let ok = false;
+    if (camp) {
+      const members = camp.members.map((m) => parse<Character>(getChar.get(m))).filter((m): m is Character => !!m);
+      ok = canEditParty(u, camp, members);
+    } else {
+      const ch = parse<Character>(getChar.get(e.charId));
+      ok = !!ch && canEditCharacter(u, ch, campaigns());
+    }
+    if (!ok) {
+      rejected.events.push(e.id);
+      continue;
+    }
     changed += putEvent.run({
       id: e.id,
       charId: e.charId,
@@ -109,18 +157,36 @@ async function importRoute(req: Request) {
   }
 }
 
+const auth = createAuth(db, authConfigFromEnv());
+if (auth.mode === "none") console.warn("No sign-in configured: set OIDC_ISSUER and OIDC_CLIENT_ID, or AUTH_DEV=1 for local use.");
+
 async function api(req: Request, path: string, server: Server<undefined>) {
+  const authed = await auth.route(req, path);
+  if (authed) return authed;
+  const user = auth.userOf(req);
+  if (!user) return Response.json({ error: "Sign in first." }, { status: 401 });
   if (path === "/api/import/pdf" && req.method === "POST") return importRoute(req);
   if (path === "/api/sync" && req.method === "POST") {
     const body = (await req.json()) as SyncRequest;
-    const changed = write(body.characters ?? [], body.events ?? [], body.library ?? [], body.campaigns ?? []);
+    const rejected = { events: [] as string[], docs: [] as string[] };
+    const changed = write(user, body, rejected);
     const out: SyncResponse = {
       cursor: head.get()!.v,
       characters: charsSince.all(body.cursor ?? 0).map((r) => JSON.parse(r.body)),
       library: libraryTable.since.all(body.cursor ?? 0).map((r) => JSON.parse(r.body)),
       campaigns: campaignTable.since.all(body.cursor ?? 0).map((r) => JSON.parse(r.body)),
       events: eventsSince.all(body.cursor ?? 0).map((r) => ({ ...r, ev: JSON.parse(r.ev) })),
+      rejected,
     };
+    // Send the server copy of anything refused so the client can roll back.
+    for (const id of rejected.docs) {
+      const ch = parse<Character>(getChar.get(id));
+      const camp = parse<Campaign>(getCampaign.get(id));
+      const lib = parse<LibraryItem>(getLibrary.get(id));
+      if (ch) out.characters.push(ch);
+      if (camp) out.campaigns.push(camp);
+      if (lib) out.library.push(lib);
+    }
     if (changed) broadcast(`data: ${out.cursor}\n\n`);
     return Response.json(out);
   }

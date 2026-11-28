@@ -1,6 +1,7 @@
 import { useRef, useState } from "react";
 import { db, getMeta, setMeta } from "../model/db";
 import { scheduleSync } from "../model/sync";
+import { authStore } from "../model/auth";
 import { ABILITIES, mod, sign } from "../model/rules";
 import type { Character } from "../model/types";
 import { Btn, Card } from "./kit";
@@ -23,6 +24,8 @@ async function upload(file: File): Promise<Parsed> {
 }
 
 async function save(c: Character) {
+  const owner = authStore.get().user?.id;
+  c = owner ? { ...c, owner } : c;
   await db.characters.put(c);
   const pending = await getMeta<string[]>("pendingChars", []);
   await setMeta("pendingChars", [...new Set([...pending, c.id])]);

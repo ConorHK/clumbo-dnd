@@ -1,7 +1,10 @@
 import { db, getMeta, setMeta } from "./db";
+import { markSignedOut } from "./auth";
 import type { Campaign, Character, LibraryItem, SyncRequest, SyncResponse } from "./types";
 
-export type SyncStatus = "synced" | "syncing" | "offline";
+export type SyncStatus = "synced" | "syncing" | "offline" | "signedOut";
+
+class SignedOut extends Error {}
 
 let status: SyncStatus = "syncing";
 const listeners = new Set<() => void>();
@@ -41,9 +44,14 @@ export async function syncNow() {
       await syncOnce();
     } while (again);
     setStatus("synced");
-  } catch {
-    setStatus("offline");
-    scheduleSync(5000);
+  } catch (e) {
+    if (e instanceof SignedOut) {
+      markSignedOut();
+      setStatus("signedOut");
+    } else {
+      setStatus("offline");
+      scheduleSync(5000);
+    }
   } finally {
     running = false;
   }
@@ -65,6 +73,7 @@ async function syncOnce() {
     headers: { "content-type": "application/json" },
     body: JSON.stringify(body),
   });
+  if (res.status === 401) throw new SignedOut();
   if (!res.ok) throw new Error(`sync failed: ${res.status}`);
   const data: SyncResponse = await res.json();
 
@@ -72,6 +81,16 @@ async function syncOnce() {
     for (const r of sent) {
       const cur = await db.log.get(r.id);
       if (cur && cur.deleted === r.deleted) await db.log.update(r.id, { synced: 1 });
+    }
+    const refusedDocs = new Set(data.rejected?.docs ?? []);
+    const refusedEvents = data.rejected?.events ?? [];
+    await db.log.bulkDelete(refusedEvents);
+    for (const id of refusedDocs) {
+      const kept = [...data.characters, ...data.campaigns, ...data.library].some((d) => d.id === id);
+      if (!kept) await Promise.all([db.characters.delete(id), db.campaigns.delete(id), db.library.delete(id)]);
+    }
+    if (refusedEvents.length || refusedDocs.size) {
+      window.dispatchEvent(new CustomEvent("clumbo:refused", { detail: refusedEvents.length + refusedDocs.size }));
     }
     for (const r of data.events) {
       const cur = await db.log.get(r.id);
@@ -82,13 +101,13 @@ async function syncOnce() {
     await db.characters.bulkPut(data.characters);
     for (const l of data.library ?? []) {
       const cur = await db.library.get(l.id);
-      if (!cur || cur.updatedAt <= l.updatedAt) await db.library.put(l);
+      if (!cur || cur.updatedAt <= l.updatedAt || refusedDocs.has(l.id)) await db.library.put(l);
     }
     const libLeft = (await getMeta<string[]>("pendingLibrary", [])).filter((id) => !pendingLib.includes(id));
     await setMeta("pendingLibrary", libLeft);
     for (const x of data.campaigns ?? []) {
       const cur = await db.campaigns.get(x.id);
-      if (!cur || cur.updatedAt <= x.updatedAt) await db.campaigns.put(x);
+      if (!cur || cur.updatedAt <= x.updatedAt || refusedDocs.has(x.id)) await db.campaigns.put(x);
     }
     const campLeft = (await getMeta<string[]>("pendingCampaigns", [])).filter((id) => !pendingCamp.includes(id));
     await setMeta("pendingCampaigns", campLeft);

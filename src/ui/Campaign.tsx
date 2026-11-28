@@ -12,6 +12,8 @@ import { href } from "./route";
 import { EffectsBar } from "./Effects";
 import { ItemEditor, Pill } from "./Inventory";
 import { SheetProvider } from "./roller";
+import { authStore, useAuth } from "../model/auth";
+import { isDm } from "../model/perm";
 
 function useSendTo() {
   const toast = useToast();
@@ -63,7 +65,9 @@ function HpBar({ s, c }: { s: SheetState; c: Character }) {
 
 export function CampaignPage({ id }: { id: string }) {
   const campaign = useCampaign(id);
+  const { user } = useAuth();
   if (!campaign) return <Page>Loading campaign...</Page>;
+  const dm = !!user && isDm(user, campaign);
   return (
     <Page>
       <a href={href.home} className="text-[12px] text-muted hover:text-fg">
@@ -71,17 +75,22 @@ export function CampaignPage({ id }: { id: string }) {
       </a>
       <div className="flex items-center justify-between gap-3">
         <h1 className="text-xl font-semibold tracking-tight">{campaign.name}</h1>
-        <a href={href.dm(campaign.id)} className="rounded-md border border-line bg-raised px-3 py-1.5 text-[13px] font-medium hover:border-faint">
-          DM dashboard
-        </a>
+        {dm && (
+          <a
+            href={href.dm(campaign.id)}
+            className="rounded-md border border-line bg-raised px-3 py-1.5 text-[13px] font-medium hover:border-faint"
+          >
+            DM dashboard
+          </a>
+        )}
       </div>
-      <PartyCard campaign={campaign} />
+      <PartyCard campaign={campaign} dm={dm} />
       <GroupInventory campaign={campaign} />
     </Page>
   );
 }
 
-function PartyCard({ campaign }: { campaign: Campaign }) {
+function PartyCard({ campaign, dm }: { campaign: Campaign; dm: boolean }) {
   const characters = useLiveQuery(() => db.characters.toArray(), []) ?? [];
   const outside = characters.filter((c) => !campaign.members.includes(c.id));
   const setMembers = (members: string[]) => saveCampaign({ ...campaign, members }).then(() => scheduleSync());
@@ -89,11 +98,11 @@ function PartyCard({ campaign }: { campaign: Campaign }) {
     <Card title="Party">
       <div className="divide-y divide-line">
         {campaign.members.map((m) => (
-          <MemberRow key={m} id={m} onRemove={() => setMembers(campaign.members.filter((x) => x !== m))} />
+          <MemberRow key={m} id={m} onRemove={dm ? () => setMembers(campaign.members.filter((x) => x !== m)) : undefined} />
         ))}
         {campaign.members.length === 0 && <p className="px-3 py-2.5 text-[13px] text-muted">Add characters to start the party.</p>}
       </div>
-      {outside.length > 0 && (
+      {dm && outside.length > 0 && (
         <div className="border-t border-line p-2">
           <select
             value=""
@@ -113,7 +122,7 @@ function PartyCard({ campaign }: { campaign: Campaign }) {
   );
 }
 
-function MemberRow({ id, onRemove }: { id: string; onRemove: () => void }) {
+function MemberRow({ id, onRemove }: { id: string; onRemove?: () => void }) {
   const m = useMember(id);
   if (!m) return null;
   const { c, s } = m;
@@ -133,9 +142,11 @@ function MemberRow({ id, onRemove }: { id: string; onRemove: () => void }) {
           </span>
         </span>
       </a>
-      <Btn variant="ghost" className="h-7 w-7 px-0 text-faint" title={`Remove ${c.name} from party`} onClick={onRemove}>
-        x
-      </Btn>
+      {onRemove && (
+        <Btn variant="ghost" className="h-7 w-7 px-0 text-faint" title={`Remove ${c.name} from party`} onClick={onRemove}>
+          x
+        </Btn>
+      )}
     </div>
   );
 }
@@ -288,7 +299,18 @@ function ItemPicker({ campaignId, title, onPick, onClose }: {
 
 export function DmPage({ id }: { id: string }) {
   const campaign = useCampaign(id);
+  const { user } = useAuth();
   if (!campaign) return <Page>Loading campaign...</Page>;
+  if (!user || !isDm(user, campaign)) {
+    return (
+      <Page>
+        <a href={href.campaign(campaign.id)} className="text-[12px] text-muted hover:text-fg">
+          {campaign.name}
+        </a>
+        <p className="text-[13px] text-muted">Only the DM of {campaign.name} can open the DM dashboard.</p>
+      </Page>
+    );
+  }
   return (
     <Page>
       <a href={href.campaign(campaign.id)} className="text-[12px] text-muted hover:text-fg">
@@ -442,7 +464,7 @@ export function CampaignList() {
     const n = name.trim();
     if (!n) return;
     const id = uid();
-    await saveCampaign({ id, name: n, members: [], updatedAt: Date.now() });
+    await saveCampaign({ id, name: n, members: [], updatedAt: Date.now(), dm: authStore.get().user?.id });
     scheduleSync();
     location.hash = href.campaign(id);
   };

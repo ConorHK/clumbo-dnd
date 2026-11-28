@@ -17,6 +17,9 @@ import { Features } from "./Features";
 import { Home } from "./Home";
 import { CampaignPage, DmPage } from "./Campaign";
 import { href, useRoute } from "./route";
+import { SignIn } from "./SignIn";
+import { loadAuth, useAuth } from "../model/auth";
+import { canEditCharacter } from "../model/perm";
 
 export type Send = (ev: Ev) => void;
 
@@ -31,12 +34,19 @@ const TABS = [
 type Tab = (typeof TABS)[number]["id"];
 
 export function App() {
+  const auth = useAuth();
   useEffect(() => {
-    seed().then(startSync);
+    loadAuth();
   }, []);
+  useEffect(() => {
+    if (auth.status === "signedIn") seed().then(startSync);
+  }, [auth.status]);
   const route = useRoute();
+  if (auth.status === "loading") return null;
+  if (auth.status !== "signedIn") return <SignIn />;
   return (
     <ToastHost>
+      <RefusedNotice />
       <TipHost>
         {route.page === "sheet" ? (
           <SheetById id={route.id} />
@@ -50,6 +60,16 @@ export function App() {
       </TipHost>
     </ToastHost>
   );
+}
+
+function RefusedNotice() {
+  const toast = useToast();
+  useEffect(() => {
+    const onRefused = () => toast({ text: "Change undone: you can't edit that." });
+    window.addEventListener("clumbo:refused", onRefused);
+    return () => window.removeEventListener("clumbo:refused", onRefused);
+  }, [toast]);
+  return null;
 }
 
 function SheetById({ id }: { id: string }) {
@@ -87,7 +107,15 @@ function CharacterSheet({ c }: { c: Character }) {
     return () => window.removeEventListener("scroll", onScroll);
   }, [hold > 0]);
 
+  const auth = useAuth();
+  const campaigns = useLiveQuery(() => db.campaigns.toArray(), []) ?? [];
+  const editable = !!auth.user && canEditCharacter(auth.user, c, campaigns);
+
   const send: Send = (ev) => {
+    if (!editable) {
+      toast({ text: "View only. Only the owner or DM can change this." });
+      return;
+    }
     push(c.id, ev).then((id) => {
       scheduleSync();
       toast({ text: describe(c, ev, s), undo: () => undo(id).then(() => scheduleSync()) });
@@ -132,6 +160,11 @@ function CharacterSheet({ c }: { c: Character }) {
       <a href={href.home} className="mb-3 inline-block text-[12px] text-muted hover:text-fg">
         All characters
       </a>
+      {!editable && (
+        <div className="mb-3 rounded-lg border border-line bg-raised px-3 py-2 text-[13px] text-muted">
+          You are viewing {c.name}. Only the owner or the DM can make changes.
+        </div>
+      )}
       <Header c={c} s={s} send={send} />
       <div className="mt-4 grid gap-4 lg:grid-cols-[360px_1fr]">
         <aside className="flex flex-col gap-4">

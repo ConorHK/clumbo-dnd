@@ -14,7 +14,7 @@ Players include beginners, so every label, hint, tooltip and toast must be direc
 Test against the scratch servers, never the live log on port 8123:
 
 ```bash
-DATA_DIR=<scratch>/testdata PORT=8125 bun server.ts
+AUTH_DEV=1 DATA_DIR=<scratch>/testdata PORT=8125 bun server.ts
 HOST=127.0.0.1 PORT=8126 API_PORT=8125 bunx vite --bypass-lock
 ```
 
@@ -28,3 +28,12 @@ bun scripts/build-srd.ts <scratch>/spells.json
 ```
 
 Keep the pack's `attribution` text: SRD 5.1 content is CC BY 4.0 and must credit Wizards of the Coast.
+
+## Sign-in and roles
+
+The server needs sign-in configured or it refuses every API call:
+
+- Production: `PUBLIC_URL`, `OIDC_ISSUER`, `OIDC_CLIENT_ID`, and `OIDC_CLIENT_SECRET_FILE` (or `OIDC_CLIENT_SECRET`). The redirect URI to register with the provider is `$PUBLIC_URL/api/auth/callback`.
+- Local and scratch servers: `AUTH_DEV=1` gives a name-only test sign-in. It only applies when no OIDC issuer is set; never set it on a public server.
+
+The first account to sign in becomes admin. Characters have an `owner`, campaigns a `dm`; `src/model/perm.ts` holds the rules, and the server enforces them in `server.ts`, sending refused changes back so clients roll them back.

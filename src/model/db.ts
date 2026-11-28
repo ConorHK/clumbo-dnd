@@ -72,7 +72,7 @@ export async function seed() {
   for (const c of [sample, cleric]) {
     const local = await db.characters.get(c.id);
     if (local && (local.rev ?? 0) >= (c.rev ?? 0)) continue;
-    await db.characters.put(c);
+    await db.characters.put(local?.owner ? { ...c, owner: local.owner } : c);
     const pending = await getMeta<string[]>("pendingChars", []);
     await setMeta("pendingChars", [...new Set([...pending, c.id])]);
   }

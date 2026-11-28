@@ -86,6 +86,7 @@ export interface LibraryItem extends ItemTemplate {
 export interface Campaign {
   id: string;
   name: string;
+  dm?: string;
   members: string[];
   updatedAt: number;
 }
@@ -116,6 +117,7 @@ export interface Feature {
 export interface Character {
   id: string;
   rev?: number;
+  owner?: string;
   rangedAttackBonus?: number;
   preparedMax?: number;
   prepared?: string[];
@@ -201,4 +203,5 @@ export interface SyncResponse {
   events: WireEvent[];
   library: LibraryItem[];
   campaigns: Campaign[];
+  rejected?: { events: string[]; docs: string[] };
 }
