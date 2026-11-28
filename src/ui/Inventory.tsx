@@ -7,7 +7,6 @@ import { Btn, Card } from "./kit";
 export function Inventory({ s, send }: { s: SheetState; send: Send }) {
   const [name, setName] = useState("");
   const [gold, setGold] = useState("");
-  const weight = s.items.reduce((w, i) => w + (i.weight ?? 0) * i.qty, 0);
 
   const add = () => {
     const n = name.trim();
@@ -25,7 +24,7 @@ export function Inventory({ s, send }: { s: SheetState; send: Send }) {
 
   return (
     <div className="flex flex-col gap-4">
-      <Card title="Currency" right={<span className="text-[11px] text-faint">{weight} lb carried</span>}>
+      <Card title="Currency">
         <div className="flex items-center gap-2 p-3">
           <span className="text-2xl font-semibold tabular-nums">{s.gold}</span>
           <span className="text-[13px] text-muted">gp</span>
@@ -69,13 +68,7 @@ export function Inventory({ s, send }: { s: SheetState; send: Send }) {
               />
               <div className="min-w-0 flex-1">
                 <div className="truncate text-[13px]">{i.name}</div>
-                {(i.notes || i.weight) && (
-                  <div className="truncate text-[11px] text-faint">
-                    {i.weight ? `${i.weight} lb` : ""}
-                    {i.weight && i.notes ? " / " : ""}
-                    {i.notes}
-                  </div>
-                )}
+                {i.notes && <div className="truncate text-[11px] text-faint">{i.notes}</div>}
               </div>
               <div className="flex items-center">
                 <Btn variant="ghost" className="h-7 w-7 px-0" onClick={() => send({ t: "itemQty", id: i.id, qty: i.qty - 1 })}>
