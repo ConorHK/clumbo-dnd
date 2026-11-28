@@ -80,6 +80,14 @@ export type ItemTemplate = Omit<Item, "id" | "qty" | "equipped" | "libraryId">;
 export interface LibraryItem extends ItemTemplate {
   id: string;
   updatedAt: number;
+  campaignId?: string;
+}
+
+export interface Campaign {
+  id: string;
+  name: string;
+  members: string[];
+  updatedAt: number;
 }
 
 export interface Resource {
@@ -184,6 +192,7 @@ export interface SyncRequest {
   characters: Character[];
   events: WireEvent[];
   library?: LibraryItem[];
+  campaigns?: Campaign[];
 }
 
 export interface SyncResponse {
@@ -191,4 +200,5 @@ export interface SyncResponse {
   characters: Character[];
   events: WireEvent[];
   library: LibraryItem[];
+  campaigns: Campaign[];
 }

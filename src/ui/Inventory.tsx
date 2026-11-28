@@ -178,7 +178,7 @@ const pillTones = {
   muted: "bg-raised text-muted",
 };
 
-function Pill({ tag, dim }: { tag: Tag; dim?: boolean }) {
+export function Pill({ tag, dim }: { tag: Tag; dim?: boolean }) {
   return (
     <span className={`rounded px-1.5 py-0.5 text-[11px] font-medium ${pillTones[tag.tone]} ${dim ? "opacity-60" : ""}`}>
       {tag.text}
@@ -203,7 +203,13 @@ const BONUSES = [0, 1, 2, 3].map((n) => ({ v: n, label: n ? `+${n}` : "None" }))
 
 const field = "h-8 w-full rounded-md border border-line bg-bg px-2 outline-none focus:border-accent";
 
-function ItemEditor({ item, onClose, onSave }: { item: Item; onClose: () => void; onSave: (i: Item) => void }) {
+export function ItemEditor({ item, onClose, onSave, heading, saveLabel }: {
+  item: Item;
+  onClose: () => void;
+  onSave: (i: Item) => void;
+  heading?: string;
+  saveLabel?: string;
+}) {
   const [d, setD] = useState<Item>(item);
   const kind = d.kind ?? "gear";
   const armor = d.armor ?? { base: 11, type: "light" as ArmorType };
@@ -236,7 +242,7 @@ function ItemEditor({ item, onClose, onSave }: { item: Item; onClose: () => void
     onSave(clean);
   };
 
-  const title = item.id ? `Edit ${item.name}` : "New custom item";
+  const title = heading ?? (item.id ? `Edit ${item.name}` : "New custom item");
 
   return (
     <Sheet open onClose={onClose} title={title}>
@@ -390,7 +396,7 @@ function ItemEditor({ item, onClose, onSave }: { item: Item; onClose: () => void
           Cancel
         </Btn>
         <Btn variant="accent" disabled={!d.name.trim()} onClick={save}>
-          {item.id ? "Save" : "Add item"}
+          {saveLabel ?? (item.id ? "Save" : "Add item")}
         </Btn>
       </div>
     </Sheet>

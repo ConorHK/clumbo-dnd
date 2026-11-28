@@ -3,6 +3,7 @@ import { db } from "../model/db";
 import { Card } from "./kit";
 import { href } from "./route";
 import { ImportCard } from "./Import";
+import { CampaignList } from "./Campaign";
 
 export function Home() {
   const characters = useLiveQuery(() => db.characters.toArray(), []) ?? [];
@@ -30,6 +31,7 @@ export function Home() {
           ))}
         </div>
       </Card>
+      <CampaignList />
       <ImportCard />
     </div>
   );

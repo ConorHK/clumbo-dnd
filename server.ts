@@ -1,7 +1,7 @@
 import { Database } from "bun:sqlite";
 import { mkdirSync } from "node:fs";
 import type { Server } from "bun";
-import type { Character, LibraryItem, SyncRequest, SyncResponse, WireEvent } from "./src/model/types";
+import type { Campaign, Character, LibraryItem, SyncRequest, SyncResponse, WireEvent } from "./src/model/types";
 
 const host = process.env.HOST ?? "127.0.0.1";
 const port = Number(process.env.PORT ?? 8123);
@@ -13,6 +13,7 @@ db.exec("pragma journal_mode = wal");
 db.exec(`
   create table if not exists characters (id text primary key, body text not null, seq integer not null);
   create table if not exists library (id text primary key, body text not null, seq integer not null);
+  create table if not exists campaigns (id text primary key, body text not null, seq integer not null);
   create table if not exists events (
     id text primary key,
     char_id text not null,
@@ -40,20 +41,30 @@ const putEvent = db.query(`
   where events.deleted < excluded.deleted
 `);
 const charsSince = db.query<{ body: string }, [number]>("select body from characters where seq > ?");
-const librarySince = db.query<{ body: string }, [number]>("select body from library where seq > ?");
-const putLibrary = db.query(
-  `insert into library (id, body, seq) values ($id, $body, $seq)
-   on conflict(id) do update set body = excluded.body, seq = excluded.seq
-   where json_extract(excluded.body, '$.updatedAt') > json_extract(library.body, '$.updatedAt')`,
-);
+// Shared documents keep whichever copy has the newest updatedAt.
+function lwwTable(table: "library" | "campaigns") {
+  return {
+    since: db.query<{ body: string }, [number]>(`select body from ${table} where seq > ?`),
+    put: db.query(
+      `insert into ${table} (id, body, seq) values ($id, $body, $seq)
+       on conflict(id) do update set body = excluded.body, seq = excluded.seq
+       where json_extract(excluded.body, '$.updatedAt') > json_extract(${table}.body, '$.updatedAt')`,
+    ),
+  };
+}
+const libraryTable = lwwTable("library");
+const campaignTable = lwwTable("campaigns");
 const eventsSince = db.query<{ id: string; charId: string; ts: number; ev: string; deleted: 0 | 1 }, [number]>(
   "select id, char_id as charId, ts, ev, deleted from events where seq > ? order by seq",
 );
 
-const write = db.transaction((chars: Character[], events: WireEvent[], library: LibraryItem[]) => {
+const write = db.transaction((chars: Character[], events: WireEvent[], library: LibraryItem[], campaigns: Campaign[]) => {
   let changed = 0;
   for (const l of library) {
-    changed += putLibrary.run({ id: l.id, body: JSON.stringify(l), seq: bump.get()!.v }).changes;
+    changed += libraryTable.put.run({ id: l.id, body: JSON.stringify(l), seq: bump.get()!.v }).changes;
+  }
+  for (const c of campaigns) {
+    changed += campaignTable.put.run({ id: c.id, body: JSON.stringify(c), seq: bump.get()!.v }).changes;
   }
   for (const c of chars) {
     changed += putChar.run({ id: c.id, body: JSON.stringify(c), seq: bump.get()!.v }).changes;
@@ -89,11 +100,12 @@ setInterval(() => broadcast(": ping\n\n"), 20000);
 async function api(req: Request, path: string, server: Server<undefined>) {
   if (path === "/api/sync" && req.method === "POST") {
     const body = (await req.json()) as SyncRequest;
-    const changed = write(body.characters ?? [], body.events ?? [], body.library ?? []);
+    const changed = write(body.characters ?? [], body.events ?? [], body.library ?? [], body.campaigns ?? []);
     const out: SyncResponse = {
       cursor: head.get()!.v,
       characters: charsSince.all(body.cursor ?? 0).map((r) => JSON.parse(r.body)),
-      library: librarySince.all(body.cursor ?? 0).map((r) => JSON.parse(r.body)),
+      library: libraryTable.since.all(body.cursor ?? 0).map((r) => JSON.parse(r.body)),
+      campaigns: campaignTable.since.all(body.cursor ?? 0).map((r) => JSON.parse(r.body)),
       events: eventsSince.all(body.cursor ?? 0).map((r) => ({ ...r, ev: JSON.parse(r.ev) })),
     };
     if (changed) broadcast(`data: ${out.cursor}\n\n`);

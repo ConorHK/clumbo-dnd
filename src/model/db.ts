@@ -1,5 +1,5 @@
 import Dexie, { type Table } from "dexie";
-import type { Character, Ev, LibraryItem, LocalEvent } from "./types";
+import type { Campaign, Character, Ev, LibraryItem, LocalEvent } from "./types";
 import { sample } from "./sample";
 
 interface Meta {
@@ -11,6 +11,7 @@ class Store extends Dexie {
   characters!: Table<Character, string>;
   log!: Table<LocalEvent, string>;
   library!: Table<LibraryItem, string>;
+  campaigns!: Table<Campaign, string>;
   meta!: Table<Meta, string>;
 
   constructor() {
@@ -26,6 +27,7 @@ class Store extends Dexie {
       });
     this.version(3).stores({ events: null });
     this.version(4).stores({ library: "id" });
+    this.version(5).stores({ campaigns: "id" });
   }
 }
 
@@ -71,4 +73,19 @@ export async function seed() {
   await db.characters.put(sample);
   const pending = await getMeta<string[]>("pendingChars", []);
   await setMeta("pendingChars", [...new Set([...pending, sample.id])]);
+}
+
+async function markPending(key: string, id: string) {
+  const pending = await getMeta<string[]>(key, []);
+  await setMeta(key, [...new Set([...pending, id])]);
+}
+
+export async function saveCampaign(c: Campaign) {
+  await db.campaigns.put({ ...c, updatedAt: Date.now() });
+  await markPending("pendingCampaigns", c.id);
+}
+
+export async function saveLibraryItem(item: LibraryItem) {
+  await db.library.put({ ...item, updatedAt: Date.now() });
+  await markPending("pendingLibrary", item.id);
 }

@@ -15,6 +15,7 @@ import { Spells } from "./Spells";
 import { Inventory } from "./Inventory";
 import { Features } from "./Features";
 import { Home } from "./Home";
+import { CampaignPage, DmPage } from "./Campaign";
 import { href, useRoute } from "./route";
 
 export type Send = (ev: Ev) => void;
@@ -36,7 +37,17 @@ export function App() {
   const route = useRoute();
   return (
     <ToastHost>
-      <TipHost>{route.page === "sheet" ? <SheetById id={route.id} /> : <Home />}</TipHost>
+      <TipHost>
+        {route.page === "sheet" ? (
+          <SheetById id={route.id} />
+        ) : route.page === "campaign" ? (
+          <CampaignPage id={route.id} />
+        ) : route.page === "dm" ? (
+          <DmPage id={route.id} />
+        ) : (
+          <Home />
+        )}
+      </TipHost>
     </ToastHost>
   );
 }

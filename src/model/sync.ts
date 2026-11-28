@@ -1,5 +1,5 @@
 import { db, getMeta, setMeta } from "./db";
-import type { Character, LibraryItem, SyncRequest, SyncResponse } from "./types";
+import type { Campaign, Character, LibraryItem, SyncRequest, SyncResponse } from "./types";
 
 export type SyncStatus = "synced" | "syncing" | "offline";
 
@@ -56,8 +56,10 @@ async function syncOnce() {
   const sent = await db.log.where("synced").equals(0).toArray();
   const pendingLib = await getMeta<string[]>("pendingLibrary", []);
   const library = (await db.library.bulkGet(pendingLib)).filter((l): l is LibraryItem => !!l);
+  const pendingCamp = await getMeta<string[]>("pendingCampaigns", []);
+  const campaigns = (await db.campaigns.bulkGet(pendingCamp)).filter((x): x is Campaign => !!x);
 
-  const body: SyncRequest = { cursor, characters, library, events: sent.map(({ synced, ...r }) => r) };
+  const body: SyncRequest = { cursor, characters, library, campaigns, events: sent.map(({ synced, ...r }) => r) };
   const res = await fetch("/api/sync", {
     method: "POST",
     headers: { "content-type": "application/json" },
@@ -66,7 +68,7 @@ async function syncOnce() {
   if (!res.ok) throw new Error(`sync failed: ${res.status}`);
   const data: SyncResponse = await res.json();
 
-  await db.transaction("rw", [db.log, db.characters, db.library, db.meta], async () => {
+  await db.transaction("rw", [db.log, db.characters, db.library, db.campaigns, db.meta], async () => {
     for (const r of sent) {
       const cur = await db.log.get(r.id);
       if (cur && cur.deleted === r.deleted) await db.log.update(r.id, { synced: 1 });
@@ -84,6 +86,12 @@ async function syncOnce() {
     }
     const libLeft = (await getMeta<string[]>("pendingLibrary", [])).filter((id) => !pendingLib.includes(id));
     await setMeta("pendingLibrary", libLeft);
+    for (const x of data.campaigns ?? []) {
+      const cur = await db.campaigns.get(x.id);
+      if (!cur || cur.updatedAt <= x.updatedAt) await db.campaigns.put(x);
+    }
+    const campLeft = (await getMeta<string[]>("pendingCampaigns", [])).filter((id) => !pendingCamp.includes(id));
+    await setMeta("pendingCampaigns", campLeft);
     const still = (await getMeta<string[]>("pendingChars", [])).filter((id) => !pendingIds.includes(id));
     await setMeta("pendingChars", still);
     await setMeta("cursor", data.cursor);
