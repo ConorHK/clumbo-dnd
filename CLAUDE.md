@@ -27,7 +27,17 @@ curl -L -o <scratch>/spells.json https://raw.githubusercontent.com/5e-bits/5e-da
 bun scripts/build-srd.ts <scratch>/spells.json
 ```
 
-Keep the pack's `attribution` text: SRD 5.1 content is CC BY 4.0 and must credit Wizards of the Coast.
+The SRD 5.2 pack (2024 rules: classes, features, subclasses, species, backgrounds, feats and spells) builds from a directory of the 2024 export files:
+
+```bash
+for f in Classes Levels Features Subclasses Species Subspecies Traits Backgrounds Feats Spells Equipment Proficiencies; do
+  curl -L -o <scratch>/srd52/5e-SRD-$f.json https://raw.githubusercontent.com/5e-bits/5e-database/main/src/2024/en/5e-SRD-$f.json
+done
+bun scripts/build-srd52.ts <scratch>/srd52
+bun test src/model/srd-5.2.test.ts
+```
+
+Keep each pack's `attribution` text: SRD 5.1 and 5.2 content is CC BY 4.0 and must credit Wizards of the Coast.
 
 ## Sign-in and roles
 

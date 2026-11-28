@@ -1,6 +1,9 @@
 import { useEffect, useState } from "react";
 import type { Ability, ItemTemplate, Skill, Spell } from "./types";
 
+// Pack gear carries a count, such as 20 arrows.
+export type PackItem = ItemTemplate & { qty?: number };
+
 export interface ClassLevel {
   level: number;
   profBonus: number;
@@ -25,7 +28,7 @@ export interface ClassData {
   subclassLevel: number;
   // Exactly 20 entries, levels 1 to 20.
   levels: ClassLevel[];
-  startingEquipment: ItemTemplate[];
+  startingEquipment: PackItem[];
   startingGold: number;
 }
 
@@ -50,7 +53,16 @@ export interface SpeciesData {
   name: string;
   size: string;
   speed: number;
-  traits: { name: string; text: string }[];
+  traits: SpeciesTrait[];
+  // Lineage or ancestry options; the player picks one.
+  lineages?: { id: string; name: string; traits: SpeciesTrait[] }[];
+}
+
+export interface SpeciesTrait {
+  name: string;
+  text: string;
+  // Character level that unlocks the trait, when above 1.
+  level?: number;
 }
 
 export interface BackgroundData {
@@ -61,7 +73,7 @@ export interface BackgroundData {
   skills: Skill[];
   tool?: string;
   feat?: string;
-  equipment: ItemTemplate[];
+  equipment: PackItem[];
   gold: number;
 }
 
