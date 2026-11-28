@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useLiveQuery } from "dexie-react-hooks";
 import { db, liveEvents, push, seed, undo, undoLast } from "../model/db";
 import { scheduleSync, startSync } from "../model/sync";
@@ -47,6 +47,29 @@ function CharacterSheet({ c }: { c: Character }) {
   const s = useMemo(() => derive(c, (rows ?? []).map((r) => r.ev)), [c, rows]);
   const toast = useToast();
   const [tab, setTab] = useState<Tab>("actions");
+  const mainRef = useRef<HTMLElement>(null);
+  const [hold, setHold] = useState(0);
+
+  // Height the tab area needs so the current scroll position stays reachable.
+  const neededHeight = () => {
+    const el = mainRef.current;
+    if (!el) return 0;
+    const top = el.getBoundingClientRect().top + window.scrollY;
+    const below = document.documentElement.scrollHeight - (top + el.offsetHeight);
+    return Math.max(0, window.scrollY + window.innerHeight - top - below);
+  };
+
+  const switchTab = (t: Tab) => {
+    setHold(neededHeight());
+    setTab(t);
+  };
+
+  useEffect(() => {
+    if (!hold) return;
+    const onScroll = () => setHold((h) => Math.min(h, neededHeight()));
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, [hold > 0]);
 
   const send: Send = (ev) => {
     push(c.id, ev).then((id) => {
@@ -99,10 +122,10 @@ function CharacterSheet({ c }: { c: Character }) {
             <SavesSkills c={c} />
           </div>
         </aside>
-        <main className="min-h-dvh min-w-0">
+        <main ref={mainRef} className="min-w-0" style={hold ? { minHeight: hold } : undefined}>
           <nav className="sticky top-0 z-30 -mx-4 mb-3 hidden border-b border-line bg-bg/90 px-4 backdrop-blur lg:mx-0 lg:flex lg:px-0">
             {TABS.filter((t) => !("mobileOnly" in t)).map((t) => (
-              <TabButton key={t.id} active={tab === t.id} onClick={() => setTab(t.id)}>
+              <TabButton key={t.id} active={tab === t.id} onClick={() => switchTab(t.id)}>
                 {t.label}
               </TabButton>
             ))}
@@ -115,7 +138,7 @@ function CharacterSheet({ c }: { c: Character }) {
           <button
             key={t.id}
             type="button"
-            onClick={() => setTab(t.id)}
+            onClick={() => switchTab(t.id)}
             className={`flex-1 py-3 text-xs font-medium ${tab === t.id ? "text-fg" : "text-faint"}`}
           >
             {t.label}
