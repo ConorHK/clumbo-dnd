@@ -28,7 +28,9 @@ db.exec(`
 const bump = db.query<{ v: number }, []>("update meta set v = v + 1 where k = 'seq' returning v");
 const head = db.query<{ v: number }, []>("select v from meta where k = 'seq'");
 const putChar = db.query(
-  "insert into characters (id, body, seq) values ($id, $body, $seq) on conflict(id) do nothing",
+  `insert into characters (id, body, seq) values ($id, $body, $seq)
+   on conflict(id) do update set body = excluded.body, seq = excluded.seq
+   where coalesce(json_extract(excluded.body, '$.rev'), 0) > coalesce(json_extract(characters.body, '$.rev'), 0)`,
 );
 // Deletion only moves 0 -> 1, so an undo can never be revived by a stale client.
 const putEvent = db.query(`

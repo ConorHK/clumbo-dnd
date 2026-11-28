@@ -59,6 +59,7 @@ export interface Resource {
 
 export interface Attack {
   name: string;
+  itemId?: string;
   bonus: number;
   damage: string;
   type: string;
@@ -73,6 +74,7 @@ export interface Feature {
 
 export interface Character {
   id: string;
+  rev?: number;
   name: string;
   race: string;
   className: string;

@@ -3,6 +3,7 @@ import type { Character } from "./types";
 // Hand-imported from a D&D Beyond PDF export; the PDF importer should produce the same shape.
 export const sample: Character = {
   id: "clumbo-nuts",
+  rev: 2,
   name: "Clumbo Nuts",
   race: "Human",
   className: "Ranger",
@@ -23,10 +24,10 @@ export const sample: Character = {
   slots: [4, 2],
   gold: 207,
   attacks: [
-    { name: "Longbow", bonus: 9, damage: "1d8+4", type: "piercing", range: "150/600 ft" },
-    { name: "Sword of Infidelity", bonus: 4, damage: "1d8+1", type: "slashing", range: "5 ft" },
-    { name: "Sword of Infidelity (2H)", bonus: 4, damage: "1d10+2", type: "slashing", range: "5 ft" },
-    { name: "Club", bonus: 4, damage: "1d4+1", type: "bludgeoning", range: "5 ft" },
+    { name: "Longbow", itemId: "i3", bonus: 9, damage: "1d8+4", type: "piercing", range: "150/600 ft" },
+    { name: "Sword of Infidelity", itemId: "i6", bonus: 4, damage: "1d8+1", type: "slashing", range: "5 ft" },
+    { name: "Sword of Infidelity (2H)", itemId: "i6", bonus: 4, damage: "1d10+2", type: "slashing", range: "5 ft" },
+    { name: "Club", itemId: "i8", bonus: 4, damage: "1d4+1", type: "bludgeoning", range: "5 ft" },
     { name: "Unarmed Strike", bonus: 4, damage: "2", type: "bludgeoning", range: "5 ft" },
   ],
   resources: [

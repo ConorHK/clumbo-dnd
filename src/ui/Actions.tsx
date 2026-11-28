@@ -16,6 +16,15 @@ export function Actions({ c, s, send }: { c: Character; s: SheetState; send: Sen
   const attackMods = useMods("attack");
   const quick = c.spells.filter((x) => x.level === 0 || x.castingTime.includes("bonus") || x.castingTime.includes("reaction"));
 
+  const attacks = c.attacks
+    .map((a) => {
+      const item = a.itemId ? s.items.find((i) => i.id === a.itemId) : undefined;
+      const ready = !a.itemId || (!!item?.equipped && item.qty > 0);
+      return { a, item, ready };
+    })
+    .filter((x) => !x.a.itemId || x.item)
+    .sort((x, y) => Number(y.ready) - Number(x.ready));
+
   return (
     <div className="flex flex-col gap-4">
       <Card
@@ -32,24 +41,30 @@ export function Actions({ c, s, send }: { c: Character; s: SheetState; send: Sen
         }
       >
         <div className="divide-y divide-line">
-          {c.attacks.map((a) => (
+          {attacks.map(({ a, item, ready }) => (
             <div key={a.name} className="flex items-center gap-3 px-3 py-2.5">
-              <div className="min-w-0 flex-1">
+              <div className={`min-w-0 flex-1 ${ready ? "" : "opacity-50"}`}>
                 <div className="flex items-center gap-1.5">
                   <span className="truncate text-[13px] font-medium">{a.name}</span>
-                  <ModeTags kind="attack" />
+                  {ready && <ModeTags kind="attack" />}
                 </div>
                 <div className="text-[11px] text-faint">
-                  {a.range} / {a.type}
+                  {ready ? `${a.range} / ${a.type}` : item && item.qty === 0 ? "None left" : "Not equipped"}
                 </div>
               </div>
+              {!ready && item && item.qty > 0 && (
+                <Btn variant="ghost" className="h-7 text-accent" onClick={() => send({ t: "itemEquip", id: item.id, on: true })}>
+                  Equip
+                </Btn>
+              )}
               <Btn
                 className="w-16 tabular-nums"
+                disabled={!ready}
                 onClick={() => d20(`${a.name} to hit`, a.bonus, "attack")}
               >
                 <IconLabel icon={<Die className="size-3.5 text-accent" />}>{sign(a.bonus + attackMods.flat)}</IconLabel>
               </Btn>
-              <Btn className="w-24 tabular-nums" onClick={() => roll(`${a.name} damage`, a.damage)}>
+              <Btn className="w-24 tabular-nums" disabled={!ready} onClick={() => roll(`${a.name} damage`, a.damage)}>
                 {hasDice(a.damage) ? (
                   <IconLabel icon={<Die sides={mainDie(a.damage)} className="size-3.5 text-accent" />}>{a.damage}</IconLabel>
                 ) : (
