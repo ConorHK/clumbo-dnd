@@ -38,9 +38,13 @@ function LevelUpSheet({ c, packs, cls, onClose }: { c: Character; packs: Content
   const asi = grantsAsi(gained);
 
   const avg = averageHp(cls.hitDie, c.abilities.con);
-  const [hpMode, setHpMode] = useState<"average" | "roll">("average");
+  const [hpMode, setHpMode] = useState<"average" | "roll" | "table">("average");
   const [rolled, setRolled] = useState<number | null>(null);
-  const hp = hpMode === "average" ? avg : rolled;
+  const [tableDie, setTableDie] = useState("");
+  const conMod = mod(c.abilities.con);
+  const dieValue = Number(tableDie);
+  const tableOk = Number.isInteger(dieValue) && dieValue >= 1 && dieValue <= cls.hitDie;
+  const hp = hpMode === "average" ? avg : hpMode === "roll" ? rolled : tableOk ? Math.max(1, dieValue + conMod) : null;
 
   const [asiMode, setAsiMode] = useState<AsiMode>("plus2");
   const [first, setFirst] = useState<Ability | "">("");
@@ -76,8 +80,8 @@ function LevelUpSheet({ c, packs, cls, onClose }: { c: Character; packs: Content
     onClose();
   };
 
-  const slotsBefore = c.slots.join(" / ") || "none";
-  const slotsAfter = (row.slots.length ? row.slots : c.slots).join(" / ") || "none";
+  const slotsAfter = row.slots.length ? row.slots : c.slots;
+  const slotRows = slotsAfter.map((n, i) => ({ level: i + 1, now: c.slots[i] ?? 0, next: n })).filter((r) => r.now || r.next);
 
   return (
     <Sheet open onClose={onClose} title={`Level up to ${cls.name} ${to}`}>
@@ -88,12 +92,34 @@ function LevelUpSheet({ c, packs, cls, onClose }: { c: Character; packs: Content
               Take the average: +{avg}
             </Choice>
             <Choice on={hpMode === "roll"} onClick={() => setHpMode("roll")}>
-              Roll a d{cls.hitDie}
+              Roll here
+            </Choice>
+            <Choice on={hpMode === "table"} onClick={() => setHpMode("table")}>
+              I rolled at the table
             </Choice>
           </div>
+          {hpMode === "table" && (
+            <label className="mt-2 flex items-center gap-2 text-[13px]">
+              <span>My d{cls.hitDie} showed</span>
+              <input
+                inputMode="numeric"
+                autoFocus
+                value={tableDie}
+                onChange={(e) => setTableDie(e.target.value.replace(/\D/g, ""))}
+                className="h-9 w-16 rounded-md border border-line bg-bg px-2 text-center tabular-nums outline-none focus:border-accent"
+              />
+              {tableOk ? (
+                <span>
+                  +{hp} HP <span className="text-faint">({dieValue} {sign(conMod)} Constitution)</span>
+                </span>
+              ) : (
+                tableDie && <span className="text-danger">Enter 1 to {cls.hitDie}</span>
+              )}
+            </label>
+          )}
           {hpMode === "roll" && (
             <div className="mt-2 flex items-center gap-2">
-              <Btn onClick={() => setRolled(Math.max(1, roll(`1d${cls.hitDie}`).total + mod(c.abilities.con)))}>
+              <Btn onClick={() => setRolled(Math.max(1, roll(`1d${cls.hitDie}`).total + conMod))}>
                 {rolled === null ? "Roll" : "Roll again"}
               </Btn>
               {rolled !== null && (
@@ -169,10 +195,13 @@ function LevelUpSheet({ c, packs, cls, onClose }: { c: Character; packs: Content
           ) : (
             <div className="divide-y divide-line rounded-lg border border-line">
               {gained.map((f) => (
-                <button key={f.id} type="button" onClick={() => setOpen(open === f.id ? null : f.id)} className="block w-full px-3 py-2 text-left">
-                  <span className="block text-[13px] font-medium">{f.name}</span>
-                  {open === f.id && <span className="mt-1 block whitespace-pre-line text-[12px] text-muted">{f.text}</span>}
-                </button>
+                <div key={f.id} className="px-3 py-2">
+                  <button type="button" onClick={() => setOpen(open === f.id ? null : f.id)} className="flex w-full items-center justify-between text-left">
+                    <span className="text-[13px] font-medium">{f.name}</span>
+                    <span className="text-[11px] text-faint">{open === f.id ? "Hide" : "Read"}</span>
+                  </button>
+                  {open === f.id && <FeatureText text={f.text} />}
+                </div>
               ))}
             </div>
           )}
@@ -180,15 +209,15 @@ function LevelUpSheet({ c, packs, cls, onClose }: { c: Character; packs: Content
 
         {cls.spellcasting && (
           <Section title="Spellcasting">
-            <ul className="text-[13px] text-muted">
-              <li>Spell slots by level: {slotsBefore} to {slotsAfter}</li>
-              {row.prepared !== undefined && (
-                <li>
-                  Prepared spells: {c.preparedMax ?? "?"} to {row.prepared}
-                </li>
+            <div className="divide-y divide-line rounded-lg border border-line text-[13px]">
+              {slotRows.map((r) => (
+                <Change key={r.level} label={`${ordinal(r.level)}-level spell slots`} now={r.now} next={r.next} />
+              ))}
+              {row.prepared !== undefined && <Change label="Spells you can prepare" now={c.preparedMax ?? 0} next={row.prepared} />}
+              {row.cantrips !== undefined && (
+                <Change label="Cantrips you know" now={cls.levels[c.level - 1]?.cantrips ?? row.cantrips} next={row.cantrips} />
               )}
-              {row.cantrips !== undefined && <li>Cantrips known: {row.cantrips}</li>}
-            </ul>
+            </div>
             <p className="mt-1 text-[11px] text-faint">Add or swap spells in the Spells tab after levelling up.</p>
           </Section>
         )}
@@ -245,5 +274,36 @@ function AbilitySelect({ c, value, onChange, exclude }: {
         </option>
       ))}
     </select>
+  );
+}
+
+const ordinal = (n: number) => `${n}${n === 1 ? "st" : n === 2 ? "nd" : n === 3 ? "rd" : "th"}`;
+
+function Change({ label, now, next }: { label: string; now: number; next: number }) {
+  const note = now === next ? "same" : now === 0 ? "new" : `was ${now}`;
+  return (
+    <div className="flex items-baseline justify-between gap-3 px-3 py-2">
+      <span className="text-muted">{label}</span>
+      <span>
+        <span className="font-semibold tabular-nums">{next}</span>{" "}
+        <span className={`text-[11px] ${now === next ? "text-faint" : "text-ok"}`}>({note})</span>
+      </span>
+    </div>
+  );
+}
+
+function FeatureText({ text }: { text: string }) {
+  const { intro, options, after } = featureOptions(text);
+  return (
+    <div className="mt-1.5 flex flex-col gap-1.5">
+      <p className="whitespace-pre-line text-[12px] leading-relaxed text-muted">{intro}</p>
+      {options.map((o) => (
+        <div key={o.name} className="rounded-md border border-line bg-raised px-2.5 py-1.5">
+          <span className="block text-[12px] font-semibold">{o.name}</span>
+          <span className="block text-[12px] text-muted">{o.text}</span>
+        </div>
+      ))}
+      {after && <p className="whitespace-pre-line text-[12px] leading-relaxed text-muted">{after}</p>}
+    </div>
   );
 }
