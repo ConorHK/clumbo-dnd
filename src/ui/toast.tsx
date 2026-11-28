@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react";
-import { mainDie, roll as rollExpr, type Roll } from "../model/rules";
+import { hasDice, mainDie, roll as rollExpr, type Roll } from "../model/rules";
 import { Die } from "./dice";
 
 interface Note {
@@ -45,7 +45,11 @@ export function ToastHost({ children }: { children: ReactNode }) {
 
   const show = useCallback<Show>((t) => add({ ...t, kind: "note", id: ++next }, 4000), [add]);
   const roll = useCallback<RollFn>(
-    (label, expr) => add({ kind: "roll", id: ++next, label, result: rollExpr(expr) }, 6000),
+    (label, expr) => {
+      const result = rollExpr(expr);
+      if (hasDice(expr)) add({ kind: "roll", id: ++next, label, result }, 6000);
+      else add({ kind: "note", id: ++next, text: `${label}: ${result.total}` }, 4000);
+    },
     [add],
   );
 

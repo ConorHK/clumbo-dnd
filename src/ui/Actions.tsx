@@ -1,6 +1,6 @@
 import type { Character } from "../model/types";
 import type { SheetState } from "../model/reduce";
-import { mainDie, sign } from "../model/rules";
+import { hasDice, mainDie, roll as rollExpr, sign } from "../model/rules";
 import type { Send } from "./App";
 import { Btn, Card } from "./kit";
 import { Die } from "./dice";
@@ -51,8 +51,14 @@ export function Actions({ c, s, send }: { c: Character; s: SheetState; send: Sen
                   roll(`${a.name} damage`, a.damage);
                 }}
               >
-                <Die sides={mainDie(a.damage)} className="size-3.5 text-accent" />
-                {a.damage}
+                {hasDice(a.damage) ? (
+                  <>
+                    <Die sides={mainDie(a.damage)} className="size-3.5 text-accent" />
+                    {a.damage}
+                  </>
+                ) : (
+                  sign(rollExpr(a.damage).total)
+                )}
               </Btn>
             </div>
           ))}

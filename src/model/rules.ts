@@ -78,6 +78,8 @@ export interface Roll {
 
 export const mainDie = (expr: string) => Number(expr.match(/d(\d+)/)?.[1] ?? 20);
 
+export const hasDice = (expr: string) => /d\d/.test(expr);
+
 const die = (sides: number) => 1 + Math.floor(Math.random() * sides);
 
 export function roll(expr: string): Roll {
