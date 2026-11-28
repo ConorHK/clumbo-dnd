@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Clumbo DnD</title>
+<style>
+  :root { color-scheme: dark; }
+  body { margin: 0; font-family: system-ui, sans-serif; background: #0f1011; color: #e6e6e6; display: grid; place-items: center; min-height: 100vh; }
+  main { padding: 16px; text-align: center; }
+  h1 { font-size: 1.5rem; margin: 0 0 8px; }
+  p { color: #8a8f98; margin: 4px 0; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Clumbo DnD</h1>
+  <p>Remote access works.</p>
+  <p id="t"></p>
+</main>
+<script>document.getElementById("t").textContent = "Loaded " + new Date().toLocaleString();</script>
+</body>
+</html>
