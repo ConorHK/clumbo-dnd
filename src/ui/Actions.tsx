@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import type { Character } from "../model/types";
 import type { SheetState } from "../model/reduce";
 import { hasDice, mainDie, roll as rollExpr, sign } from "../model/rules";
@@ -46,22 +47,13 @@ export function Actions({ c, s, send }: { c: Character; s: SheetState; send: Sen
                 className="w-16 tabular-nums"
                 onClick={() => d20(`${a.name} to hit`, a.bonus, "attack")}
               >
-                <Die className="size-3.5 text-accent" />
-                {sign(a.bonus + attackMods.flat)}
+                <IconLabel icon={<Die className="size-3.5 text-accent" />}>{sign(a.bonus + attackMods.flat)}</IconLabel>
               </Btn>
-              <Btn
-                className="w-24 tabular-nums"
-                onClick={() => {
-                  roll(`${a.name} damage`, a.damage);
-                }}
-              >
+              <Btn className="w-24 tabular-nums" onClick={() => roll(`${a.name} damage`, a.damage)}>
                 {hasDice(a.damage) ? (
-                  <>
-                    <Die sides={mainDie(a.damage)} className="size-3.5 text-accent" />
-                    {a.damage}
-                  </>
+                  <IconLabel icon={<Die sides={mainDie(a.damage)} className="size-3.5 text-accent" />}>{a.damage}</IconLabel>
                 ) : (
-                  sign(rollExpr(a.damage).total)
+                  <IconLabel>{sign(rollExpr(a.damage).total)}</IconLabel>
                 )}
               </Btn>
             </div>
@@ -78,5 +70,15 @@ export function Actions({ c, s, send }: { c: Character; s: SheetState; send: Sen
         </Card>
       )}
     </div>
+  );
+}
+
+// A fixed icon column keeps icons and numbers lined up across rows.
+function IconLabel({ icon, children }: { icon?: ReactNode; children: ReactNode }) {
+  return (
+    <span className="grid w-full grid-cols-[14px_1fr] items-center gap-1.5 text-left">
+      <span className="flex justify-center">{icon}</span>
+      <span>{children}</span>
+    </span>
   );
 }
