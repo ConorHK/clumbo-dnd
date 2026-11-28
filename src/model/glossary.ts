@@ -23,4 +23,13 @@ export const GLOSSARY: Record<string, string> = {
   "To Hit": "Added to your d20 attack roll. Meet or beat the target's Armor Class to hit.",
   Damage: "Rolled when your attack hits. Tap to roll it.",
   "Bonus Actions": "Quick extra things you can do on your turn, at most one bonus action and one reaction per round.",
+  "Short Rest": "About an hour of downtime. You can spend hit dice to heal, and some abilities recharge.",
+  "Long Rest": "At least 8 hours, mostly sleep. Restores HP, spell slots and most abilities. Once per day.",
+  Features: "Abilities from your class, species, background and feats. Most work on their own; some use resources.",
+  Proficiencies: "Things you are trained with. Training lets you use them well or add your proficiency bonus.",
+  Armor: "Armor you can wear without penalties. Untrained armor gives disadvantage and stops spellcasting.",
+  Weapons: "Weapons you add your proficiency bonus to when attacking.",
+  Tools: "Tools you add your proficiency bonus to when making a check with them.",
+  Languages: "Languages you can speak, read and write.",
+  Feat: "A special talent you picked, like Alert. Feats come from your background, species or level ups.",
 };

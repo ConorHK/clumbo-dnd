@@ -53,6 +53,7 @@ export interface Item {
 export interface Resource {
   id: string;
   name: string;
+  text?: string;
   max: number;
   recharge: "short" | "long";
 }
