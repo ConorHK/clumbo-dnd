@@ -163,7 +163,7 @@ function Custom({ onAdd }: { onAdd: (d: EffectDef) => void }) {
         <Choose label="Saving throws" value={save} onChange={setSave} />
         <label className="flex items-center gap-2 text-[13px] text-muted">
           <input type="checkbox" checked={speedZero} onChange={(e) => setSpeedZero(e.target.checked)} />
-          Speed becomes 0
+          Speed 0
         </label>
         <Btn variant="accent" disabled={!name.trim()} onClick={create}>
           Add custom effect

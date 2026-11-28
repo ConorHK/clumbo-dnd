@@ -144,7 +144,7 @@ function Portrait({ c, s, send }: { c: Character; s: SheetState; send: Send }) {
           try {
             send({ t: "portrait", data: await toPortrait(file) });
           } catch {
-            toast({ text: "Could not read that image" });
+            toast({ text: "Image unreadable. Try another file." });
           }
         }}
       />
@@ -244,7 +244,7 @@ function ShortRest({ c, s, open, onClose, send }: {
   return (
     <Sheet open={open} onClose={onClose} title="Short rest">
       <p className="mb-2 text-[13px] text-muted">
-        About an hour of downtime. Spend <Term k="Hit Dice">hit dice</Term> to heal; some abilities recharge.
+        One hour of downtime. Spend <Term k="Hit Dice">hit dice</Term> to heal. Some abilities refill.
       </p>
       <p className="mb-3 text-[13px] text-muted">
         Hit dice left: {left} of {c.level} (d{c.hitDie} {sign(con)} each)

@@ -3,7 +3,7 @@ import type { Character } from "./types";
 // Hand-imported from a D&D Beyond PDF export; the PDF importer should produce the same shape.
 export const sample: Character = {
   id: "clumbo-nuts",
-  rev: 3,
+  rev: 4,
   name: "Clumbo Nuts",
   race: "Human",
   className: "Ranger",
@@ -36,14 +36,14 @@ export const sample: Character = {
       name: "Hunter's Mark (free)",
       max: 3,
       recharge: "long",
-      text: "From Favored Enemy: cast Hunter's Mark without using a spell slot. Tap Free on the spell to use one.",
+      text: "Cast Hunter's Mark without a spell slot. Tap Free on the spell. From Favored Enemy.",
     },
     {
       id: "heroic-inspiration",
       name: "Heroic Inspiration",
       max: 1,
       recharge: "long",
-      text: "Spend it to reroll one d20 roll you just made and use the new roll. From Resourceful, you regain it on every long rest.",
+      text: "Reroll one d20 you just rolled and keep the new roll. Refills every long rest. From Resourceful.",
     },
   ],
   features: [

@@ -7,11 +7,11 @@ import { Term, useTip } from "./tips";
 
 function sourceText(c: Character, source: string) {
   const level = source.match(/^(.+) (\d+)$/);
-  if (level) return `You gained this at ${level[1]} level ${level[2]}.`;
+  if (level) return `Gained at ${level[1]} level ${level[2]}.`;
   if (source === "Feat") return GLOSSARY.Feat!;
-  if (source === c.race) return `A trait of your species, ${c.race}.`;
-  if (source === c.background) return `From your background, ${c.background}.`;
-  return `Comes from ${source}.`;
+  if (source === c.race) return `${c.race} species trait.`;
+  if (source === c.background) return `${c.background} background.`;
+  return `Source: ${source}.`;
 }
 
 function TipButton({ title, text, className, children }: {
@@ -52,7 +52,7 @@ export function Features({ c, s, send }: { c: Character; s: SheetState; send: Se
                       <div className="text-[13px] font-medium">{r.name}</div>
                     )}
                     <div className="text-[11px] text-faint">
-                      Recharges on a <Term k={rest}>{rest.toLowerCase()}</Term>
+                      Refills on a <Term k={rest}>{rest.toLowerCase()}</Term>
                     </div>
                   </div>
                   <Pips
