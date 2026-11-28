@@ -5,6 +5,7 @@ import { scheduleSync, startSync } from "../model/sync";
 import { derive, describe } from "../model/reduce";
 import type { Character, Ev } from "../model/types";
 import { ToastHost, useToast } from "./toast";
+import { TipHost } from "./tips";
 import { Header } from "./Header";
 import { Hp } from "./Hp";
 import { Abilities, SavesSkills } from "./Abilities";
@@ -33,7 +34,9 @@ export function App() {
   if (!c) return null;
   return (
     <ToastHost>
+      <TipHost>
       <CharacterSheet c={c} />
+      </TipHost>
     </ToastHost>
   );
 }
@@ -86,7 +89,7 @@ function CharacterSheet({ c }: { c: Character }) {
   return (
     <div className="mx-auto max-w-6xl px-4 pb-28 pt-[max(1rem,env(safe-area-inset-top))] lg:pb-10">
       <Header c={c} s={s} send={send} />
-      <div className="mt-4 grid gap-4 lg:grid-cols-[300px_1fr]">
+      <div className="mt-4 grid gap-4 lg:grid-cols-[360px_1fr]">
         <aside className="flex flex-col gap-4">
           <Hp c={c} s={s} send={send} />
           <Abilities c={c} />

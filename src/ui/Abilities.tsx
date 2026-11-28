@@ -1,6 +1,7 @@
 import type { Character } from "../model/types";
 import { ABILITIES, SKILLS, abilityMod, abilityName, d20, passive, saveBonus, sign, skillBonus, skillRank } from "../model/rules";
-import { Card } from "./kit";
+import { Card, Dice } from "./kit";
+import { Term } from "./tips";
 import { useToast } from "./toast";
 
 function useRoller() {
@@ -28,9 +29,10 @@ export function Abilities({ c }: { c: Character }) {
             className="px-2.5 py-1.5 text-left transition-colors hover:bg-raised"
           >
             <div className="truncate text-[11px] font-medium text-muted">{a.name}</div>
-            <div className="flex items-baseline gap-1.5">
+            <div className="flex items-center gap-1.5">
               <span className="text-sm font-semibold tabular-nums">{sign(m)}</span>
-              <span className="text-[11px] text-faint tabular-nums">score {c.abilities[a.id]}</span>
+              <span className="whitespace-nowrap text-[11px] text-faint tabular-nums">score {c.abilities[a.id]}</span>
+              <Dice className="ml-auto text-accent/70" />
             </div>
           </button>
         );
@@ -45,7 +47,7 @@ export function SavesSkills({ c }: { c: Character }) {
   const rollIt = useRoller();
   return (
     <div className="flex flex-col gap-4">
-      <Card title="Saving throws">
+      <Card title={<Term k="Saving Throws" />}>
         <div className="grid grid-cols-2 p-1">
           {ABILITIES.map((a) => {
             const b = saveBonus(c, a.id);
@@ -61,7 +63,7 @@ export function SavesSkills({ c }: { c: Character }) {
           })}
         </div>
       </Card>
-      <Card title="Passive scores">
+      <Card title={<Term k="Passive Scores" />}>
         <div className="grid grid-cols-3 divide-x divide-line">
           {(["perception", "insight", "investigation"] as const).map((id) => (
             <div key={id} className="px-3 py-2">
@@ -72,16 +74,16 @@ export function SavesSkills({ c }: { c: Character }) {
         </div>
       </Card>
       <Card
-        title="Skills"
+        title={<Term k="Skills" />}
         right={
           <span className="flex items-center gap-3 text-[11px] text-faint">
             <span className="flex items-center gap-1">
               <span className={`size-2 rounded-full border ${dot.prof}`} />
-              Proficient
+              <Term k="Proficient" />
             </span>
             <span className="flex items-center gap-1">
               <span className={`size-2 rounded-full border ${dot.expert}`} />
-              Expertise
+              <Term k="Expertise" />
             </span>
           </span>
         }
@@ -122,6 +124,7 @@ function Row({ rank, name, tag, bonus, onClick }: {
       <span className={`size-2 shrink-0 rounded-full border ${dot[rank]}`} />
       <span className="flex-1 truncate">{name}</span>
       {tag && <span className="text-[11px] text-faint">{tag}</span>}
+      <Dice className="text-accent/60" />
       <span className="w-8 text-right font-medium tabular-nums">{sign(bonus)}</span>
     </button>
   );

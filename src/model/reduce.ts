@@ -10,6 +10,7 @@ export interface SheetState {
   items: Item[];
   gold: number;
   concentration: string | null;
+  portrait: string | null;
 }
 
 export const initial = (c: Character): SheetState => ({
@@ -22,6 +23,7 @@ export const initial = (c: Character): SheetState => ({
   items: c.items,
   gold: c.gold,
   concentration: null,
+  portrait: null,
 });
 
 const clamp = (n: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, n));
@@ -100,6 +102,8 @@ export function apply(c: Character, s: SheetState, e: Ev): SheetState {
       return { ...s, items: s.items.filter((i) => i.id !== e.id) };
     case "gold":
       return { ...s, gold: Math.max(0, s.gold + e.delta) };
+    case "portrait":
+      return { ...s, portrait: e.data };
   }
 }
 
@@ -142,5 +146,7 @@ export function describe(c: Character, e: Ev): string {
       return "Item removed";
     case "gold":
       return e.delta > 0 ? `Gained ${e.delta} gp` : `Spent ${-e.delta} gp`;
+    case "portrait":
+      return "Portrait updated";
   }
 }

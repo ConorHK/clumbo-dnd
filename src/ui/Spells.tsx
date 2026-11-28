@@ -4,6 +4,7 @@ import type { SheetState } from "../model/reduce";
 import { abilityName, sign, spellAttack, spellDc } from "../model/rules";
 import type { Send } from "./App";
 import { Badge, Btn, Card, Pips } from "./kit";
+import { Term } from "./tips";
 
 const levelName = (l: number) => (l === 0 ? "Cantrips" : `Level ${l}`);
 
@@ -17,7 +18,7 @@ export function Spells({ c, s, send }: { c: Character; s: SheetState; send: Send
         return (
           <Card
             key={l}
-            title={levelName(l)}
+            title={<Term k={l === 0 ? "Cantrips" : "Spell Slots"}>{levelName(l)}</Term>}
             right={
               l > 0 && total > 0 ? (
                 <Pips
@@ -67,8 +68,12 @@ export function SpellRow({ c, s, sp, send }: { c: Character; s: SheetState; sp: 
         <button type="button" onClick={() => setOpen(!open)} className="min-w-0 flex-1 text-left">
           <div className="flex flex-wrap items-center gap-1.5">
             <span className="text-[13px] font-medium">{sp.name}</span>
-            {sp.concentration && <Badge tone="warn">Concentration</Badge>}
-            {sp.ritual && <Badge>Ritual</Badge>}
+            {sp.concentration && <Badge tone="warn">
+                <Term k="Concentration" />
+              </Badge>}
+            {sp.ritual && <Badge>
+                <Term k="Ritual" />
+              </Badge>}
             {s.concentration === sp.id && <Badge tone="accent">Active</Badge>}
           </div>
           <div className="truncate text-[11px] text-faint">

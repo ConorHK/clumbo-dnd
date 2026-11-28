@@ -1,5 +1,22 @@
 import type { ReactNode } from "react";
 
+export function Dice({ className = "" }: { className?: string }) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      aria-hidden="true"
+      className={`inline-block size-3 shrink-0 ${className}`}
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.8"
+      strokeLinejoin="round"
+    >
+      <path d="M12 2 21 7v10l-9 5-9-5V7z" />
+      <path d="M12 8 7 16h10zM12 2v6M3 7l4 9M21 7l-4 9M3 17l4-1M21 17l-4-1M12 22l-5-6M12 22l5-6" />
+    </svg>
+  );
+}
+
 export function Card({ title, right, children, className = "" }: {
   title?: ReactNode;
   right?: ReactNode;

@@ -2,12 +2,13 @@ import type { Character } from "../model/types";
 import type { SheetState } from "../model/reduce";
 import type { Send } from "./App";
 import { Card, Pips } from "./kit";
+import { Term } from "./tips";
 
 export function Features({ c, s, send }: { c: Character; s: SheetState; send: Send }) {
   return (
     <div className="flex flex-col gap-4">
       {c.resources.length > 0 && (
-        <Card title="Resources">
+        <Card title={<Term k="Resources" />}>
           <div className="divide-y divide-line">
             {c.resources.map((r) => (
               <div key={r.id} className="flex items-center justify-between gap-3 px-3 py-2.5">

@@ -2,7 +2,8 @@ import type { Character } from "../model/types";
 import type { SheetState } from "../model/reduce";
 import { d20, roll, sign } from "../model/rules";
 import type { Send } from "./App";
-import { Btn, Card } from "./kit";
+import { Btn, Card, Dice } from "./kit";
+import { Term } from "./tips";
 import { useToast } from "./toast";
 import { SpellRow } from "./Spells";
 
@@ -16,8 +17,12 @@ export function Actions({ c, s, send }: { c: Character; s: SheetState; send: Sen
         title="Attacks"
         right={
           <span className="flex gap-3 text-[11px] text-faint">
-            <span className="w-14 text-center">To hit</span>
-            <span className="w-20 text-center">Damage</span>
+            <span className="w-16 text-center">
+              <Term k="To Hit">To hit</Term>
+            </span>
+            <span className="w-24 text-center">
+              <Term k="Damage" />
+            </span>
           </span>
         }
       >
@@ -31,21 +36,23 @@ export function Actions({ c, s, send }: { c: Character; s: SheetState; send: Sen
                 </div>
               </div>
               <Btn
-                className="w-14 tabular-nums"
+                className="w-16 tabular-nums"
                 onClick={() => {
                   const r = d20(a.bonus);
                   toast({ text: `${a.name} to hit: ${r.total}`, detail: `d20 ${r.rolls[0]} ${sign(a.bonus)}` });
                 }}
               >
+                <Dice className="text-accent" />
                 {sign(a.bonus)}
               </Btn>
               <Btn
-                className="w-20 tabular-nums"
+                className="w-24 tabular-nums"
                 onClick={() => {
                   const r = roll(a.damage);
                   toast({ text: `${a.name} damage: ${r.total}`, detail: `${a.damage} [${r.rolls.join(", ")}]` });
                 }}
               >
+                <Dice className="text-accent" />
                 {a.damage}
               </Btn>
             </div>
@@ -53,7 +60,7 @@ export function Actions({ c, s, send }: { c: Character; s: SheetState; send: Sen
         </div>
       </Card>
       {quick.length > 0 && (
-        <Card title="Bonus actions and reactions">
+        <Card title={<Term k="Bonus Actions">Bonus actions and reactions</Term>}>
           <div className="divide-y divide-line">
             {quick.map((sp) => (
               <SpellRow key={sp.id} c={c} s={s} sp={sp} send={send} />

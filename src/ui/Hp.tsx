@@ -3,6 +3,7 @@ import type { Character } from "../model/types";
 import type { SheetState } from "../model/reduce";
 import type { Send } from "./App";
 import { Btn, Card } from "./kit";
+import { Term } from "./tips";
 
 export function Hp({ c, s, send }: { c: Character; s: SheetState; send: Send }) {
   const [value, setValue] = useState("");
@@ -17,7 +18,14 @@ export function Hp({ c, s, send }: { c: Character; s: SheetState; send: Send }) 
   };
 
   return (
-    <Card title="Hit points" right={<span className="text-[11px] text-faint">Hit dice {c.level - s.hitDiceUsed}/{c.level}</span>}>
+    <Card
+      title={<Term k="Hit Points" />}
+      right={
+        <span className="text-[11px] text-faint">
+          <Term k="Hit Dice" /> {c.level - s.hitDiceUsed}/{c.level}
+        </span>
+      }
+    >
       <div className="p-3">
         <div className="flex items-baseline gap-2">
           <span className="text-4xl font-semibold tabular-nums tracking-tight">{s.hp}</span>
@@ -74,6 +82,9 @@ function DeathSaves({ s, send }: { s: SheetState; send: Send }) {
   );
   return (
     <div className="mt-3 flex flex-col gap-1 rounded-lg border border-danger/30 bg-danger/5 p-2">
+      <div className="text-[11px] font-semibold uppercase tracking-wide text-danger">
+        <Term k="Death Saves" />
+      </div>
       {row("Successes", s.death.ok, "bg-ok", true)}
       {row("Failures", s.death.fail, "bg-danger", false)}
     </div>

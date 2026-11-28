@@ -1,11 +1,12 @@
-import { useState, useSyncExternalStore } from "react";
+import { useRef, useState, useSyncExternalStore } from "react";
 import { syncStore } from "../model/sync";
 import { applyTheme, loadTheme, nextTheme } from "./theme";
 import type { Character } from "../model/types";
 import type { SheetState } from "../model/reduce";
 import { abilityMod, d20, initiative, profBonus, roll, sign, spellAttack, spellDc } from "../model/rules";
 import type { Send } from "./App";
-import { Btn, Sheet } from "./kit";
+import { Btn, Dice, Sheet } from "./kit";
+import { Term } from "./tips";
 import { useToast } from "./toast";
 
 export function Header({ c, s, send }: { c: Character; s: SheetState; send: Send }) {
@@ -22,8 +23,9 @@ export function Header({ c, s, send }: { c: Character; s: SheetState; send: Send
 
   return (
     <header className="flex flex-col gap-3">
-      <div className="flex items-start justify-between gap-3">
-        <div className="min-w-0">
+      <div className="flex items-start gap-3">
+        <Portrait c={c} s={s} send={send} />
+        <div className="min-w-0 flex-1">
           <h1 className="truncate text-xl font-semibold tracking-tight">{c.name}</h1>
           <p className="text-[13px] text-muted">
             {c.race} {c.className} {c.level}
@@ -31,7 +33,7 @@ export function Header({ c, s, send }: { c: Character; s: SheetState; send: Send
           </p>
           <SyncDot />
         </div>
-        <div className="flex shrink-0 gap-2">
+        <div className="flex shrink-0 flex-col gap-2 sm:flex-row">
           <Btn onClick={() => setRest("short")}>Short rest</Btn>
           <Btn onClick={() => setRest("long")}>Long rest</Btn>
         </div>
@@ -49,7 +51,7 @@ export function Header({ c, s, send }: { c: Character; s: SheetState; send: Send
       {conc && (
         <div className="flex items-center justify-between rounded-lg border border-warn/30 bg-warn/10 px-3 py-2 text-[13px]">
           <span>
-            Concentrating on <b className="font-semibold">{conc.name}</b>
+            <Term k="Concentration">Concentrating</Term> on <b className="font-semibold">{conc.name}</b>
           </span>
           <Btn variant="ghost" className="h-7" onClick={() => send({ t: "drop" })}>
             Drop
@@ -78,6 +80,60 @@ export function Header({ c, s, send }: { c: Character; s: SheetState; send: Send
         </div>
       </Sheet>
     </header>
+  );
+}
+
+async function toPortrait(file: File) {
+  const img = await createImageBitmap(file);
+  const side = Math.min(img.width, img.height);
+  const canvas = document.createElement("canvas");
+  canvas.width = canvas.height = 256;
+  canvas.getContext("2d")!.drawImage(img, (img.width - side) / 2, (img.height - side) / 2, side, side, 0, 0, 256, 256);
+  return canvas.toDataURL("image/webp", 0.85);
+}
+
+function Portrait({ c, s, send }: { c: Character; s: SheetState; send: Send }) {
+  const input = useRef<HTMLInputElement>(null);
+  const toast = useToast();
+  const initials = c.name
+    .split(/\s+/)
+    .map((w) => w[0])
+    .join("")
+    .slice(0, 2);
+  return (
+    <>
+      <button
+        type="button"
+        title="Change portrait"
+        onClick={() => input.current?.click()}
+        className="group relative flex size-14 shrink-0 items-center justify-center overflow-hidden rounded-full border border-line bg-raised"
+      >
+        {s.portrait ? (
+          <img src={s.portrait} alt={c.name} className="size-full object-cover" />
+        ) : (
+          <span className="text-lg font-semibold text-muted">{initials}</span>
+        )}
+        <span className="absolute inset-x-0 bottom-0 bg-black/55 py-0.5 text-[9px] font-medium text-white opacity-0 transition-opacity group-hover:opacity-100">
+          Change
+        </span>
+      </button>
+      <input
+        ref={input}
+        type="file"
+        accept="image/*"
+        hidden
+        onChange={async (e) => {
+          const file = e.target.files?.[0];
+          e.target.value = "";
+          if (!file) return;
+          try {
+            send({ t: "portrait", data: await toPortrait(file) });
+          } catch {
+            toast({ text: "Could not read that image" });
+          }
+        }}
+      />
+    </>
   );
 }
 
@@ -117,8 +173,13 @@ function SyncDot() {
 function Stat({ label, value, hint, onClick }: { label: string; value: string | number; hint?: string; onClick?: () => void }) {
   const body = (
     <>
-      <div className="text-[11px] font-semibold uppercase tracking-wide text-muted">{label}</div>
-      <div className="text-lg font-semibold tabular-nums">{value}</div>
+      <div className="text-[11px] font-semibold uppercase tracking-wide text-muted">
+        <Term k={label} />
+      </div>
+      <div className="flex items-center gap-1.5 text-lg font-semibold tabular-nums">
+        {value}
+        {onClick && <Dice className="size-3.5 text-accent" />}
+      </div>
       {hint && <div className="truncate text-[10px] text-faint">{hint}</div>}
     </>
   );
@@ -159,6 +220,9 @@ function ShortRest({ c, s, open, onClose, send }: {
 
   return (
     <Sheet open={open} onClose={onClose} title="Short rest">
+      <p className="mb-2 text-[13px] text-muted">
+        About an hour of downtime. Spend <Term k="Hit Dice">hit dice</Term> to heal; some abilities recharge.
+      </p>
       <p className="mb-3 text-[13px] text-muted">
         Hit dice left: {left} of {c.level} (d{c.hitDie} {sign(con)} each)
       </p>

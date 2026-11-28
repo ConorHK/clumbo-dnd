@@ -114,7 +114,8 @@ export type Ev =
   | { t: "itemQty"; id: string; qty: number }
   | { t: "itemEquip"; id: string; on: boolean }
   | { t: "itemRemove"; id: string }
-  | { t: "gold"; delta: number };
+  | { t: "gold"; delta: number }
+  | { t: "portrait"; data: string };
 
 export interface WireEvent {
   id: string;
