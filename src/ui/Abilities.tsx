@@ -26,9 +26,11 @@ export function Abilities({ c }: { c: Character }) {
             onClick={() => rollIt(`${a.name} check`, m)}
             className="rounded-lg border border-line bg-panel py-2 text-center transition-colors hover:border-faint"
           >
-            <div className="text-[10px] font-medium uppercase tracking-wider text-faint">{a.id}</div>
-            <div className="text-xl font-semibold tabular-nums">{sign(m)}</div>
-            <div className="text-[11px] text-muted tabular-nums">{c.abilities[a.id]}</div>
+            <div className="text-xs font-semibold uppercase tracking-wide text-muted">{a.id}</div>
+            <div className="text-2xl font-semibold tabular-nums">{sign(m)}</div>
+            <div className="mx-auto mt-0.5 w-fit rounded-full bg-raised px-2 text-xs text-fg/80 tabular-nums">
+              {c.abilities[a.id]}
+            </div>
           </button>
         );
       })}

@@ -81,7 +81,7 @@ export function Header({ c, s, send }: { c: Character; s: SheetState; send: Send
 function Stat({ label, value, hint, onClick }: { label: string; value: string | number; hint?: string; onClick?: () => void }) {
   const body = (
     <>
-      <div className="text-[10px] font-medium uppercase tracking-wider text-faint">{label}</div>
+      <div className="text-[11px] font-semibold uppercase tracking-wide text-muted">{label}</div>
       <div className="text-lg font-semibold tabular-nums">{value}</div>
       {hint && <div className="truncate text-[10px] text-faint">{hint}</div>}
     </>
