@@ -68,7 +68,7 @@ export function Actions({ c, s, send }: { c: Character; s: SheetState; send: Sen
                 {hasDice(a.damage) ? (
                   <IconLabel icon={<Die sides={mainDie(a.damage)} className="size-3.5 text-accent" />}>{a.damage}</IconLabel>
                 ) : (
-                  <IconLabel>{sign(rollExpr(a.damage).total)}</IconLabel>
+                  sign(rollExpr(a.damage).total)
                 )}
               </Btn>
             </div>
@@ -89,7 +89,7 @@ export function Actions({ c, s, send }: { c: Character; s: SheetState; send: Sen
 }
 
 // A fixed icon column keeps icons and numbers lined up across rows.
-function IconLabel({ icon, children }: { icon?: ReactNode; children: ReactNode }) {
+function IconLabel({ icon, children }: { icon: ReactNode; children: ReactNode }) {
   return (
     <span className="grid w-full grid-cols-[14px_1fr] items-center gap-1.5 text-left">
       <span className="flex justify-center">{icon}</span>
