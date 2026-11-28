@@ -58,7 +58,13 @@ export function createAuth(db: Database, cfg: AuthConfig) {
   const insertUser = db.query(
     "insert into users (id, subject, name, email, admin, created) values ($id, $subject, $name, $email, $admin, $created)",
   );
-  const renameUser = db.query("update users set name = $name, email = $email where id = $id");
+  const updateEmail = db.query("update users set email = $email where id = $id");
+  const adminList = db.query<{ id: string; name: string; email: string | null; admin: number; created: number }, []>(
+    "select id, name, email, admin, created from users order by created",
+  );
+  const setName = db.query("update users set name = $name where id = $id");
+  const setAdmin = db.query("update users set admin = $admin where id = $id");
+  const countAdmins = db.query<{ n: number }, []>("select count(*) as n from users where admin = 1");
   const insertSession = db.query("insert into sessions (token, user_id, created) values ($token, $userId, $created)");
   const deleteSession = db.query("delete from sessions where token = ?");
   const insertLogin = db.query("insert into logins (state, verifier, return_to, created) values ($state, $verifier, $returnTo, $created)");
@@ -85,7 +91,8 @@ export function createAuth(db: Database, cfg: AuthConfig) {
   function upsertUser(subject: string, name: string, email?: string) {
     const found = userBySubject.get(subject);
     if (found) {
-      renameUser.run({ id: found.id, name, email: email ?? null });
+      // Keep the display name an admin may have set; only the email follows the provider.
+      updateEmail.run({ id: found.id, email: email ?? null });
       return found.id;
     }
     const id = token().slice(0, 22);
@@ -143,7 +150,8 @@ export function createAuth(db: Database, cfg: AuthConfig) {
       const callback = new URL(`${origin(req)}${url.pathname}${url.search}`);
       const tokens = await oidc.authorizationCodeGrant(cfgd, callback, { pkceCodeVerifier: login.verifier, expectedState: state });
       const claims = tokens.claims()!;
-      const name = String(claims.name ?? claims.preferred_username ?? claims.email ?? "Player");
+      // Never default to the full email: display names are visible to every player.
+      const name = String(claims.name ?? claims.preferred_username ?? String(claims.email ?? "Player").split("@")[0]);
       const userId = upsertUser(`${cfg.issuer}|${claims.sub}`, name, claims.email as string | undefined);
       return startSession(req, userId, `${origin(req)}${login.return_to}`);
     }
@@ -165,6 +173,23 @@ export function createAuth(db: Database, cfg: AuthConfig) {
     if (path === "/api/users") {
       if (!userOf(req)) return Response.json({ error: "Sign in first." }, { status: 401 });
       return Response.json(listUsers.all());
+    }
+    if (path === "/api/admin/users") {
+      const me = userOf(req);
+      if (!me?.admin) return Response.json({ error: "Admins only." }, { status: 403 });
+      if (req.method === "GET") return Response.json(adminList.all().map((u) => ({ ...u, admin: !!u.admin })));
+      if (req.method === "POST") {
+        const body = (await req.json()) as { id: string; name?: string; admin?: boolean };
+        const name = body.name?.trim().slice(0, 40);
+        if (name) setName.run({ id: body.id, name });
+        if (body.admin !== undefined) {
+          if (!body.admin && countAdmins.get()!.n <= 1 && adminList.all().find((u) => u.id === body.id)?.admin) {
+            return Response.json({ error: "Keep at least one admin." }, { status: 409 });
+          }
+          setAdmin.run({ id: body.id, admin: body.admin ? 1 : 0 });
+        }
+        return Response.json({ ok: true });
+      }
     }
     return null;
   }

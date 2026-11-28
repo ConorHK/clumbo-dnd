@@ -5,11 +5,13 @@ export type Route =
   | { page: "sheet"; id: string }
   | { page: "campaign"; id: string }
   | { page: "dm"; id: string }
-  | { page: "create" };
+  | { page: "create" }
+  | { page: "admin" };
 
 function parse(hash: string): Route {
   const parts = hash.replace(/^#\/?/, "").split("/").filter(Boolean).map(decodeURIComponent);
   if (parts[0] === "new") return { page: "create" };
+  if (parts[0] === "admin") return { page: "admin" };
   if (parts[0] === "c" && parts[1]) return { page: "sheet", id: parts[1] };
   if (parts[0] === "campaign" && parts[1]) return parts[2] === "dm" ? { page: "dm", id: parts[1] } : { page: "campaign", id: parts[1] };
   return { page: "home" };
@@ -36,6 +38,7 @@ export const useRoute = () => useSyncExternalStore(subscribe, current);
 export const href = {
   home: "#/",
   create: "#/new",
+  admin: "#/admin",
   sheet: (id: string) => `#/c/${encodeURIComponent(id)}`,
   campaign: (id: string) => `#/campaign/${encodeURIComponent(id)}`,
   dm: (id: string) => `#/campaign/${encodeURIComponent(id)}/dm`,

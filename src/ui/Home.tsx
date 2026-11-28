@@ -1,9 +1,7 @@
 import { useEffect, useState } from "react";
 import { useLiveQuery } from "dexie-react-hooks";
-import { db, getMeta, setMeta } from "../model/db";
-import { scheduleSync } from "../model/sync";
+import { db } from "../model/db";
 import { signOut, useAuth } from "../model/auth";
-import type { Character } from "../model/types";
 import { Btn, Card } from "./kit";
 import { href } from "./route";
 import { ImportCard } from "./Import";
@@ -28,13 +26,6 @@ function usePlayers() {
   return players;
 }
 
-async function assignOwner(c: Character, owner: string) {
-  await db.characters.put({ ...c, owner: owner || undefined, rev: (c.rev ?? 0) + 1 });
-  const pending = await getMeta<string[]>("pendingChars", []);
-  await setMeta("pendingChars", [...new Set([...pending, c.id])]);
-  scheduleSync();
-}
-
 export function Home() {
   const { user } = useAuth();
   const characters = useLiveQuery(() => db.characters.toArray(), []) ?? [];
@@ -46,10 +37,12 @@ export function Home() {
       <div className="flex items-center justify-between gap-3">
         <h1 className="text-xl font-semibold tracking-tight">Clumbo DnD</h1>
         <div className="flex items-center gap-2 text-[12px] text-muted">
-          <span>
-            {user?.name}
-            {user?.admin && " (admin)"}
-          </span>
+          <span>{user?.name}</span>
+          {user?.admin && (
+            <a href={href.admin} className="rounded-md px-2 py-1 font-medium text-accent hover:bg-raised">
+              Admin
+            </a>
+          )}
           <Btn variant="ghost" className="h-7" onClick={() => signOut()}>
             Sign out
           </Btn>
@@ -76,21 +69,6 @@ export function Home() {
                   </span>
                 </span>
               </a>
-              {user?.admin && (
-                <select
-                  value={c.owner ?? ""}
-                  onChange={(e) => assignOwner(c, e.target.value)}
-                  title="Player"
-                  className="h-8 w-28 rounded-md border border-line bg-bg px-1 text-[12px] outline-none"
-                >
-                  <option value="">No player</option>
-                  {players.map((p) => (
-                    <option key={p.id} value={p.id}>
-                      {p.name}
-                    </option>
-                  ))}
-                </select>
-              )}
             </div>
           ))}
         </div>

@@ -19,6 +19,7 @@ import { CampaignPage, DmPage } from "./Campaign";
 import { href, useRoute } from "./route";
 import { SignIn } from "./SignIn";
 import { Create } from "./Create";
+import { Admin } from "./Admin";
 import { loadAuth, useAuth } from "../model/auth";
 import { canEditCharacter } from "../model/perm";
 
@@ -40,7 +41,8 @@ export function App() {
     loadAuth();
   }, []);
   useEffect(() => {
-    if (auth.status === "signedIn") seed().then(startSync);
+    // Only admins publish the bundled sample characters; the server would refuse anyone else.
+    if (auth.status === "signedIn") (auth.user?.admin ? seed() : Promise.resolve()).then(startSync);
   }, [auth.status]);
   const route = useRoute();
   if (auth.status === "loading") return null;
@@ -57,6 +59,8 @@ export function App() {
           <DmPage id={route.id} />
         ) : route.page === "create" ? (
           <Create />
+        ) : route.page === "admin" ? (
+          <Admin />
         ) : (
           <Home />
         )}
