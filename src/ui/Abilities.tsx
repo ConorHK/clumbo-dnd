@@ -16,21 +16,20 @@ function useRoller() {
 export function Abilities({ c }: { c: Character }) {
   const rollIt = useRoller();
   return (
-    <div className="grid grid-cols-3 gap-2">
+    <div className="grid grid-cols-6 divide-x divide-line rounded-lg border border-line bg-panel">
       {ABILITIES.map((a) => {
         const m = abilityMod(c, a.id);
         return (
           <button
             key={a.id}
             type="button"
+            title={`${a.name} ${c.abilities[a.id]}`}
             onClick={() => rollIt(`${a.name} check`, m)}
-            className="rounded-lg border border-line bg-panel py-2 text-center transition-colors hover:border-faint"
+            className="py-1.5 text-center transition-colors first:rounded-l-lg last:rounded-r-lg hover:bg-raised"
           >
-            <div className="text-xs font-semibold uppercase tracking-wide text-muted">{a.id}</div>
-            <div className="text-2xl font-semibold tabular-nums">{sign(m)}</div>
-            <div className="mx-auto mt-0.5 w-fit rounded-full bg-raised px-2 text-xs text-fg/80 tabular-nums">
-              {c.abilities[a.id]}
-            </div>
+            <div className="text-[10px] font-semibold uppercase text-muted">{a.id}</div>
+            <div className="text-sm font-semibold tabular-nums">{sign(m)}</div>
+            <div className="text-[10px] text-faint tabular-nums">{c.abilities[a.id]}</div>
           </button>
         );
       })}
