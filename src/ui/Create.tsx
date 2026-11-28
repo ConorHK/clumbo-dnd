@@ -48,7 +48,7 @@ export function Create() {
 
   const done = [
     !!cls,
-    !!sp,
+    !!sp && (!sp.lineages?.length || !!d.lineageId),
     !!bg,
     assigned.length === 6 && bonusOk,
     !!cls && d.skills.length === cls.skillChoices.count,
@@ -107,12 +107,22 @@ export function Create() {
             id: s.id,
             name: s.name,
             detail: `${s.size}, speed ${s.speed} ft.`,
-            more: s.traits.map((t) => t.name).join(", "),
+            more: s.traits.filter((t) => (t.level ?? 1) <= 1).map((t) => t.name).join(", "),
           }))}
           value={d.speciesId}
-          onPick={(id) => set({ speciesId: id })}
+          onPick={(id) => set({ speciesId: id, lineageId: undefined })}
         />
       )}
+
+      {step === 1 && sp?.lineages?.length ? (
+        <Pick
+          title={`Choose a ${sp.name} lineage`}
+          hint="Your lineage adds traits on top of your species."
+          options={sp.lineages.map((l) => ({ id: l.id, name: l.name, detail: l.traits.map((t) => t.name).join(", ") }))}
+          value={d.lineageId ?? ""}
+          onPick={(id) => set({ lineageId: id })}
+        />
+      ) : null}
 
       {step === 2 && (
         <Pick
@@ -244,7 +254,7 @@ export function Create() {
                 <li>Hit points {Math.max(1, cls.hitDie + mod(scores.con))}, speed {sp.speed} ft</li>
                 <li>{ABILITIES.map((a) => `${a.id.toUpperCase()} ${scores[a.id]}`).join(", ")}</li>
                 <li>Skills: {[...new Set([...bg.skills, ...d.skills])].map(skillName).join(", ")}</li>
-                <li>{cls.startingEquipment.length + bg.equipment.length} starting items, {cls.startingGold + bg.gold} gp</li>
+                <li>{cls.startingEquipment.length + bg.equipment.length} kinds of starting gear, {cls.startingGold + bg.gold} gp</li>
                 {cls.spellcasting && <li>Pick your spells in the Spells tab after creating.</li>}
               </ul>
             )}

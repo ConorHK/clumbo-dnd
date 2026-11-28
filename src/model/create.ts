@@ -1,5 +1,5 @@
-import type { Ability, Character, Item, ItemTemplate, Skill } from "./types";
-import type { BackgroundData, ClassData, ContentPack, SpeciesData } from "./content";
+import type { Ability, Character, Item, Skill } from "./types";
+import type { BackgroundData, ClassData, ContentPack, PackItem, SpeciesData } from "./content";
 import { featuresAt } from "./progression";
 import { abilityMod, profBonus } from "./rules";
 
@@ -10,6 +10,7 @@ export interface Draft {
   classId: string;
   speciesId: string;
   backgroundId: string;
+  lineageId?: string;
   // Base scores before the background bonus.
   scores: Record<Ability, number>;
   // +2/+1 picks one ability for each; +1/+1/+1 raises all three background abilities.
@@ -30,8 +31,13 @@ export function finalScores(d: Draft, bg: BackgroundData | undefined) {
   return s;
 }
 
-const toItems = (templates: ItemTemplate[], prefix: string): Item[] =>
-  templates.map((t, i) => ({ ...t, id: `${prefix}${i + 1}`, qty: 1, equipped: t.kind === "armor" || t.kind === "shield" || t.kind === "weapon" }));
+const toItems = (templates: PackItem[], prefix: string): Item[] =>
+  templates.map(({ qty, ...t }, i) => ({
+    ...t,
+    id: `${prefix}${i + 1}`,
+    qty: qty ?? 1,
+    equipped: t.kind === "armor" || t.kind === "shield" || t.kind === "weapon",
+  }));
 
 export function buildCharacter(
   d: Draft,
@@ -70,7 +76,9 @@ export function buildCharacter(
     resources: [],
     features: [
       ...featuresAt(packs, cls, 1).map((f) => ({ name: f.name, source: `${cls.name} 1`, text: f.text })),
-      ...species.traits.map((t) => ({ name: t.name, source: species.name, text: t.text })),
+      ...[...species.traits, ...(species.lineages?.find((l) => l.id === d.lineageId)?.traits ?? [])]
+        .filter((t) => (t.level ?? 1) <= 1)
+        .map((t) => ({ name: t.name, source: species.name, text: t.text })),
       ...(feat ? [{ name: feat.name, source: "Feat", text: feat.text }] : []),
     ],
     attacks: [],

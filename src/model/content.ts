@@ -98,7 +98,7 @@ export interface ContentPack {
   feats?: FeatData[];
 }
 
-const PACKS = ["/packs/srd-5.1.json"];
+const PACKS = ["/packs/srd-5.2.json"];
 
 let cache: Promise<ContentPack[]> | null = null;
 
