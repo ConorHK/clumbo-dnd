@@ -24,7 +24,7 @@ const FEATURE_RIDERS: Record<string, RiderInfo> = {
   "colossus slayer": {
     dice: "1d8",
     oncePerTurn: true,
-    text: "Once per turn, when you hit a creature that is missing any of its HP.",
+    text: "Tick this when the target is already hurt.",
   },
 };
 

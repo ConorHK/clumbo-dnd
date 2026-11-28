@@ -1,10 +1,10 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import type { Character } from "../model/types";
 import type { SheetState } from "../model/reduce";
 import { hasDice, mainDie, roll as rollExpr, sign, type Roll } from "../model/rules";
 import { critExpr, ridersFor, type Rider } from "../model/riders";
 import type { Send } from "./App";
-import { Btn, Card } from "./kit";
+import { Btn, Card, Sheet } from "./kit";
 import { Die } from "./dice";
 import { Term } from "./tips";
 import { useRoll, useShowRoll } from "./toast";
@@ -17,30 +17,19 @@ export function Actions({ c, s, send }: { c: Character; s: SheetState; send: Sen
   const showRoll = useShowRoll();
   const d20 = useD20();
   const riders = ridersFor(c, s);
-  const [muted, setMuted] = useState<string[]>([]);
-  const [armed, setArmed] = useState<string[]>([]);
-  const [crit, setCrit] = useState(false);
+  const [rolling, setRolling] = useState<{ name: string; damage: string; type: string } | null>(null);
+  const live = riders.filter((r) => r.spellId && s.concentration === r.spellId);
+  const offered = riders.filter((r) => !r.spellId || s.concentration === r.spellId);
 
-  // A new concentration target starts with its rider switched back on.
-  useEffect(() => setMuted([]), [s.concentration]);
-
-  const concentrating = (r: Rider) => !r.spellId || s.concentration === r.spellId;
-  const isOn = (r: Rider) => (r.spellId ? concentrating(r) && !muted.includes(r.id) : armed.includes(r.id));
-  const active = riders.filter(isOn);
-  const toggle = (r: Rider) => {
-    if (r.spellId) setMuted((m) => (m.includes(r.id) ? m.filter((x) => x !== r.id) : [...m, r.id]));
-    else setArmed((m) => (m.includes(r.id) ? m.filter((x) => x !== r.id) : [...m, r.id]));
-  };
-
-  const rollDamage = (a: { name: string; damage: string; type: string }) => {
-    const parts = [
-      { expr: a.damage, type: a.type, source: "" },
-      ...active.map((r) => ({ expr: r.dice, type: r.type ?? a.type, source: r.name })),
-    ].map((p) => ({ ...p, expr: crit ? critExpr(p.expr) : p.expr }));
-    if (!crit && active.length === 0) {
+  const rollDamage = (a: { name: string; damage: string; type: string }, picked: Rider[], crit: boolean) => {
+    if (!crit && picked.length === 0) {
       roll(`${a.name} damage`, a.damage);
       return;
     }
+    const parts = [
+      { expr: a.damage, type: a.type, source: "" },
+      ...picked.map((r) => ({ expr: r.dice, type: r.type ?? a.type, source: r.name })),
+    ].map((p) => ({ ...p, expr: crit ? critExpr(p.expr) : p.expr }));
     const rolls = parts.map((p) => rollExpr(p.expr));
     const result: Roll = {
       expr: parts.map((p) => p.expr).join("+"),
@@ -49,11 +38,9 @@ export function Actions({ c, s, send }: { c: Character; s: SheetState; send: Sen
     };
     const breakdown = parts.map((p, i) => `${rolls[i]!.total} ${p.type}${p.source ? ` (${p.source})` : ""}`).join(" + ");
     showRoll(`${a.name} damage${crit ? " (critical)" : ""}`, result, [breakdown]);
-    setArmed((m) => m.filter((id) => !riders.find((r) => r.id === id)?.oncePerTurn));
-    setCrit(false);
   };
 
-  const extra = active.map((r) => `+${crit ? critExpr(r.dice) : r.dice}`).join(" ");
+  const extra = live.map((r) => `+${r.dice}`).join(" ");
   const attackMods = useMods("attack");
   const quick = s.spells.filter(
     (x) => isReady(x, s, c) && (x.level === 0 || x.castingTime.includes("bonus") || x.castingTime.includes("reaction")),
@@ -83,35 +70,6 @@ export function Actions({ c, s, send }: { c: Character; s: SheetState; send: Sen
           </span>
         }
       >
-        <div className="flex flex-wrap items-center gap-1.5 border-b border-line px-3 py-2">
-          <span className="text-[11px] text-faint">On hit, add</span>
-          {riders.map((r) => (
-            <button
-              key={r.id}
-              type="button"
-              disabled={!concentrating(r)}
-              title={concentrating(r) ? r.text : `Cast ${r.name} first.`}
-              onClick={() => toggle(r)}
-              className={`rounded-full border px-2.5 py-1 text-[12px] font-medium ${
-                isOn(r) ? "border-accent/40 bg-accent/12 text-accent" : "border-line text-faint"
-              } disabled:opacity-50`}
-            >
-              {r.name} +{r.dice}
-              {r.type ? ` ${r.type}` : ""}
-              {r.oncePerTurn ? ", once per turn" : ""}
-            </button>
-          ))}
-          <button
-            type="button"
-            onClick={() => setCrit(!crit)}
-            title="Double every damage die on the next roll."
-            className={`rounded-full border px-2.5 py-1 text-[12px] font-medium ${
-              crit ? "border-danger/40 bg-danger/12 text-danger" : "border-line text-faint"
-            }`}
-          >
-            Critical hit
-          </button>
-        </div>
         <div className="divide-y divide-line">
           {attacks.map(({ a, item, ready }) => (
             <div key={a.name} className="flex items-center gap-3 px-3 py-2.5">
@@ -136,10 +94,10 @@ export function Actions({ c, s, send }: { c: Character; s: SheetState; send: Sen
               >
                 <IconLabel icon={<Die className="size-3.5 text-accent" />}>{sign(a.bonus + attackMods.flat)}</IconLabel>
               </Btn>
-              <Btn className="min-w-24 whitespace-nowrap tabular-nums" disabled={!ready} onClick={() => rollDamage(a)}>
+              <Btn className="min-w-24 whitespace-nowrap tabular-nums" disabled={!ready} onClick={() => (offered.length ? setRolling(a) : rollDamage(a, [], false))}>
                 {hasDice(a.damage) ? (
                   <IconLabel icon={<Die sides={mainDie(a.damage)} className="size-3.5 text-accent" />}>
-                    {crit ? critExpr(a.damage) : a.damage}
+                    {a.damage}
                     {extra && <span className="text-accent"> {extra}</span>}
                   </IconLabel>
                 ) : (
@@ -153,6 +111,17 @@ export function Actions({ c, s, send }: { c: Character; s: SheetState; send: Sen
           ))}
         </div>
       </Card>
+      {rolling && (
+        <DamagePanel
+          attack={rolling}
+          riders={offered}
+          onClose={() => setRolling(null)}
+          onRoll={(picked, crit) => {
+            rollDamage(rolling, picked, crit);
+            setRolling(null);
+          }}
+        />
+      )}
       {quick.length > 0 && (
         <Card title={<Term k="Bonus Actions">Bonus actions and reactions</Term>}>
           <div className="divide-y divide-line">
@@ -173,5 +142,56 @@ function IconLabel({ icon, children }: { icon: ReactNode; children: ReactNode })
       <span className="flex justify-center">{icon}</span>
       <span>{children}</span>
     </span>
+  );
+}
+
+function DamagePanel({ attack, riders, onRoll, onClose }: {
+  attack: { name: string; damage: string; type: string };
+  riders: Rider[];
+  onRoll: (picked: Rider[], crit: boolean) => void;
+  onClose: () => void;
+}) {
+  // Spells you are concentrating on start ticked; situational features start unticked.
+  const [picked, setPicked] = useState<string[]>(riders.filter((r) => r.spellId).map((r) => r.id));
+  const [crit, setCrit] = useState(false);
+  const chosen = riders.filter((r) => picked.includes(r.id));
+  const dice = (e: string) => (crit ? critExpr(e) : e);
+  const label = [dice(attack.damage), ...chosen.map((r) => `+${dice(r.dice)}`)].join(" ");
+  const flip = (id: string) => setPicked((p) => (p.includes(id) ? p.filter((x) => x !== id) : [...p, id]));
+
+  return (
+    <Sheet open onClose={onClose} title={`Roll ${attack.name} damage`}>
+      <div className="flex flex-col divide-y divide-line rounded-lg border border-line">
+        {riders.map((r) => (
+          <label key={r.id} className="flex cursor-pointer items-start gap-3 px-3 py-2.5">
+            <input type="checkbox" className="mt-0.5 size-4" checked={picked.includes(r.id)} onChange={() => flip(r.id)} />
+            <span className="min-w-0 flex-1">
+              <span className="block text-[13px] font-medium">
+                {r.name} <span className="text-accent">+{r.dice}{r.type ? ` ${r.type}` : ""}</span>
+              </span>
+              <span className="block text-[12px] text-muted">
+                {r.text}
+                {r.oncePerTurn ? " Once per turn." : ""}
+              </span>
+            </span>
+          </label>
+        ))}
+        <label className="flex cursor-pointer items-start gap-3 px-3 py-2.5">
+          <input type="checkbox" className="mt-0.5 size-4" checked={crit} onChange={() => setCrit(!crit)} />
+          <span className="min-w-0 flex-1">
+            <span className="block text-[13px] font-medium text-danger">Critical hit</span>
+            <span className="block text-[12px] text-muted">You rolled a natural 20 to hit. Every damage die is doubled.</span>
+          </span>
+        </label>
+      </div>
+      <div className="mt-4 flex justify-end gap-2">
+        <Btn variant="ghost" onClick={onClose}>
+          Cancel
+        </Btn>
+        <Btn variant="accent" className="h-10 px-4 text-[14px]" onClick={() => onRoll(chosen, crit)}>
+          Roll {label}
+        </Btn>
+      </div>
+    </Sheet>
   );
 }
