@@ -1,10 +1,9 @@
 import { useState, type ReactNode } from "react";
 import { useLiveQuery } from "dexie-react-hooks";
 import type { SheetState } from "../model/reduce";
-import type { Ability, ArmorType, Item, LibraryItem, Skill } from "../model/types";
+import type { Ability, ArmorType, Item, Skill } from "../model/types";
 import { ABILITIES, SKILLS } from "../model/rules";
-import { db, saveLibraryItem, uid } from "../model/db";
-import { scheduleSync } from "../model/sync";
+import { db, uid } from "../model/db";
 import { CATEGORIES, categoryOf, itemSummary, itemTags, searchCatalog, type CatalogMatch } from "../model/items";
 import type { EffectDef, Tag } from "../model/effects";
 import type { Send } from "./App";
@@ -12,12 +11,11 @@ import { Badge, Btn, Card, Sheet } from "./kit";
 import { Choose, type Choice } from "./Effects";
 import { Term } from "./tips";
 
-type Editing = { mode: "inventory"; item: Item } | { mode: "library"; item: LibraryItem };
 
 export function Inventory({ s, send }: { s: SheetState; send: Send }) {
   const [name, setName] = useState("");
   const [gold, setGold] = useState("");
-  const [editing, setEditing] = useState<Editing | null>(null);
+  const [editing, setEditing] = useState<Item | null>(null);
   const library = useLiveQuery(() => db.library.toArray(), []) ?? [];
   const matches = searchCatalog(name, library);
 
@@ -75,7 +73,7 @@ export function Inventory({ s, send }: { s: SheetState; send: Send }) {
             <Btn variant="accent" disabled={!name.trim()} onClick={addTyped}>
               Add
             </Btn>
-            <Btn onClick={() => setEditing({ mode: "inventory", item: { id: "", name: name.trim(), qty: 1, kind: "gear" } })}>
+            <Btn onClick={() => setEditing({ id: "", name: name.trim(), qty: 1, kind: "gear" })}>
               Custom
             </Btn>
           </div>
@@ -110,59 +108,19 @@ export function Inventory({ s, send }: { s: SheetState; send: Send }) {
           >
             <div className="divide-y divide-line">
               {items.map((i) => (
-                <ItemRow key={i.id} i={i} send={send} onEdit={() => setEditing({ mode: "inventory", item: i })} />
+                <ItemRow key={i.id} i={i} send={send} onEdit={() => setEditing(i)} />
               ))}
             </div>
           </Card>
         );
       })}
 
-      <Card
-        title="Campaign items"
-        right={
-          <Btn
-            variant="ghost"
-            className="h-7 text-accent"
-            onClick={() => setEditing({ mode: "library", item: { id: "", name: "", kind: "gear", updatedAt: 0 } })}
-          >
-            New
-          </Btn>
-        }
-      >
-        {library.length === 0 ? (
-          <p className="px-3 py-2.5 text-[13px] text-muted">
-            Your DM defines rare items here once. Every player can then add them by name.
-          </p>
-        ) : (
-          <div className="divide-y divide-line">
-            {[...library]
-              .sort((a, b) => a.name.localeCompare(b.name))
-              .map((l) => (
-                <button
-                  key={l.id}
-                  type="button"
-                  onClick={() => setEditing({ mode: "library", item: l })}
-                  className="block w-full px-3 py-2 text-left hover:bg-raised"
-                >
-                  <div className="text-[13px] font-medium">{l.name}</div>
-                  <div className="truncate text-[11px] text-faint">{itemSummary(l) || l.description}</div>
-                </button>
-              ))}
-          </div>
-        )}
-      </Card>
-
       {editing && (
         <ItemEditor
-          item={editing.mode === "library" ? { ...editing.item, qty: 1 } : editing.item}
-          library={editing.mode === "library"}
+          item={editing}
           onClose={() => setEditing(null)}
-          onSave={async (item) => {
-            if (editing.mode === "library") {
-              const { qty, equipped, libraryId, notes, ...template } = item;
-              await saveLibraryItem({ ...template, id: item.id || uid(), updatedAt: Date.now() });
-              scheduleSync();
-            } else if (item.id) {
+          onSave={(item) => {
+            if (item.id) {
               send({ t: "itemUpdate", item });
             } else {
               send({ t: "itemAdd", item: { ...item, id: uid() } });
@@ -245,16 +203,8 @@ const BONUSES = [0, 1, 2, 3].map((n) => ({ v: n, label: n ? `+${n}` : "None" }))
 
 const field = "h-8 w-full rounded-md border border-line bg-bg px-2 outline-none focus:border-accent";
 
-function ItemEditor({ item, library, onClose, onSave }: {
-  item: Item & { updatedAt?: number };
-  library: boolean;
-  onClose: () => void;
-  onSave: (i: Item) => void;
-}) {
-  const [d, setD] = useState<Item>(() => {
-    const { updatedAt, ...rest } = item;
-    return rest;
-  });
+function ItemEditor({ item, onClose, onSave }: { item: Item; onClose: () => void; onSave: (i: Item) => void }) {
+  const [d, setD] = useState<Item>(item);
   const kind = d.kind ?? "gear";
   const armor = d.armor ?? { base: 11, type: "light" as ArmorType };
   const weapon = d.weapon ?? { damage: "1d6", damageType: "slashing" };
@@ -286,7 +236,7 @@ function ItemEditor({ item, library, onClose, onSave }: {
     onSave(clean);
   };
 
-  const title = library ? (item.id ? "Edit campaign item" : "New campaign item") : item.id ? `Edit ${item.name}` : "New custom item";
+  const title = item.id ? `Edit ${item.name}` : "New custom item";
 
   return (
     <Sheet open onClose={onClose} title={title}>
@@ -431,18 +381,16 @@ function ItemEditor({ item, library, onClose, onSave }: {
             className="w-full rounded-md border border-line bg-bg p-2 outline-none focus:border-accent"
           />
         </Field>
-        {!library && (
-          <Field label="Your notes">
-            <input value={d.notes ?? ""} onChange={(e) => set({ notes: e.target.value || undefined })} className={field} />
-          </Field>
-        )}
+        <Field label="Your notes">
+          <input value={d.notes ?? ""} onChange={(e) => set({ notes: e.target.value || undefined })} className={field} />
+        </Field>
       </div>
       <div className="mt-4 flex justify-end gap-2">
         <Btn variant="ghost" onClick={onClose}>
           Cancel
         </Btn>
         <Btn variant="accent" disabled={!d.name.trim()} onClick={save}>
-          {item.id ? "Save" : library ? "Add to campaign" : "Add item"}
+          {item.id ? "Save" : "Add item"}
         </Btn>
       </div>
     </Sheet>

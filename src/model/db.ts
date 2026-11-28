@@ -72,9 +72,3 @@ export async function seed() {
   const pending = await getMeta<string[]>("pendingChars", []);
   await setMeta("pendingChars", [...new Set([...pending, sample.id])]);
 }
-
-export async function saveLibraryItem(item: LibraryItem) {
-  await db.library.put({ ...item, updatedAt: Date.now() });
-  const pending = await getMeta<string[]>("pendingLibrary", []);
-  await setMeta("pendingLibrary", [...new Set([...pending, item.id])]);
-}
