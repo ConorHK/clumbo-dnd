@@ -67,7 +67,8 @@ async function syncOnce() {
   const pendingCamp = await getMeta<string[]>("pendingCampaigns", []);
   const campaigns = (await db.campaigns.bulkGet(pendingCamp)).filter((x): x is Campaign => !!x);
 
-  const body: SyncRequest = { cursor, characters, library, campaigns, events: sent.map(({ synced, ...r }) => r) };
+  const scope = await getMeta("scope", "");
+  const body: SyncRequest = { cursor, scope, characters, library, campaigns, events: sent.map(({ synced, ...r }) => r) };
   const res = await fetch("/api/sync", {
     method: "POST",
     headers: { "content-type": "application/json" },
@@ -89,6 +90,7 @@ async function syncOnce() {
       const kept = [...data.characters, ...data.campaigns, ...data.library].some((d) => d.id === id);
       if (!kept) await Promise.all([db.characters.delete(id), db.campaigns.delete(id), db.library.delete(id)]);
     }
+    if (data.reset) await dropHidden(data);
     if (refusedEvents.length || refusedDocs.size) {
       window.dispatchEvent(new CustomEvent("clumbo:refused", { detail: refusedEvents.length + refusedDocs.size }));
     }
@@ -114,7 +116,21 @@ async function syncOnce() {
     const still = (await getMeta<string[]>("pendingChars", [])).filter((id) => !pendingIds.includes(id));
     await setMeta("pendingChars", still);
     await setMeta("cursor", data.cursor);
+    await setMeta("scope", data.scope);
   });
+}
+
+// A reset response holds everything this account may see, so anything else local and already synced goes.
+async function dropHidden(data: SyncResponse) {
+  const keep = (docs: { id: string }[], pending: string[]) => new Set([...docs.map((d) => d.id), ...pending]);
+  const chars = keep(data.characters, await getMeta<string[]>("pendingChars", []));
+  const camps = keep(data.campaigns, await getMeta<string[]>("pendingCampaigns", []));
+  const lib = keep(data.library, await getMeta<string[]>("pendingLibrary", []));
+  const events = new Set(data.events.map((e) => e.id));
+  await db.characters.filter((c) => !chars.has(c.id)).delete();
+  await db.campaigns.filter((c) => !camps.has(c.id)).delete();
+  await db.library.filter((l) => !lib.has(l.id)).delete();
+  await db.log.filter((r) => r.synced === 1 && !events.has(r.id)).delete();
 }
 
 export function startSync() {

@@ -198,9 +198,12 @@ export interface SyncRequest {
   events: WireEvent[];
   library?: LibraryItem[];
   campaigns?: Campaign[];
+  scope?: string;
 }
 
 export interface SyncResponse {
+  scope: string;
+  reset?: boolean;
   cursor: number;
   characters: Character[];
   events: WireEvent[];

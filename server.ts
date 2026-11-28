@@ -4,7 +4,7 @@ import type { Server } from "bun";
 import type { Campaign, Character, LibraryItem, SyncRequest, SyncResponse, WireEvent } from "./src/model/types";
 import { importPdf, readPacks } from "./src/import/ddb-pdf";
 import { authConfigFromEnv, createAuth } from "./src/server/auth";
-import { canEditCharacter, canEditLibrary, canEditParty, isDm, joinedMembers, type User } from "./src/model/perm";
+import { canEditCharacter, canEditLibrary, canEditParty, isDm, joinedMembers, visibleTo, type User } from "./src/model/perm";
 
 const host = process.env.HOST ?? "127.0.0.1";
 const port = Number(process.env.PORT ?? 8123);
@@ -65,6 +65,7 @@ const getChar = db.query<{ body: string }, [string]>("select body from character
 const getCampaign = db.query<{ body: string }, [string]>("select body from campaigns where id = ?");
 const getLibrary = db.query<{ body: string }, [string]>("select body from library where id = ?");
 const allCampaigns = db.query<{ body: string }, []>("select body from campaigns");
+const allChars = db.query<{ body: string }, []>("select body from characters");
 const parse = <T>(row: { body: string } | null) => (row ? (JSON.parse(row.body) as T) : null);
 
 interface Rejected {
@@ -180,12 +181,25 @@ async function api(req: Request, path: string, server: Server<undefined>) {
     const body = (await req.json()) as SyncRequest;
     const rejected = { events: [] as string[], docs: [] as string[] };
     const changed = write(user, body, rejected);
+    const vis = visibleTo(
+      user,
+      allCampaigns.all().map((r) => JSON.parse(r.body) as Campaign),
+      allChars.all().map((r) => JSON.parse(r.body) as Character),
+    );
+    const scope = Bun.hash([...vis.campaigns].sort().join() + "|" + [...vis.characters].sort().join()).toString(36);
+    // A changed scope means older documents may have become visible, so send everything visible again.
+    const reset = body.scope !== scope;
+    const from = reset ? 0 : (body.cursor ?? 0);
+    const seesLog = (id: string) => vis.characters.has(id) || vis.campaigns.has(id);
+    const seesLib = (l: LibraryItem) => !l.campaignId || vis.campaigns.has(l.campaignId);
     const out: SyncResponse = {
       cursor: head.get()!.v,
-      characters: charsSince.all(body.cursor ?? 0).map((r) => JSON.parse(r.body)),
-      library: libraryTable.since.all(body.cursor ?? 0).map((r) => JSON.parse(r.body)),
-      campaigns: campaignTable.since.all(body.cursor ?? 0).map((r) => JSON.parse(r.body)),
-      events: eventsSince.all(body.cursor ?? 0).map((r) => ({ ...r, ev: JSON.parse(r.ev) })),
+      scope,
+      reset,
+      characters: charsSince.all(from).map((r) => JSON.parse(r.body) as Character).filter((c) => vis.characters.has(c.id)),
+      library: libraryTable.since.all(from).map((r) => JSON.parse(r.body) as LibraryItem).filter(seesLib),
+      campaigns: campaignTable.since.all(from).map((r) => JSON.parse(r.body) as Campaign).filter((c) => vis.campaigns.has(c.id)),
+      events: eventsSince.all(from).filter((r) => seesLog(r.charId)).map((r) => ({ ...r, ev: JSON.parse(r.ev) })),
       rejected,
     };
     // Send the server copy of anything refused so the client can roll back.
@@ -193,9 +207,9 @@ async function api(req: Request, path: string, server: Server<undefined>) {
       const ch = parse<Character>(getChar.get(id));
       const camp = parse<Campaign>(getCampaign.get(id));
       const lib = parse<LibraryItem>(getLibrary.get(id));
-      if (ch) out.characters.push(ch);
-      if (camp) out.campaigns.push(camp);
-      if (lib) out.library.push(lib);
+      if (ch && vis.characters.has(id)) out.characters.push(ch);
+      if (camp && vis.campaigns.has(id)) out.campaigns.push(camp);
+      if (lib && seesLib(lib)) out.library.push(lib);
     }
     if (changed) broadcast(`data: ${out.cursor}\n\n`);
     return Response.json(out);

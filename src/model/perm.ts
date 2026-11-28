@@ -28,6 +28,14 @@ export const inCampaign = (u: User, c: Campaign, characters: Character[]) =>
   !!c.players?.includes(u.id) ||
   characters.some((ch) => c.members.includes(ch.id) && ch.owner === u.id);
 
+export function visibleTo(u: User, campaigns: Campaign[], characters: Character[]) {
+  if (u.admin) return { campaigns: new Set(campaigns.map((c) => c.id)), characters: new Set(characters.map((c) => c.id)) };
+  const camps = campaigns.filter((c) => inCampaign(u, c, characters));
+  const chars = new Set(characters.filter((c) => c.owner === u.id).map((c) => c.id));
+  for (const c of camps) for (const m of c.members) chars.add(m);
+  return { campaigns: new Set(camps.map((c) => c.id)), characters: chars };
+}
+
 // Players may add only their own characters to a campaign they belong to.
 export function joinedMembers(u: User, cur: Campaign, next: Campaign, ownerOf: (id: string) => string | undefined) {
   if (!cur.players?.includes(u.id)) return null;

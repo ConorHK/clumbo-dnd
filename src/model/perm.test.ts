@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { inCampaign, joinedMembers, type User } from "./perm";
+import { inCampaign, joinedMembers, visibleTo, type User } from "./perm";
 import type { Campaign, Character } from "./types";
 
 const ann: User = { id: "ann", name: "Ann", admin: false };
@@ -19,6 +19,15 @@ test("players add only their own characters", () => {
   expect(joinedMembers(ann, camp, { ...camp, members: ["x", "a1"] }, ownerOf)).toEqual(["x", "a1"]);
   expect(joinedMembers(ann, camp, { ...camp, members: ["x", "b1"] }, ownerOf)).toBeNull();
   expect(joinedMembers(bob, camp, { ...camp, members: ["x", "b1"] }, ownerOf)).toBeNull();
+});
+
+test("players see their campaigns, its characters and their own", () => {
+  const other: Campaign = { id: "c2", name: "Far", dm: "dee", members: ["z"], updatedAt: 1 };
+  const chars = [{ id: "x", owner: "bob" }, { id: "a2", owner: "ann" }, { id: "z", owner: "zed" }] as Character[];
+  const v = visibleTo(ann, [camp, other], chars);
+  expect([...v.campaigns]).toEqual(["c1"]);
+  expect([...v.characters].sort()).toEqual(["a2", "x"]);
+  expect(visibleTo({ ...ann, admin: true }, [camp, other], chars).campaigns.size).toBe(2);
 });
 
 test("a join cannot remove members or change other fields", () => {
