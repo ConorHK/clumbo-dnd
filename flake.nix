@@ -11,5 +11,7 @@
       devShells = forAll (pkgs: {
         default = pkgs.mkShell { packages = [ pkgs.bun ]; };
       });
+
+      packages.x86_64-linux.default = nixpkgs.legacyPackages.x86_64-linux.callPackage ./package.nix { };
     };
 }
