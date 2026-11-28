@@ -1,4 +1,4 @@
-import type { ActiveEffect } from "./effects";
+import type { ActiveEffect, EffectDef } from "./effects";
 
 export type Ability = "str" | "dex" | "con" | "int" | "wis" | "cha";
 
@@ -68,6 +68,16 @@ export interface Item {
   armor?: ArmorStats;
   weapon?: WeaponStats;
   bonus?: number;
+  description?: string;
+  effect?: EffectDef;
+  libraryId?: string;
+}
+
+export type ItemTemplate = Omit<Item, "id" | "qty" | "equipped" | "libraryId">;
+
+export interface LibraryItem extends ItemTemplate {
+  id: string;
+  updatedAt: number;
 }
 
 export interface Resource {
@@ -163,10 +173,12 @@ export interface SyncRequest {
   cursor: number;
   characters: Character[];
   events: WireEvent[];
+  library?: LibraryItem[];
 }
 
 export interface SyncResponse {
   cursor: number;
   characters: Character[];
   events: WireEvent[];
+  library: LibraryItem[];
 }

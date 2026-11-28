@@ -1,4 +1,4 @@
-import type { Ability, Character } from "../model/types";
+import type { Ability, Character, Skill } from "../model/types";
 import type { RollKind } from "../model/effects";
 import { ABILITIES, SKILLS, abilityMod, abilityName, passive, saveBonus, sign, skillBonus, skillRank } from "../model/rules";
 import { Card } from "./kit";
@@ -98,6 +98,7 @@ export function SavesSkills({ c }: { c: Character }) {
               bonus={skillBonus(c, s)}
               kind="check"
               ability={s.ability}
+              skill={s.id}
             />
           ))}
         </div>
@@ -106,7 +107,7 @@ export function SavesSkills({ c }: { c: Character }) {
   );
 }
 
-function Row({ rank, name, label, tag, bonus, kind, ability }: {
+function Row({ rank, name, label, tag, bonus, kind, ability, skill }: {
   rank: keyof typeof dot;
   name: string;
   label: string;
@@ -114,18 +115,19 @@ function Row({ rank, name, label, tag, bonus, kind, ability }: {
   bonus: number;
   kind: RollKind;
   ability: Ability;
+  skill?: Skill;
 }) {
   const d20 = useD20();
-  const shown = bonus + useMods(kind, ability).flat;
+  const shown = bonus + useMods(kind, ability, skill).flat;
   return (
     <button
       type="button"
-      onClick={() => d20(label, bonus, kind, ability)}
+      onClick={() => d20(label, bonus, kind, ability, skill)}
       className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-[13px] hover:bg-raised"
     >
       <span className={`size-2 shrink-0 rounded-full border ${dot[rank]}`} />
       <span className="flex-1 truncate">{name}</span>
-      <ModeTags kind={kind} ability={ability} />
+      <ModeTags kind={kind} ability={ability} skill={skill} />
       {tag && <span className="text-[11px] text-faint">{tag}</span>}
       <Die className="text-accent/60" />
       <span className="w-8 text-right font-medium tabular-nums">{sign(shown)}</span>

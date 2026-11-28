@@ -1,6 +1,6 @@
 import { useState } from "react";
 import type { SheetState } from "../model/reduce";
-import { CATALOG, summarize, type EffectDef, type Mode } from "../model/effects";
+import { CATALOG, itemEffects, summarize, type EffectDef, type Mode } from "../model/effects";
 import { uid } from "../model/db";
 import type { Send } from "./App";
 import { Btn, Sheet } from "./kit";
@@ -34,6 +34,17 @@ export function EffectsBar({ s, send }: { s: SheetState; send: Send }) {
             x
           </button>
         </span>
+      ))}
+      {itemEffects(s.items).map((e) => (
+        <button
+          key={e.id}
+          type="button"
+          className="rounded-full border border-accent/40 bg-accent/10 px-2.5 py-1 text-[12px] font-medium"
+          onPointerDown={(ev) => ev.stopPropagation()}
+          onClick={(ev) => tip(ev.currentTarget, e.def.name, `Equipped item. ${summarize(e.def)}. Unequip it to remove.`)}
+        >
+          {e.def.name}
+        </button>
       ))}
       {s.exhaustion > 0 && (
         <span className="inline-flex items-center rounded-full border border-danger/40 bg-danger/10 text-[12px]">
@@ -119,7 +130,7 @@ function AddEffect({ open, onClose, s, send }: { open: boolean; onClose: () => v
   );
 }
 
-type Choice = Mode | "none";
+export type Choice = Mode | "none";
 
 function Custom({ onAdd }: { onAdd: (d: EffectDef) => void }) {
   const [name, setName] = useState("");
@@ -179,7 +190,7 @@ const OPTIONS: { v: Choice; label: string }[] = [
   { v: "dis", label: "Disadvantage" },
 ];
 
-function Choose({ label, value, onChange }: { label: string; value: Choice; onChange: (v: Choice) => void }) {
+export function Choose({ label, value, onChange }: { label: string; value: Choice; onChange: (v: Choice) => void }) {
   return (
     <div className="flex items-center gap-2">
       <span className="w-24 shrink-0 text-[12px] text-muted">{label}</span>

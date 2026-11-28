@@ -1,20 +1,23 @@
-import type { Ability } from "./types";
+import type { Ability, Item, Skill } from "./types";
 
 export type Mode = "adv" | "dis";
 export type RollKind = "attack" | "check" | "save" | "initiative";
+type Base = "attack" | "check" | "save";
 
 export interface EffectDef {
   key: string;
   name: string;
   text: string;
-  group: "condition" | "effect" | "custom";
+  group: "condition" | "effect" | "custom" | "item";
   attack?: Mode;
   check?: Mode;
   save?: Mode;
   saveOnly?: Ability[];
+  checkOnly?: Skill[];
   initiative?: Mode;
   autoFail?: Ability[];
-  dice?: Partial<Record<"attack" | "check" | "save", string>>;
+  dice?: Partial<Record<Base, string>>;
+  flat?: Partial<Record<Base, number>>;
   speedZero?: boolean;
 }
 
@@ -179,26 +182,41 @@ export interface D20Mods {
   dis: string[];
   dice: { expr: string; source: string }[];
   flat: number;
+  flatParts: { n: number; source: string }[];
   autoFail: string[];
 }
 
-export function d20Mods(effects: ActiveEffect[], exhaustion: number, kind: RollKind, ability?: Ability): D20Mods {
-  const m: D20Mods = { adv: [], dis: [], dice: [], flat: -2 * exhaustion, autoFail: [] };
-  const base = kind === "initiative" ? "check" : kind;
+export function d20Mods(
+  effects: ActiveEffect[],
+  exhaustion: number,
+  kind: RollKind,
+  ability?: Ability,
+  skill?: Skill,
+): D20Mods {
+  const m: D20Mods = { adv: [], dis: [], dice: [], flat: 0, flatParts: [], autoFail: [] };
+  const addFlat = (n: number, source: string) => {
+    m.flat += n;
+    m.flatParts.push({ n, source });
+  };
+  if (exhaustion) addFlat(-2 * exhaustion, "Exhaustion");
+  const base: Base = kind === "initiative" ? "check" : kind;
   for (const { def } of effects) {
     const apply = (mode?: Mode) => {
       if (mode === "adv") m.adv.push(def.name);
       if (mode === "dis") m.dis.push(def.name);
     };
-    if (base === "save") {
-      if (ability && def.autoFail?.includes(ability)) m.autoFail.push(def.name);
-      if (!def.saveOnly || (ability && def.saveOnly.includes(ability))) apply(def.save);
-    } else {
+    if (base === "save" && ability && def.autoFail?.includes(ability)) m.autoFail.push(def.name);
+    const limited =
+      (base === "save" && def.saveOnly && !(ability && def.saveOnly.includes(ability))) ||
+      (base === "check" && def.checkOnly && !(skill && def.checkOnly.includes(skill)));
+    if (!limited) {
       apply(def[base]);
+      const extra = def.dice?.[base];
+      if (extra) m.dice.push({ expr: extra, source: def.name });
+      const flat = def.flat?.[base];
+      if (flat) addFlat(flat, def.name);
     }
     if (kind === "initiative") apply(def.initiative);
-    const extra = def.dice?.[base];
-    if (extra) m.dice.push({ expr: extra, source: def.name });
   }
   return m;
 }
@@ -213,14 +231,28 @@ export function speedOf(base: number, effects: ActiveEffect[], exhaustion: numbe
 
 const modeWord = { adv: "advantage", dis: "disadvantage" };
 
+const skillWord = (s: string) => s.replace(/([A-Z])/g, " $1").replace(/^./, (x) => x.toUpperCase());
+
 export function summarize(def: EffectDef): string {
   const parts: string[] = [];
+  const checks = def.checkOnly ? def.checkOnly.map(skillWord).join("/") : "Checks";
   if (def.attack) parts.push(`Attacks: ${modeWord[def.attack]}`);
-  if (def.check) parts.push(`Checks: ${modeWord[def.check]}`);
+  if (def.check) parts.push(`${checks}: ${modeWord[def.check]}`);
   if (def.save) parts.push(`${def.saveOnly ? def.saveOnly.map((a) => a.toUpperCase()).join("/") + " saves" : "Saves"}: ${modeWord[def.save]}`);
   if (def.autoFail) parts.push(`${def.autoFail.map((a) => a.toUpperCase()).join("/")} saves fail`);
   if (def.initiative && def.initiative !== def.check) parts.push(`Initiative: ${modeWord[def.initiative]}`);
   for (const [k, v] of Object.entries(def.dice ?? {})) parts.push(`${v.startsWith("-") ? v : `+${v}`} ${k}s`);
+  for (const [k, v] of Object.entries(def.flat ?? {})) {
+    if (!v) continue;
+    const what = k === "check" ? checks.toLowerCase() : k === "save" && def.saveOnly ? `${def.saveOnly.map((a) => a.toUpperCase()).join("/")} saves` : `${k}s`;
+    parts.push(`${v > 0 ? "+" : ""}${v} ${what}`);
+  }
   if (def.speedZero) parts.push("Speed 0");
   return parts.join(", ") || "No roll changes";
+}
+
+export function itemEffects(items: Item[]): ActiveEffect[] {
+  return items
+    .filter((i) => i.equipped && i.qty > 0 && i.effect)
+    .map((i) => ({ id: `item-${i.id}`, def: { ...i.effect!, name: i.name, group: "item" as const } }));
 }

@@ -1,5 +1,5 @@
 import Dexie, { type Table } from "dexie";
-import type { Character, Ev, LocalEvent } from "./types";
+import type { Character, Ev, LibraryItem, LocalEvent } from "./types";
 import { sample } from "./sample";
 
 interface Meta {
@@ -10,6 +10,7 @@ interface Meta {
 class Store extends Dexie {
   characters!: Table<Character, string>;
   log!: Table<LocalEvent, string>;
+  library!: Table<LibraryItem, string>;
   meta!: Table<Meta, string>;
 
   constructor() {
@@ -24,6 +25,7 @@ class Store extends Dexie {
         await tx.table("meta").put({ k: "pendingChars", v: ids });
       });
     this.version(3).stores({ events: null });
+    this.version(4).stores({ library: "id" });
   }
 }
 
@@ -69,4 +71,10 @@ export async function seed() {
   await db.characters.put(sample);
   const pending = await getMeta<string[]>("pendingChars", []);
   await setMeta("pendingChars", [...new Set([...pending, sample.id])]);
+}
+
+export async function saveLibraryItem(item: LibraryItem) {
+  await db.library.put({ ...item, updatedAt: Date.now() });
+  const pending = await getMeta<string[]>("pendingLibrary", []);
+  await setMeta("pendingLibrary", [...new Set([...pending, item.id])]);
 }

@@ -9,7 +9,7 @@ import { Btn, Sheet } from "./kit";
 import { Die } from "./dice";
 import { Term, useTip } from "./tips";
 import { useToast } from "./toast";
-import { ModeTags, useD20, useMods } from "./roller";
+import { ModeTags, allEffects, useD20, useMods } from "./roller";
 import { EffectsBar } from "./Effects";
 import { speedOf } from "../model/effects";
 import { armorClass } from "../model/items";
@@ -21,7 +21,7 @@ export function Header({ c, s, send }: { c: Character; s: SheetState; send: Send
   const conc = c.spells.find((x) => x.id === s.concentration);
   const dc = spellDc(c);
   const atk = spellAttack(c);
-  const speed = speedOf(c.speed, s.effects, s.exhaustion);
+  const speed = speedOf(c.speed, allEffects(s), s.exhaustion);
   const ac = armorClass(c, s.items);
 
   const rollInit = () => d20("Initiative", initiative(c), "initiative", "dex");

@@ -1,7 +1,7 @@
-import type { Attack, Character, Item, WeaponStats } from "./types";
+import type { Attack, Character, Item, ItemTemplate, LibraryItem, WeaponStats } from "./types";
+import { summarize, type EffectDef } from "./effects";
 import { abilityMod, profBonus, sign } from "./rules";
 
-export type ItemTemplate = Omit<Item, "id" | "qty">;
 
 const armor = (name: string, base: number, type: "light" | "medium" | "heavy"): ItemTemplate => ({
   name,
@@ -16,6 +16,8 @@ const weapon = (name: string, damage: string, damageType: string, extra: Partial
 });
 
 const ranged = (range: string) => ({ ranged: true, range });
+
+const magic = (key: string, name: string, def: Partial<EffectDef>): EffectDef => ({ key, name, text: "", group: "item", ...def });
 
 // Values from the SRD 5.2 equipment tables.
 export const ITEM_CATALOG: ItemTemplate[] = [
@@ -66,12 +68,91 @@ export const ITEM_CATALOG: ItemTemplate[] = [
   weapon("Hand Crossbow", "1d6", "piercing", ranged("30/120 ft")),
   weapon("Heavy Crossbow", "1d10", "piercing", ranged("100/400 ft")),
   weapon("Longbow", "1d8", "piercing", ranged("150/600 ft")),
+  ...[
+    "Backpack",
+    "Bedroll",
+    "Rope",
+    "Torch",
+    "Rations",
+    "Waterskin",
+    "Tinderbox",
+    "Lantern",
+    "Oil",
+    "Crowbar",
+    "Caltrops",
+    "Ball Bearings",
+    "Chalk",
+    "Ink and Quill",
+    "Thieves' Tools",
+    "Healer's Kit",
+    "Holy Symbol",
+    "Component Pouch",
+    "Arcane Focus",
+    "Druidic Focus",
+    "Arrows",
+    "Bolts",
+    "Quiver",
+  ].map((name): ItemTemplate => ({ name, kind: "gear" })),
+  { name: "Potion of Healing", kind: "gear", description: "Drink to regain 2d4 + 2 HP." },
+  { name: "Potion of Greater Healing", kind: "gear", description: "Drink to regain 4d4 + 4 HP." },
+  {
+    name: "Cloak of Protection",
+    kind: "gear",
+    bonus: 1,
+    description: "Requires attunement. +1 to Armor Class and saving throws.",
+    effect: magic("cloak-of-protection", "Cloak of Protection", { flat: { save: 1 } }),
+  },
+  {
+    name: "Ring of Protection",
+    kind: "gear",
+    bonus: 1,
+    description: "Requires attunement. +1 to Armor Class and saving throws.",
+    effect: magic("ring-of-protection", "Ring of Protection", { flat: { save: 1 } }),
+  },
+  {
+    name: "Stone of Good Luck",
+    kind: "gear",
+    description: "Requires attunement. +1 to ability checks and saving throws.",
+    effect: magic("stone-of-good-luck", "Stone of Good Luck", { flat: { check: 1, save: 1 } }),
+  },
+  {
+    name: "Boots of Elvenkind",
+    kind: "gear",
+    description: "Your steps make no sound. Advantage on Dexterity (Stealth) checks.",
+    effect: magic("boots-of-elvenkind", "Boots of Elvenkind", { check: "adv", checkOnly: ["stealth"] }),
+  },
+  {
+    name: "Eyes of the Eagle",
+    kind: "gear",
+    description: "Requires attunement. Advantage on Wisdom (Perception) checks that rely on sight.",
+    effect: magic("eyes-of-the-eagle", "Eyes of the Eagle", { check: "adv", checkOnly: ["perception"] }),
+  },
+  {
+    name: "Gloves of Thievery",
+    kind: "gear",
+    description: "+5 to Dexterity (Sleight of Hand) checks and checks to pick locks.",
+    effect: magic("gloves-of-thievery", "Gloves of Thievery", { flat: { check: 5 }, checkOnly: ["sleightOfHand"] }),
+  },
+  {
+    name: "Sentinel Shield",
+    kind: "shield",
+    description: "Advantage on initiative and Wisdom (Perception) checks.",
+    effect: magic("sentinel-shield", "Sentinel Shield", { initiative: "adv", check: "adv", checkOnly: ["perception"] }),
+  },
 ];
 
-export function searchCatalog(query: string) {
+export interface CatalogMatch {
+  template: ItemTemplate;
+  libraryId?: string;
+}
+
+export function searchCatalog(query: string, library: LibraryItem[]): CatalogMatch[] {
   const q = query.trim().toLowerCase();
   if (q.length < 2) return [];
-  return ITEM_CATALOG.filter((t) => t.name.toLowerCase().includes(q)).slice(0, 6);
+  const hit = (t: ItemTemplate) => t.name.toLowerCase().includes(q);
+  const campaign = library.filter(hit).map(({ id, updatedAt, ...template }) => ({ template, libraryId: id }));
+  const srd = ITEM_CATALOG.filter(hit).map((template) => ({ template }));
+  return [...campaign, ...srd].slice(0, 8);
 }
 
 const dexCap = { light: Infinity, medium: 2, heavy: 0 };
@@ -122,8 +203,10 @@ export function weaponAttacks(c: Character, items: Item[]): Attack[] {
   });
 }
 
-export function itemSummary(i: Item) {
-  const magic = i.bonus ? `+${i.bonus} magic` : "";
+export function itemSummary(i: ItemTemplate) {
+  const bonusText = i.bonus ? (i.kind === "gear" ? `+${i.bonus} AC` : `+${i.bonus} magic`) : "";
+  const effectText = i.effect ? summarize(i.effect) : "";
+  const magic = [bonusText, effectText].filter(Boolean).join(", ");
   const join = (...xs: string[]) => xs.filter(Boolean).join(", ");
   if (i.kind === "armor" && i.armor) {
     const dex = i.armor.type === "heavy" ? "" : i.armor.type === "medium" ? " + Dex (max 2)" : " + Dex";
