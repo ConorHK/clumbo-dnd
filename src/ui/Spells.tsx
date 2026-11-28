@@ -9,17 +9,23 @@ import { Term } from "./tips";
 
 const levelName = (l: number) => (l === 0 ? "Cantrips" : `Level ${l}`);
 
-export const isReady = (sp: Spell, s: SheetState) => sp.level === 0 || !!sp.alwaysPrepared || s.prepared.includes(sp.id);
+const DAILY_PREP = ["cleric", "druid", "paladin", "wizard"];
 
-const preparedCount = (s: SheetState) =>
-  s.spells.filter((sp) => sp.level > 0 && !sp.alwaysPrepared && s.prepared.includes(sp.id)).length;
+export const preparesDaily = (c: Character) => DAILY_PREP.includes(c.className.toLowerCase());
+
+export const isReady = (sp: Spell, s: SheetState, c: Character) =>
+  !preparesDaily(c) || sp.level === 0 || !!sp.alwaysPrepared || s.prepared.includes(sp.id);
+
+const preparedCount = (s: SheetState, c: Character) =>
+  s.spells.filter((sp) => sp.level > 0 && !sp.alwaysPrepared && isReady(sp, s, c)).length;
 
 export function Spells({ c, s, send }: { c: Character; s: SheetState; send: Send }) {
   const [managing, setManaging] = useState(false);
   const [adding, setAdding] = useState(false);
-  const shown = managing ? s.spells : s.spells.filter((sp) => isReady(sp, s));
+  const shown = managing ? s.spells : s.spells.filter((sp) => isReady(sp, s, c));
   const levels = [...new Set(shown.map((x) => x.level))].sort((a, b) => a - b);
-  const count = preparedCount(s);
+  const count = preparedCount(s, c);
+  const daily = preparesDaily(c);
   const full = c.preparedMax !== undefined && count >= c.preparedMax;
 
   return (
@@ -40,7 +46,11 @@ export function Spells({ c, s, send }: { c: Character; s: SheetState; send: Send
         <div className="flex items-baseline gap-2 px-3 py-2.5">
           <span className="text-xl font-semibold tabular-nums">{count}</span>
           {c.preparedMax !== undefined && <span className="text-[13px] text-muted">of {c.preparedMax} prepared</span>}
-          {managing && <span className="ml-auto text-[11px] text-faint">Tick the spells you want ready today.</span>}
+          {managing && (
+            <span className="ml-auto text-[11px] text-faint">
+              {daily ? "Tick the spells you want ready today." : "Remove a spell to make room for a new one."}
+            </span>
+          )}
         </div>
       </Card>
       {levels.map((l) => {
@@ -66,7 +76,7 @@ export function Spells({ c, s, send }: { c: Character; s: SheetState; send: Send
                 .filter((x) => x.level === l)
                 .map((sp) =>
                   managing ? (
-                    <ManageRow key={sp.id} sp={sp} on={isReady(sp, s)} full={full} send={send} />
+                    <ManageRow key={sp.id} sp={sp} on={isReady(sp, s, c)} full={full} daily={daily} send={send} />
                   ) : (
                     <SpellRow key={sp.id} c={c} s={s} sp={sp} send={send} />
                   ),
@@ -80,13 +90,13 @@ export function Spells({ c, s, send }: { c: Character; s: SheetState; send: Send
   );
 }
 
-function ManageRow({ sp, on, full, send }: { sp: Spell; on: boolean; full: boolean; send: Send }) {
+function ManageRow({ sp, on, full, daily, send }: { sp: Spell; on: boolean; full: boolean; daily: boolean; send: Send }) {
   const locked = !!sp.alwaysPrepared;
-  const cantrip = sp.level === 0;
+  const plain = sp.level === 0 || !daily;
   const blocked = !on && full;
   return (
     <div className="flex items-center gap-3 px-3 py-2">
-      {cantrip ? (
+      {plain ? (
         <span className="flex-1 text-[13px] font-medium">{sp.name}</span>
       ) : (
         <button
@@ -157,10 +167,12 @@ function SpellPicker({ c, s, send, full, onClose }: {
       )
     : [];
 
+  const daily = preparesDaily(c);
   const learn = (sp: Spell) => {
     send({ t: "learn", spell: sp });
-    if (sp.level > 0 && !full) send({ t: "prepare", spellId: sp.id, on: true });
+    if (daily && sp.level > 0 && !full) send({ t: "prepare", spellId: sp.id, on: true });
   };
+  const blocked = (sp: Spell) => !daily && full && sp.level > 0;
 
   return (
     <Sheet open onClose={onClose} title={allClasses ? "Add spells from any class" : `Add ${c.className} spells`}>
@@ -183,6 +195,9 @@ function SpellPicker({ c, s, send, full, onClose }: {
             </button>
           ))}
         </div>
+        {!daily && full && (
+          <p className="text-[11px] text-faint">You have {c.preparedMax} spells, your limit. Remove one under Change to add another.</p>
+        )}
         <label className="flex items-center gap-2 text-[12px] text-muted">
           <input type="checkbox" checked={allClasses} onChange={(e) => setAllClasses(e.target.checked)} />
           Show spells from every class, for feats like Magic Initiate
@@ -204,8 +219,8 @@ function SpellPicker({ c, s, send, full, onClose }: {
                   {levelName(sp.level)} / {sp.school} / {sp.castingTime}
                 </div>
               </button>
-              <Btn className="h-7" disabled={known.has(sp.id)} onClick={() => learn(sp)}>
-                {known.has(sp.id) ? "Added" : "Add"}
+              <Btn className="h-7" disabled={known.has(sp.id) || blocked(sp)} onClick={() => learn(sp)}>
+                {known.has(sp.id) ? "Added" : blocked(sp) ? "Full" : "Add"}
               </Btn>
             </div>
             {open === sp.id && <SpellDetails sp={sp} />}

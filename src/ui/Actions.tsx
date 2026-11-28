@@ -16,7 +16,7 @@ export function Actions({ c, s, send }: { c: Character; s: SheetState; send: Sen
   const d20 = useD20();
   const attackMods = useMods("attack");
   const quick = s.spells.filter(
-    (x) => isReady(x, s) && (x.level === 0 || x.castingTime.includes("bonus") || x.castingTime.includes("reaction")),
+    (x) => isReady(x, s, c) && (x.level === 0 || x.castingTime.includes("bonus") || x.castingTime.includes("reaction")),
   );
 
   const attacks = [...c.attacks, ...weaponAttacks(c, s.items)]

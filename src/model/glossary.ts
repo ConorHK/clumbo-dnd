@@ -35,7 +35,7 @@ export const GLOSSARY: Record<string, string> = {
   Languages: "Languages you speak, read and write.",
   Feat: "A special talent you chose, like Alert. Gained from background, species or level ups.",
   "Prepared Spells":
-    "The spells you have ready to cast today. Change them after a long rest. Always prepared spells and cantrips do not count toward the limit.",
+    "The spells you have ready to cast. Clerics, druids, paladins and wizards can change them after a long rest; other classes swap them as they level up. Cantrips and Always spells do not count toward the limit.",
   Advantage: "Roll two d20s and keep the higher one.",
   Disadvantage: "Roll two d20s and keep the lower one. Advantage and disadvantage cancel out.",
   Finesse: "A light, precise weapon, like a rapier. Attack with Strength or Dexterity, whichever is higher.",
