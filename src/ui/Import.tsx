@@ -1,4 +1,144 @@
-// Placeholder until the D&D Beyond PDF importer lands.
+import { useRef, useState } from "react";
+import { db, getMeta, setMeta } from "../model/db";
+import { scheduleSync } from "../model/sync";
+import { ABILITIES, mod, sign } from "../model/rules";
+import type { Character } from "../model/types";
+import { Btn, Card } from "./kit";
+import { href } from "./route";
+
+interface Parsed {
+  character: Character;
+  warnings: string[];
+}
+
+async function upload(file: File): Promise<Parsed> {
+  const res = await fetch("/api/import/pdf", {
+    method: "POST",
+    headers: { "content-type": "application/pdf" },
+    body: file,
+  });
+  const body = await res.json().catch(() => ({ error: "Could not reach the server." }));
+  if (!res.ok) throw new Error(body.error ?? "Could not read this PDF.");
+  return body as Parsed;
+}
+
+async function save(c: Character) {
+  await db.characters.put(c);
+  const pending = await getMeta<string[]>("pendingChars", []);
+  await setMeta("pendingChars", [...new Set([...pending, c.id])]);
+  scheduleSync();
+}
+
+function Stat({ label, value }: { label: string; value: string | number }) {
+  return (
+    <div className="rounded-lg bg-raised px-2 py-1.5">
+      <div className="text-[11px] text-muted">{label}</div>
+      <div className="text-[14px] font-semibold tabular-nums">{value}</div>
+    </div>
+  );
+}
+
+function Preview({ data, onAdd, onCancel, busy }: { data: Parsed; onAdd: () => void; onCancel: () => void; busy: boolean }) {
+  const c = data.character;
+  return (
+    <div className="flex flex-col gap-3">
+      <div>
+        <div className="text-[15px] font-semibold">{c.name}</div>
+        <div className="text-[13px] text-muted">
+          {c.race} {c.className} {c.level}
+          {c.subclass ? `, ${c.subclass}` : ""}
+        </div>
+      </div>
+      <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+        <Stat label="Hit points" value={c.maxHp} />
+        <Stat label="Armor Class" value={c.ac} />
+        <Stat label="Speed" value={`${c.speed} ft`} />
+        <Stat label="Gold" value={c.gold} />
+      </div>
+      <div className="grid grid-cols-3 gap-2 sm:grid-cols-6">
+        {ABILITIES.map((a) => (
+          <Stat key={a.id} label={a.name} value={`${c.abilities[a.id]} (${sign(mod(c.abilities[a.id]))})`} />
+        ))}
+      </div>
+      <div className="grid grid-cols-3 gap-2">
+        <Stat label="Spells" value={c.spells.length} />
+        <Stat label="Items" value={c.items.length} />
+        <Stat label="Attacks" value={c.attacks.length} />
+      </div>
+      {data.warnings.length > 0 && (
+        <div className="rounded-lg border border-warn/40 bg-warn/10 px-3 py-2 text-[13px]">
+          <div className="mb-1 font-medium text-warn">Check these after you add the character</div>
+          <ul className="list-disc pl-4 text-muted">
+            {data.warnings.map((w) => (
+              <li key={w}>{w}</li>
+            ))}
+          </ul>
+        </div>
+      )}
+      <div className="flex gap-2">
+        <Btn variant="accent" onClick={onAdd} disabled={busy}>
+          Add character
+        </Btn>
+        <Btn variant="ghost" onClick={onCancel} disabled={busy}>
+          Cancel
+        </Btn>
+      </div>
+    </div>
+  );
+}
+
 export function ImportCard() {
-  return null;
+  const input = useRef<HTMLInputElement>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [parsed, setParsed] = useState<Parsed | null>(null);
+
+  const pick = async (file: File | undefined) => {
+    if (!file) return;
+    setBusy(true);
+    setError(null);
+    setParsed(null);
+    try {
+      setParsed(await upload(file));
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Could not read this PDF.");
+    } finally {
+      setBusy(false);
+      if (input.current) input.current.value = "";
+    }
+  };
+
+  const add = async () => {
+    if (!parsed) return;
+    setBusy(true);
+    await save(parsed.character);
+    location.hash = href.sheet(parsed.character.id);
+  };
+
+  return (
+    <Card title="Import a character">
+      <div className="flex flex-col gap-3 p-3">
+        {parsed ? (
+          <Preview data={parsed} onAdd={add} onCancel={() => setParsed(null)} busy={busy} />
+        ) : (
+          <>
+            <p className="text-[13px] text-muted">Upload a PDF exported from D&D Beyond.</p>
+            <div>
+              <input
+                ref={input}
+                type="file"
+                accept="application/pdf,.pdf"
+                className="hidden"
+                onChange={(e) => pick(e.target.files?.[0])}
+              />
+              <Btn onClick={() => input.current?.click()} disabled={busy}>
+                {busy ? "Reading PDF..." : "Choose PDF"}
+              </Btn>
+            </div>
+          </>
+        )}
+        {error && <p className="text-[13px] text-danger">{error}</p>}
+      </div>
+    </Card>
+  );
 }

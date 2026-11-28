@@ -2,6 +2,7 @@ import { Database } from "bun:sqlite";
 import { mkdirSync } from "node:fs";
 import type { Server } from "bun";
 import type { Campaign, Character, LibraryItem, SyncRequest, SyncResponse, WireEvent } from "./src/model/types";
+import { importPdf, readPacks } from "./src/import/ddb-pdf";
 
 const host = process.env.HOST ?? "127.0.0.1";
 const port = Number(process.env.PORT ?? 8123);
@@ -97,7 +98,19 @@ function broadcast(msg: string) {
 
 setInterval(() => broadcast(": ping\n\n"), 20000);
 
+async function importRoute(req: Request) {
+  const data = new Uint8Array(await req.arrayBuffer());
+  if (!data.length) return Response.json({ error: "Choose a PDF to upload." }, { status: 400 });
+  if (data.length > 20_000_000) return Response.json({ error: "This PDF is over 20 MB." }, { status: 413 });
+  try {
+    return Response.json(await importPdf(data, await readPacks()));
+  } catch (e) {
+    return Response.json({ error: e instanceof Error ? e.message : "Could not read this PDF." }, { status: 422 });
+  }
+}
+
 async function api(req: Request, path: string, server: Server<undefined>) {
+  if (path === "/api/import/pdf" && req.method === "POST") return importRoute(req);
   if (path === "/api/sync" && req.method === "POST") {
     const body = (await req.json()) as SyncRequest;
     const changed = write(body.characters ?? [], body.events ?? [], body.library ?? [], body.campaigns ?? []);
