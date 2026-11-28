@@ -1,4 +1,4 @@
-import type { Ability, Character, LevelSnapshot } from "./types";
+import type { Ability, Character } from "./types";
 import type { ClassData, ContentPack, FeatureData, SubclassData } from "./content";
 import { mod } from "./rules";
 
@@ -39,16 +39,6 @@ export interface LevelChoice {
   asi?: Partial<Record<Ability, number>>;
 }
 
-const snapshot = (c: Character): LevelSnapshot => ({
-  level: c.level,
-  maxHp: c.maxHp,
-  abilities: c.abilities,
-  slots: c.slots,
-  ...(c.preparedMax !== undefined && { preparedMax: c.preparedMax }),
-  ...(c.subclass && { subclass: c.subclass }),
-  featureCount: c.features.length,
-});
-
 export function applyLevel(c: Character, packs: ContentPack[], cls: ClassData, choice: LevelChoice): Character {
   const to = c.level + 1;
   const row = cls.levels[to - 1];
@@ -76,37 +66,6 @@ export function applyLevel(c: Character, packs: ContentPack[], cls: ClassData, c
         .filter((f) => !/ability score improvement/i.test(f.name))
         .map((f) => ({ name: f.name, source: `${f.subclass ?? cls.name} ${to}`, text: f.text })),
     ],
-    levelHistory: [...(c.levelHistory ?? []), snapshot(c)],
   };
 }
 
-export const hasExactUndo = (c: Character) => c.levelHistory?.at(-1)?.level === c.level - 1;
-
-// Without a saved snapshot, rebuild the previous level from the rules; HP must then be confirmed by the player.
-export function undoLevel(c: Character, cls: ClassData, hpLost: number): Character {
-  const prev = c.level - 1;
-  const last = c.levelHistory?.at(-1);
-  const base = { ...c, rev: (c.rev ?? 0) + 1, levelHistory: c.levelHistory?.slice(0, -1) };
-  if (last && last.level === prev) {
-    return {
-      ...base,
-      level: last.level,
-      maxHp: last.maxHp,
-      abilities: last.abilities,
-      slots: last.slots,
-      preparedMax: last.preparedMax,
-      subclass: last.subclass,
-      features: c.features.slice(0, last.featureCount),
-    };
-  }
-  const row = cls.levels[prev - 1];
-  const sources = new Set([`${cls.name} ${c.level}`, ...(c.subclass ? [`${c.subclass} ${c.level}`] : [])]);
-  return {
-    ...base,
-    level: prev,
-    maxHp: Math.max(1, c.maxHp - hpLost),
-    slots: row?.slots.length ? row.slots : c.slots,
-    preparedMax: row?.prepared ?? c.preparedMax,
-    features: c.features.filter((f) => !sources.has(f.source)),
-  };
-}

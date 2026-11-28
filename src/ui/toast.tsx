@@ -8,6 +8,7 @@ interface Note {
   text: string;
   detail?: string;
   undo?: () => void;
+  ms?: number;
 }
 
 interface RollNote {
@@ -47,7 +48,7 @@ export function ToastHost({ children }: { children: ReactNode }) {
     [dismiss],
   );
 
-  const show = useCallback<Show>((t) => add({ ...t, kind: "note", id: ++next }, 4000), [add]);
+  const show = useCallback<Show>((t) => add({ ...t, kind: "note", id: ++next }, t.ms ?? 4000), [add]);
   const roll = useCallback<RollFn>(
     (label, expr) => {
       const result = rollExpr(expr);

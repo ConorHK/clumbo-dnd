@@ -5,6 +5,9 @@ import { GLOSSARY } from "../model/glossary";
 import type { Send } from "./App";
 import { Btn, Card, Pips } from "./kit";
 import { Term, useTip } from "./tips";
+import { useToast } from "./toast";
+import { saveCharacter } from "../model/db";
+import { scheduleSync } from "../model/sync";
 
 function sourceText(c: Character, source: string) {
   const level = source.match(/^(.+) (\d+)$/);
@@ -34,7 +37,17 @@ function TipButton({ title, text, className, children }: {
   );
 }
 
-export function Features({ c, s, send }: { c: Character; s: SheetState; send: Send }) {
+export function Features({ c, s, send, editable }: { c: Character; s: SheetState; send: Send; editable: boolean }) {
+  const toast = useToast();
+  const remove = async (i: number) => {
+    const f = c.features[i]!;
+    await saveCharacter({ ...c, features: c.features.filter((_, j) => j !== i), rev: (c.rev ?? 0) + 1 });
+    scheduleSync();
+    toast({
+      text: `Removed ${f.name}`,
+      undo: () => saveCharacter({ ...c, rev: (c.rev ?? 0) + 2 }).then(() => scheduleSync()),
+    });
+  };
   return (
     <div className="flex flex-col gap-4">
       {c.resources.length > 0 && (
@@ -70,13 +83,25 @@ export function Features({ c, s, send }: { c: Character; s: SheetState; send: Se
       )}
       <Card title={<Term k="Features">Features and traits</Term>}>
         <div className="divide-y divide-line">
-          {c.features.map((f) => (
-            <div key={f.name} className="px-3 py-2.5">
+          {c.features.map((f, i) => (
+            <div key={`${f.name}-${i}`} className="px-3 py-2.5">
               <div className="flex items-baseline justify-between gap-2">
                 <span className="text-[13px] font-medium">{f.name}</span>
-                <TipButton title={f.source} text={sourceText(c, f.source)} className="shrink-0 text-[11px] text-faint">
-                  {f.source}
-                </TipButton>
+                <span className="flex shrink-0 items-baseline gap-2">
+                  <TipButton title={f.source} text={sourceText(c, f.source)} className="text-[11px] text-faint">
+                    {f.source}
+                  </TipButton>
+                  {editable && (
+                    <button
+                      type="button"
+                      title={`Remove ${f.name}`}
+                      onClick={() => remove(i)}
+                      className="text-[12px] text-faint hover:text-danger"
+                    >
+                      x
+                    </button>
+                  )}
+                </span>
               </div>
               <p className="mt-0.5 text-[13px] leading-relaxed text-muted">{f.text}</p>
             </div>
