@@ -3,6 +3,9 @@ import type { ContentPack } from "./content";
 import { applyLevel, averageHp, classFor, featuresAt, grantsAsi, subclassesFor } from "./progression";
 import { buildCharacter, finalScores, type Draft } from "./create";
 import { sample } from "./sample";
+import { featureOptions } from "./options";
+import { ridersFor } from "./riders";
+import { derive } from "./reduce";
 
 const pack = (await Bun.file(`${import.meta.dir}/../../public/packs/srd-5.2.json`).json()) as ContentPack;
 const packs = [pack];
@@ -63,4 +66,26 @@ test("level 7 drops the subclass marker and adds the Hunter feature", () => {
   const added = next.features.slice(sample.features.length).map((f) => f.name);
   expect(added.some((n) => /subclass/i.test(n))).toBe(false);
   expect(added).toContain("Defensive Tactics");
+});
+
+test("lasting feature choices parse from the text, per-use effects do not", () => {
+  const byName = (n: string) => pack.features!.find((f) => f.name === n)!;
+  expect(featureOptions(byName("Defensive Tactics").text).options.map((o) => o.name)).toEqual(["Escape the Horde", "Multiattack Defense"]);
+  expect(featureOptions(byName("Fast Hands").text).options).toEqual([]);
+});
+
+test("level up stores the chosen option", () => {
+  const next = applyLevel(sample, packs, ranger, { hp: 7, options: { "Defensive Tactics": "Multiattack Defense" } });
+  expect(next.features.find((f) => f.name === "Defensive Tactics")?.choice).toBe("Multiattack Defense");
+});
+
+test("a chosen option can be a damage rider", () => {
+  const prey = pack.features!.find((f) => f.name === "Hunter's Prey")!;
+  const withChoice = (choice: string) => ({
+    ...sample,
+    features: [{ name: prey.name, source: "Hunter 3", text: prey.text, choice }],
+  });
+  const state = derive(sample, []);
+  expect(ridersFor(withChoice("Colossus Slayer"), state).map((r) => r.name)).toContain("Colossus Slayer");
+  expect(ridersFor(withChoice("Horde Breaker"), state).some((r) => r.name === "Horde Breaker")).toBe(false);
 });

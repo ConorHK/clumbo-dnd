@@ -33,8 +33,9 @@ export function ridersFor(c: Character, s: SheetState): Rider[] {
     .filter((sp) => SPELL_RIDERS[sp.id])
     .map((sp) => ({ ...SPELL_RIDERS[sp.id]!, id: sp.id, name: sp.name, spellId: sp.id }));
   const fromFeatures = c.features.flatMap((f) => {
-    const key = Object.keys(FEATURE_RIDERS).find((k) => f.name.toLowerCase().includes(k));
-    return key ? [{ ...FEATURE_RIDERS[key]!, id: `feature-${key}`, name: f.name.replace(/^.*?:\s*/, "") }] : [];
+    const key = Object.keys(FEATURE_RIDERS).find((k) => `${f.name} ${f.choice ?? ""}`.toLowerCase().includes(k));
+    const name = f.choice ?? f.name.replace(/^.*?:\s*/, "");
+    return key ? [{ ...FEATURE_RIDERS[key]!, id: `feature-${key}`, name }] : [];
   });
   return [...fromSpells, ...fromFeatures];
 }

@@ -112,6 +112,7 @@ export interface Feature {
   name: string;
   source: string;
   text: string;
+  choice?: string;
 }
 
 export interface Character {

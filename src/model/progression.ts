@@ -37,6 +37,8 @@ export interface LevelChoice {
   hp: number;
   subclass?: string;
   asi?: Partial<Record<Ability, number>>;
+  // Chosen option per gained feature name, for features like Defensive Tactics.
+  options?: Record<string, string>;
 }
 
 export function applyLevel(c: Character, packs: ContentPack[], cls: ClassData, choice: LevelChoice): Character {
@@ -64,7 +66,12 @@ export function applyLevel(c: Character, packs: ContentPack[], cls: ClassData, c
       ...c.features,
       ...gained
         .filter((f) => !/ability score improvement/i.test(f.name))
-        .map((f) => ({ name: f.name, source: `${f.subclass ?? cls.name} ${to}`, text: f.text })),
+        .map((f) => ({
+          name: f.name,
+          source: `${f.subclass ?? cls.name} ${to}`,
+          text: f.text,
+          ...(choice.options?.[f.name] && { choice: choice.options[f.name] }),
+        })),
     ],
   };
 }

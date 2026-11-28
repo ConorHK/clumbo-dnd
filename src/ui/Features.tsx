@@ -1,5 +1,6 @@
 import { useState } from "react";
-import type { Character } from "../model/types";
+import type { Character, Feature } from "../model/types";
+import { featureOptions } from "../model/options";
 import type { SheetState } from "../model/reduce";
 import { GLOSSARY } from "../model/glossary";
 import type { Send } from "./App";
@@ -39,6 +40,12 @@ function TipButton({ title, text, className, children }: {
 
 export function Features({ c, s, send, editable }: { c: Character; s: SheetState; send: Send; editable: boolean }) {
   const toast = useToast();
+  const choose = async (i: number, choice: string) => {
+    const f = c.features[i]!;
+    await saveCharacter({ ...c, features: c.features.map((x, j) => (j === i ? { ...x, choice } : x)), rev: (c.rev ?? 0) + 1 });
+    scheduleSync();
+    toast({ text: `${f.name}: ${choice}` });
+  };
   const remove = async (i: number) => {
     const f = c.features[i]!;
     await saveCharacter({ ...c, features: c.features.filter((_, j) => j !== i), rev: (c.rev ?? 0) + 1 });
@@ -103,7 +110,7 @@ export function Features({ c, s, send, editable }: { c: Character; s: SheetState
                   )}
                 </span>
               </div>
-              <p className="mt-0.5 text-[13px] leading-relaxed text-muted">{f.text}</p>
+              <FeatureBody feature={f} editable={editable} onChoose={(choice) => choose(i, choice)} />
             </div>
           ))}
         </div>
@@ -187,5 +194,41 @@ function EditableText({ title, value, empty, onSave }: {
         </button>
       )}
     </Card>
+  );
+}
+
+function FeatureBody({ feature, editable, onChoose }: {
+  feature: Feature;
+  editable: boolean;
+  onChoose: (choice: string) => void;
+}) {
+  const { intro, options, after } = featureOptions(feature.text);
+  if (!options.length) return <p className="mt-0.5 whitespace-pre-line text-[13px] leading-relaxed text-muted">{feature.text}</p>;
+  return (
+    <div className="mt-1 flex flex-col gap-1.5">
+      <p className="whitespace-pre-line text-[13px] leading-relaxed text-muted">{intro}</p>
+      {!feature.choice && <p className="text-[12px] font-medium text-warn">Choose one option.</p>}
+      {options.map((o) => {
+        const on = feature.choice === o.name;
+        return (
+          <button
+            key={o.name}
+            type="button"
+            disabled={!editable}
+            onClick={() => !on && onChoose(o.name)}
+            className={`flex items-start gap-2 rounded-lg border p-2 text-left ${on ? "border-accent bg-accent/8" : "border-line"} ${
+              editable && !on ? "hover:border-faint" : ""
+            }`}
+          >
+            <span className={`mt-1 size-3 shrink-0 rounded-full border ${on ? "border-accent bg-accent" : "border-faint"}`} />
+            <span>
+              <span className="block text-[13px] font-medium">{o.name}</span>
+              <span className="block text-[12px] text-muted">{o.text}</span>
+            </span>
+          </button>
+        );
+      })}
+      {after && <p className="whitespace-pre-line text-[13px] leading-relaxed text-muted">{after}</p>}
+    </div>
   );
 }

@@ -7,6 +7,7 @@ import { scheduleSync } from "../model/sync";
 import { ABILITIES, mod, roll, sign } from "../model/rules";
 import { applyLevel, averageHp, classFor, featuresAt, grantsAsi, subclassesFor } from "../model/progression";
 import { Btn, Sheet } from "./kit";
+import { featureOptions } from "../model/options";
 import { useToast } from "./toast";
 
 export function LevelUpButton({ c }: { c: Character }) {
@@ -55,11 +56,14 @@ function LevelUpSheet({ c, packs, cls, onClose }: { c: Character; packs: Content
         : undefined;
 
   const [open, setOpen] = useState<string | null>(null);
-  const ready = hp !== null && (!needsSubclass || !!subclass) && (!asi || !!asiChoice);
+  const [picks, setPicks] = useState<Record<string, string>>({});
+  const choosable = gained.map((f) => ({ f, ...featureOptions(f.text) })).filter((x) => x.options.length);
+  const picked = choosable.every((x) => picks[x.f.name]);
+  const ready = hp !== null && (!needsSubclass || !!subclass) && (!asi || !!asiChoice) && picked;
 
   const confirm = async () => {
     if (!ready) return;
-    const next = applyLevel(c, packs, cls, { hp, subclass, asi: asiChoice });
+    const next = applyLevel(c, packs, cls, { hp, subclass, asi: asiChoice, options: picks });
     await saveCharacter(next);
     scheduleSync();
     toast({
@@ -136,6 +140,28 @@ function LevelUpSheet({ c, packs, cls, onClose }: { c: Character; packs: Content
             <p className="mt-1 text-[11px] text-faint">Scores cap at 20. You can take a feat instead; add it under Features afterwards.</p>
           </Section>
         )}
+
+        {choosable.map(({ f, options }) => (
+          <Section key={f.id} title={`Choose for ${f.name}`}>
+            <div className="flex flex-col gap-1.5">
+              {options.map((o) => (
+                <label key={o.name} className="flex cursor-pointer items-start gap-2 rounded-lg border border-line p-2">
+                  <input
+                    type="radio"
+                    name={f.id}
+                    className="mt-1"
+                    checked={picks[f.name] === o.name}
+                    onChange={() => setPicks((p) => ({ ...p, [f.name]: o.name }))}
+                  />
+                  <span>
+                    <span className="block text-[13px] font-medium">{o.name}</span>
+                    <span className="block text-[12px] text-muted">{o.text}</span>
+                  </span>
+                </label>
+              ))}
+            </div>
+          </Section>
+        ))}
 
         <Section title="New features">
           {gained.length === 0 ? (
