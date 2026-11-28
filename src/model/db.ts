@@ -1,6 +1,7 @@
 import Dexie, { type Table } from "dexie";
 import type { Campaign, Character, Ev, LibraryItem, LocalEvent } from "./types";
 import { sample } from "./sample";
+import { cleric } from "./sample-cleric";
 
 interface Meta {
   k: string;
@@ -68,11 +69,13 @@ export const liveEvents = (charId: string) =>
     .toArray();
 
 export async function seed() {
-  const local = await db.characters.get(sample.id);
-  if (local && (local.rev ?? 0) >= (sample.rev ?? 0)) return;
-  await db.characters.put(sample);
-  const pending = await getMeta<string[]>("pendingChars", []);
-  await setMeta("pendingChars", [...new Set([...pending, sample.id])]);
+  for (const c of [sample, cleric]) {
+    const local = await db.characters.get(c.id);
+    if (local && (local.rev ?? 0) >= (c.rev ?? 0)) continue;
+    await db.characters.put(c);
+    const pending = await getMeta<string[]>("pendingChars", []);
+    await setMeta("pendingChars", [...new Set([...pending, c.id])]);
+  }
 }
 
 async function markPending(key: string, id: string) {
