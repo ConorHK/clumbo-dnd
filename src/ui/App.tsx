@@ -14,6 +14,8 @@ import { Actions } from "./Actions";
 import { Spells } from "./Spells";
 import { Inventory } from "./Inventory";
 import { Features } from "./Features";
+import { Home } from "./Home";
+import { href, useRoute } from "./route";
 
 export type Send = (ev: Ev) => void;
 
@@ -31,15 +33,18 @@ export function App() {
   useEffect(() => {
     seed().then(startSync);
   }, []);
-  const c = useLiveQuery(() => db.characters.toCollection().first());
-  if (!c) return null;
+  const route = useRoute();
   return (
     <ToastHost>
-      <TipHost>
-      <CharacterSheet c={c} />
-      </TipHost>
+      <TipHost>{route.page === "sheet" ? <SheetById id={route.id} /> : <Home />}</TipHost>
     </ToastHost>
   );
+}
+
+function SheetById({ id }: { id: string }) {
+  const c = useLiveQuery(() => db.characters.get(id), [id]);
+  if (c === undefined) return null;
+  return <CharacterSheet key={c.id} c={c} />;
 }
 
 function CharacterSheet({ c }: { c: Character }) {
@@ -113,6 +118,9 @@ function CharacterSheet({ c }: { c: Character }) {
   return (
     <SheetProvider value={s}>
     <div className="mx-auto max-w-6xl px-4 pb-28 pt-[max(1rem,env(safe-area-inset-top))] lg:pb-10">
+      <a href={href.home} className="mb-3 inline-block text-[12px] text-muted hover:text-fg">
+        All characters
+      </a>
       <Header c={c} s={s} send={send} />
       <div className="mt-4 grid gap-4 lg:grid-cols-[360px_1fr]">
         <aside className="flex flex-col gap-4">
