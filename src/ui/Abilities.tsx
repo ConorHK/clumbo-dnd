@@ -26,6 +26,7 @@ function AbilityCell({ c, a }: { c: Character; a: (typeof ABILITIES)[number] }) 
     <button
       type="button"
       title={`${a.name} ${c.abilities[a.id]}`}
+      data-find={`ability:${a.id}`}
       onClick={() => d20(`${a.name} check`, m, "check", a.id)}
       className="px-2.5 py-1.5 text-left transition-colors hover:bg-raised"
     >
@@ -74,7 +75,7 @@ export function SavesSkills({ c, parts = "all" }: { c: Character; parts?: "all" 
       <Card title={<Term k="Passive Scores" />}>
         <div className="grid grid-cols-3 divide-x divide-line">
           {(["perception", "insight", "investigation"] as const).map((id) => (
-            <div key={id} className="px-3 py-2">
+            <div key={id} data-find={`passive:${id}`} className="px-3 py-2">
               <div className="truncate text-[11px] text-muted capitalize">{id}</div>
               <div className="text-sm font-semibold tabular-nums">{passive(c, id)}</div>
             </div>
@@ -135,6 +136,7 @@ function Row({ rank, name, label, tag, bonus, kind, ability, skill }: {
   return (
     <button
       type="button"
+      data-find={skill ? `skill:${skill}` : `save:${ability}`}
       onClick={() => d20(label, bonus, kind, ability, skill)}
       className="flex w-full items-center gap-2 px-2 py-1.5 text-left text-[13px] hover:bg-raised"
     >

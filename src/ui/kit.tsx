@@ -1,13 +1,14 @@
 import type { ReactNode } from "react";
 
-export function Card({ title, right, children, className = "" }: {
+export function Card({ title, right, children, className = "", find }: {
   title?: ReactNode;
   right?: ReactNode;
   children: ReactNode;
   className?: string;
+  find?: string;
 }) {
   return (
-    <section className={`border border-line bg-panel ${className}`}>
+    <section data-find={find} className={`border border-line bg-panel ${className}`}>
       {title && (
         <header className="flex h-10 items-center justify-between gap-2 border-b border-line px-3">
           <h2 className="text-[11px] font-medium uppercase tracking-wider text-muted">{title}</h2>
@@ -30,18 +31,20 @@ const variants = {
   ok: "bg-ok/15 text-ok hover:bg-ok/25",
 };
 
-export function Btn({ children, onClick, variant = "solid", disabled, className = "", title }: {
+export function Btn({ children, onClick, variant = "solid", disabled, className = "", title, find }: {
   children: ReactNode;
   onClick?: () => void;
   variant?: keyof typeof variants;
   disabled?: boolean;
   className?: string;
   title?: string;
+  find?: string;
 }) {
   return (
     <button
       type="button"
       title={title}
+      data-find={find}
       disabled={disabled}
       onClick={onClick}
       className={`inline-flex h-8 items-center justify-center gap-1.5 px-3 text-[13px] font-medium transition-colors active:scale-[0.98] disabled:pointer-events-none disabled:opacity-40 ${variants[variant]} ${className}`}

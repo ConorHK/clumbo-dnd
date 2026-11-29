@@ -48,8 +48,8 @@ export function Header({ c, s, send, editable }: { c: Character; s: SheetState; 
           <SyncDot />
         </div>
         <div className="flex shrink-0 flex-col gap-2 sm:flex-row">
-          <Btn onClick={() => setRest("short")}>Short rest</Btn>
-          <Btn onClick={() => setRest("long")}>Long rest</Btn>
+          <Btn find="stat:shortRest" onClick={() => setRest("short")}>Short rest</Btn>
+          <Btn find="stat:longRest" onClick={() => setRest("long")}>Long rest</Btn>
         </div>
       </div>
 
@@ -175,6 +175,15 @@ function SyncDot() {
   );
 }
 
+const FIND: Record<string, string> = {
+  "Armor Class": "stat:ac",
+  Initiative: "stat:initiative",
+  Speed: "stat:speed",
+  "Proficiency Bonus": "stat:proficiency",
+  "Spell Save DC": "stat:spellDc",
+  "Spell Attack Bonus": "stat:spellAttack",
+};
+
 function Stat({ label, value, hint, detail, onClick, tags, warn }: {
   label: string;
   value: string | number;
@@ -203,6 +212,7 @@ function Stat({ label, value, hint, detail, onClick, tags, warn }: {
     return (
       <button
         type="button"
+        data-find={FIND[label]}
         onPointerDown={(e) => e.stopPropagation()}
         onClick={(e) => tip(e.currentTarget, label, detail)}
         className={`${cls} hover:border-faint`}
@@ -212,11 +222,11 @@ function Stat({ label, value, hint, detail, onClick, tags, warn }: {
     );
   }
   return onClick ? (
-    <button type="button" onClick={onClick} className={`${cls} hover:border-faint`}>
+    <button type="button" data-find={FIND[label]} onClick={onClick} className={`${cls} hover:border-faint`}>
       {body}
     </button>
   ) : (
-    <div className={cls}>{body}</div>
+    <div data-find={FIND[label]} className={cls}>{body}</div>
   );
 }
 

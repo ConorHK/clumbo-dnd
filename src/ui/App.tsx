@@ -11,7 +11,9 @@ import { Header } from "./Header";
 import { Hp, Inspiration } from "./Hp";
 import { Abilities, SavesSkills } from "./Abilities";
 import { Actions } from "./Actions";
-import { Spells } from "./Spells";
+import { Spells, isReady } from "./Spells";
+import { Flash, SheetSearch, visibleFind } from "./Search";
+import { buildIndex, type Entry } from "../model/search";
 import { Inventory } from "./Inventory";
 import { Features } from "./Features";
 import { Home } from "./Home";
@@ -114,6 +116,17 @@ function CharacterSheet({ c }: { c: Character }) {
     setTab(t);
   };
 
+  const index = useMemo(
+    () => buildIndex(c, s, (id) => s.spells.some((sp) => sp.id === id && isReady(sp, s, c))),
+    [c, s],
+  );
+  const [flash, setFlash] = useState<{ key: string; n: number } | null>(null);
+  // Switch tabs only when the row is not already on screen, so desktop keeps skills in the side column.
+  const find = (e: Entry) => {
+    if (!visibleFind(e.key) && e.tab) switchTab(e.tab);
+    setFlash({ key: e.key, n: Date.now() });
+  };
+
   useEffect(() => {
     if (!hold) return;
     const onScroll = () => setHold((h) => Math.min(h, neededHeight()));
@@ -171,9 +184,13 @@ function CharacterSheet({ c }: { c: Character }) {
   return (
     <SheetProvider value={s}>
     <div className="mx-auto max-w-6xl px-4 2xl:max-w-[1600px] pb-28 pt-[max(1rem,env(safe-area-inset-top))] lg:pb-10">
-      <a href={href.home} className="mb-3 block w-14 text-center text-[12px] text-muted hover:text-fg">
-        Home
-      </a>
+      <div className="mb-3 flex items-center gap-3">
+        <a href={href.home} className="block w-14 shrink-0 text-center text-[12px] text-muted hover:text-fg">
+          Home
+        </a>
+        <SheetSearch index={index} onPick={find} />
+      </div>
+      {flash && <Flash key={flash.n} target={flash.key} onDone={() => setFlash(null)} />}
       {!editable && (
         <div className="mb-3 border border-line bg-raised px-3 py-2 text-[13px] text-muted">
           You are viewing {c.name}. Only the owner or the DM can make changes.

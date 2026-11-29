@@ -100,7 +100,7 @@ export function Actions({ c, s, send }: { c: Character; s: SheetState; send: Sen
         )}
         <div className="divide-y divide-line">
           {attacks.map(({ a, item, ready }) => (
-            <div key={a.name} className="flex items-center gap-3 px-3 py-2.5">
+            <div key={a.name} data-find={`attack:${a.name}`} className="flex items-center gap-3 px-3 py-2.5">
               <button type="button" disabled={!item} onClick={() => item && setViewing(item)} className={`min-w-0 flex-1 text-left ${ready ? "" : "opacity-50"}`}>
                 <div className="flex items-center gap-1.5">
                   <span className="truncate text-[13px] font-medium">{a.name}</span>

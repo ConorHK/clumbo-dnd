@@ -20,11 +20,12 @@ export function Hp({ c, s, send }: { c: Character; s: SheetState; send: Send }) 
 
   return (
     <Card
+      find="stat:hp"
       title={<Term k="Hit Points" />}
       right={
         <span className="flex items-center gap-3">
           <AddCondition s={s} send={send} />
-          <span className="text-[11px] text-faint">
+          <span data-find="stat:hitDice" className="text-[11px] text-faint">
             <Term k="Hit Dice" /> {c.level - s.hitDiceUsed}/{c.level}
           </span>
         </span>
@@ -76,7 +77,7 @@ export function Hp({ c, s, send }: { c: Character; s: SheetState; send: Send }) 
 
 export function Inspiration({ s, send }: { s: SheetState; send: Send }) {
   return (
-    <Card>
+    <Card find="stat:inspiration">
       <div className="flex h-10 items-center justify-between px-3">
         <span className="text-[11px] font-medium uppercase tracking-wider text-muted">
           <Term k="Heroic Inspiration" />

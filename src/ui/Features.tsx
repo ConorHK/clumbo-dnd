@@ -56,7 +56,7 @@ export function Features({ c, s, send, editable }: { c: Character; s: SheetState
             {resources.map((r) => {
               const rest = r.recharge === "short" ? "Short Rest" : "Long Rest";
               return (
-                <div key={r.id} className="flex items-center justify-between gap-3 px-3 py-2.5">
+                <div key={r.id} data-find={`resource:${r.id}`} className="flex items-center justify-between gap-3 px-3 py-2.5">
                   <div>
                     {r.text ? (
                       <TipButton title={r.name} text={r.text} className="text-[13px] font-medium">
@@ -84,7 +84,7 @@ export function Features({ c, s, send, editable }: { c: Character; s: SheetState
       <Card title={<Term k="Features">Features and traits</Term>}>
         <div className="divide-y divide-line">
           {c.features.map((f, i) => (
-            <div key={`${f.name}-${i}`} className="px-3 py-2.5">
+            <div key={`${f.name}-${i}`} data-find={`feature:${f.name}`} className="px-3 py-2.5">
               <div className="flex items-baseline justify-between gap-2">
                 <span className="text-[13px] font-medium">{f.name}</span>
                 <TipButton title={f.source} text={sourceText(c, f.source)} className="shrink-0 text-[11px] text-faint">

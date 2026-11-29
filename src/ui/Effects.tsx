@@ -15,6 +15,7 @@ export function AddCondition({ s, send }: { s: SheetState; send: Send }) {
     <>
       <button
         type="button"
+        data-find="stat:conditions"
         onClick={() => setOpen(true)}
         className="rounded-full border border-dashed border-faint px-2.5 py-1 text-[12px] text-muted hover:border-muted hover:text-fg"
       >

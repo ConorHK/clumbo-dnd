@@ -88,7 +88,7 @@ export function Inventory({ s, send }: { s: SheetState; send: Send }) {
 
   return (
     <div className="flex flex-col gap-4">
-      <Card title="Add equipment" right={<Gold gold={s.gold} onChange={(delta) => send({ t: "gold", delta })} />}>
+      <Card title="Add equipment" right={<span data-find="stat:gold"><Gold gold={s.gold} onChange={(delta) => send({ t: "gold", delta })} /></span>}>
         <div className="p-2">
           <div className="flex gap-2">
             <input
@@ -172,7 +172,7 @@ export function Inventory({ s, send }: { s: SheetState; send: Send }) {
 function ItemRow({ i, send, onOpen }: { i: Item; send: Send; onOpen: () => void }) {
   const tags = itemTags(i);
   return (
-    <div className={`flex items-center gap-2 px-3 py-2 ${i.qty === 0 ? "opacity-50" : ""}`}>
+    <div data-find={`item:${i.id}`} className={`flex items-center gap-2 px-3 py-2 ${i.qty === 0 ? "opacity-50" : ""}`}>
       <button
         type="button"
         title={i.equipped ? "Unequip" : "Equip"}
