@@ -38,8 +38,12 @@ export const profBonus = (level: number) => 2 + Math.floor((level - 1) / 4);
 
 export const abilityMod = (c: Character, a: Ability) => mod(c.abilities[a]);
 
+// Paladin Aura of Protection adds the Charisma modifier, at least +1, to every save.
+export const auraBonus = (c: Character) =>
+  c.features.some((f) => /^aura of protection$/i.test(f.name)) ? Math.max(1, abilityMod(c, "cha")) : 0;
+
 export const saveBonus = (c: Character, a: Ability) =>
-  abilityMod(c, a) + (c.saveProfs.includes(a) ? profBonus(c.level) : 0);
+  abilityMod(c, a) + (c.saveProfs.includes(a) ? profBonus(c.level) : 0) + auraBonus(c);
 
 export type SkillRank = "none" | "prof" | "expert";
 

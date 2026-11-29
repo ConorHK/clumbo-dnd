@@ -1,6 +1,6 @@
 import type { Ability, Character, Skill } from "../model/types";
 import type { RollKind } from "../model/effects";
-import { ABILITIES, SKILLS, abilityMod, abilityName, passive, saveBonus, sign, skillBonus, skillRank } from "../model/rules";
+import { ABILITIES, SKILLS, abilityMod, abilityName, auraBonus, passive, saveBonus, sign, skillBonus, skillRank } from "../model/rules";
 import { Card } from "./kit";
 import { Die } from "./dice";
 import { Term } from "./tips";
@@ -51,7 +51,10 @@ const dot = { none: "border-faint", prof: "bg-accent border-accent", expert: "bg
 export function SavesSkills({ c }: { c: Character }) {
   return (
     <div className="flex flex-col gap-4">
-      <Card title={<Term k="Saving Throws" />}>
+      <Card
+        title={<Term k="Saving Throws" />}
+        right={auraBonus(c) ? <span className="text-[11px] text-faint">Aura of Protection {sign(auraBonus(c))}</span> : undefined}
+      >
         <div className="grid grid-cols-2 p-1">
           {ABILITIES.map((a) => (
             <Row
