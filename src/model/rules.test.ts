@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { attacksPerAction, saveBonus } from "./rules";
+import { SKILLS, attacksPerAction, saveBonus, skillBonus } from "./rules";
 import { resourcesOf } from "./resources";
 import type { Character } from "./types";
 
@@ -38,4 +38,24 @@ test("Aura of Protection adds the Charisma modifier to every save", () => {
   } as unknown as Character;
   expect(["str", "dex", "con", "int", "wis", "cha"].map((a) => saveBonus(maria, a as "str"))).toEqual([5, 2, 4, 1, 5, 7]);
   expect(saveBonus({ ...maria, features: [] }, "cha")).toBe(5);
+});
+
+test("Jack of All Trades and Thaumaturge raise skills", () => {
+  const skill = (id: string) => SKILLS.find((s) => s.id === id)!;
+  const bard = {
+    level: 6,
+    abilities: { str: 8, dex: 14, con: 19, int: 11, wis: 13, cha: 17 },
+    skillProfs: ["persuasion"],
+    skillExpertise: ["persuasion"],
+    features: [{ name: "Jack of All Trades", source: "Bard", text: "" }],
+  } as unknown as Character;
+  expect(["acrobatics", "performance", "persuasion"].map((s) => skillBonus(bard, skill(s)))).toEqual([3, 4, 9]);
+  const cleric = {
+    level: 6,
+    abilities: { str: 12, dex: 12, con: 16, int: 9, wis: 18, cha: 10 },
+    skillProfs: ["arcana"],
+    skillExpertise: [],
+    features: [{ name: "Thaumaturge", source: "Cleric", text: "" }],
+  } as unknown as Character;
+  expect(["arcana", "religion", "history"].map((s) => skillBonus(cleric, skill(s)))).toEqual([6, 3, -1]);
 });

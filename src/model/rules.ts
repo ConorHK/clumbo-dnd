@@ -64,10 +64,16 @@ export type SkillRank = "none" | "prof" | "expert";
 export const skillRank = (c: Character, s: Skill): SkillRank =>
   c.skillExpertise.includes(s) ? "expert" : c.skillProfs.includes(s) ? "prof" : "none";
 
+const hasFeature = (c: Character, name: string) => c.features.some((f) => f.name.toLowerCase() === name);
+
+// Jack of All Trades adds half proficiency to skills you lack; the Thaumaturge Divine Order adds Wisdom to Arcana and Religion.
 export function skillBonus(c: Character, s: (typeof SKILLS)[number]) {
   const rank = skillRank(c, s.id);
   const pb = profBonus(c.level);
-  return abilityMod(c, s.ability) + (rank === "expert" ? pb * 2 : rank === "prof" ? pb : 0);
+  let bonus = abilityMod(c, s.ability) + (rank === "expert" ? pb * 2 : rank === "prof" ? pb : 0);
+  if (rank === "none" && hasFeature(c, "jack of all trades")) bonus += Math.floor(pb / 2);
+  if ((s.id === "arcana" || s.id === "religion") && hasFeature(c, "thaumaturge")) bonus += Math.max(1, abilityMod(c, "wis"));
+  return bonus;
 }
 
 export const initiative = (c: Character) => abilityMod(c, "dex") + c.initBonus;

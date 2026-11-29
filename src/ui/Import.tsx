@@ -1,9 +1,10 @@
 import { useRef, useState } from "react";
-import { db, getMeta, joinCampaign, setMeta } from "../model/db";
+import { db, getMeta, joinCampaign, setMeta, uid } from "../model/db";
 import { scheduleSync } from "../model/sync";
 import { authStore } from "../model/auth";
 import { ABILITIES, mod, sign } from "../model/rules";
 import type { Character } from "../model/types";
+import { armorClass } from "../model/items";
 import { Btn, Sheet, chipBtn } from "./kit";
 import { href } from "./route";
 
@@ -12,7 +13,23 @@ interface Parsed {
   warnings: string[];
 }
 
+// A character file is the app's own Character shape, given a fresh id so it never overwrites anyone.
+async function readJson(file: File): Promise<Parsed> {
+  let c: Character;
+  try {
+    c = JSON.parse(await file.text());
+  } catch {
+    throw new Error("This file is not valid JSON.");
+  }
+  if (!c || typeof c.name !== "string" || typeof c.className !== "string" || typeof c.level !== "number" || !c.abilities) {
+    throw new Error("This file is not a character.");
+  }
+  const { owner, deleted, ...rest } = c;
+  return { character: { ...rest, id: uid(), rev: 1 }, warnings: [] };
+}
+
 async function upload(file: File): Promise<Parsed> {
+  if (/\.json$/i.test(file.name) || file.type === "application/json") return readJson(file);
   const res = await fetch("/api/import/pdf", {
     method: "POST",
     headers: { "content-type": "application/pdf" },
@@ -55,7 +72,7 @@ function Preview({ data, onAdd, onCancel, busy }: { data: Parsed; onAdd: () => v
       </div>
       <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
         <Stat label="Hit points" value={c.maxHp} />
-        <Stat label="Armor Class" value={c.ac} />
+        <Stat label="Armor Class" value={armorClass(c, c.items).total} />
         <Stat label="Speed" value={`${c.speed} ft`} />
         <Stat label="Gold" value={c.gold} />
       </div>
@@ -119,7 +136,7 @@ function ImportForm({ campaignId }: { campaignId?: string }) {
     try {
       setParsed(await upload(file));
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Could not read this PDF.");
+      setError(e instanceof Error ? e.message : "Could not read this file.");
     } finally {
       setBusy(false);
       if (input.current) input.current.value = "";
@@ -139,17 +156,17 @@ function ImportForm({ campaignId }: { campaignId?: string }) {
           <Preview data={parsed} onAdd={add} onCancel={() => setParsed(null)} busy={busy} />
         ) : (
           <>
-            <p className="text-[13px] text-muted">Upload a PDF exported from D&D Beyond.</p>
+            <p className="text-[13px] text-muted">Upload a PDF exported from D&D Beyond, or a character file.</p>
             <div>
               <input
                 ref={input}
                 type="file"
-                accept="application/pdf,.pdf"
+                accept="application/pdf,.pdf,application/json,.json"
                 className="hidden"
                 onChange={(e) => pick(e.target.files?.[0])}
               />
               <Btn onClick={() => input.current?.click()} disabled={busy}>
-                {busy ? "Reading PDF..." : "Choose PDF"}
+                {busy ? "Reading..." : "Choose file"}
               </Btn>
             </div>
           </>
