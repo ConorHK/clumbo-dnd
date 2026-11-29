@@ -6,7 +6,7 @@ interface Note {
   kind: "note";
   id: number;
   text: string;
-  detail?: string;
+  detail?: ReactNode;
   undo?: () => void;
   ms?: number;
 }

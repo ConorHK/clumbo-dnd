@@ -8,7 +8,7 @@ import { Btn, Card, Sheet } from "./kit";
 import { Die } from "./dice";
 import { Term } from "./tips";
 import { useRoll, useShowRoll, useToast } from "./toast";
-import { howToRoll, useAppRolls } from "./dicePref";
+import { sumRoll, useAppRolls } from "./dicePref";
 import { liveAttack, weaponAttacks } from "../model/items";
 import { ModeTags, useD20, useMods } from "./roller";
 import { SpellRow, isReady } from "./Spells";
@@ -34,15 +34,17 @@ export function Actions({ c, s, send }: { c: Character; s: SheetState; send: Sen
         { expr: a.damage, type: a.type, source: "" },
         ...picked.map((r) => ({ expr: r.dice, type: r.type ?? a.type, source: r.name })),
       ].map((p) => ({ ...p, expr: crit ? critExpr(p.expr) : p.expr }));
-      const [first, ...rest] = parts;
-      const how = howToRoll(first!.expr);
-      const cap = (t: string) => `${t[0]!.toUpperCase()}${t.slice(1)}`;
-      const lines = [
-        `${cap(how)}.`,
-        first!.type && `${cap(first!.type)} damage.`,
-        ...rest.map((p) => `Also roll ${p.expr} ${p.type} for ${p.source}.`),
-      ];
-      toast({ text: `${a.name} damage${crit ? " (critical)" : ""}`, detail: lines.filter(Boolean).join(" "), ms: 8000 });
+      const types = [...new Set(parts.map((p) => p.type).filter(Boolean))].map((t) => `${t[0]!.toUpperCase()}${t.slice(1)}`);
+      toast({
+        text: `${a.name} damage${crit ? " (critical)" : ""}`,
+        detail: (
+          <>
+            {types.length > 0 && <b className="font-semibold text-fg">{types.join(" + ")}: </b>}
+            {sumRoll(parts.map((p) => p.expr))}
+          </>
+        ),
+        ms: 8000,
+      });
       return;
     }
     if (!crit && picked.length === 0) {

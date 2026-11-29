@@ -30,12 +30,18 @@ const subscribe = (f: () => void) => {
 // Off by default: the sheet shows what to roll so players use their own dice.
 export const useAppRolls = () => useSyncExternalStore(subscribe, () => appRolls);
 
-// Turns an expression like "2d8+1d6+5" into "roll 2d8 + 1d6, then add 5".
-export function howToRoll(expr: string) {
-  const terms = expr.replace(/\s/g, "").match(/[+-]?[^+-]+/g) ?? [];
-  const dice = terms.filter((t) => /d/i.test(t)).map((t) => t.replace(/^\+/, ""));
-  const flat = terms.filter((t) => !/d/i.test(t)).reduce((sum, t) => sum + Number(t), 0);
-  if (!dice.length) return `take ${flat}`;
-  const tail = flat > 0 ? `, then add ${flat}` : flat < 0 ? `, then subtract ${-flat}` : "";
-  return `roll ${dice.join(" + ")}${tail}`;
+// Adds several expressions into one roll: "1d8+4" and "1d8" become "Roll 2d8, add: 4".
+export function sumRoll(exprs: string[]) {
+  const dice = new Map<number, number>();
+  let flat = 0;
+  for (const expr of exprs) {
+    for (const t of expr.replace(/\s/g, "").match(/[+-]?[^+-]+/g) ?? []) {
+      const m = t.match(/^\+?(\d*)d(\d+)$/i);
+      if (m) dice.set(Number(m[2]), (dice.get(Number(m[2])) ?? 0) + Number(m[1] || 1));
+      else if (/^[+-]?\d+$/.test(t)) flat += Number(t);
+    }
+  }
+  const roll = [...dice].sort((a, b) => b[0] - a[0]).map(([sides, n]) => `${n}d${sides}`).join(" + ");
+  if (!roll) return `Total: ${flat}`;
+  return `Roll ${roll}${flat > 0 ? `, add: ${flat}` : flat < 0 ? `, subtract: ${-flat}` : ""}`;
 }

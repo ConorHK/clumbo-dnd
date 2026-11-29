@@ -38,13 +38,25 @@ export function useD20() {
     const mode = modeOf(m);
     if (!appRolls) {
       const total = bonus + m.flat;
-      const steps = [
-        mode === "adv" ? "Roll two d20s and keep the higher" : mode === "dis" ? "Roll two d20s and keep the lower" : "Roll a d20",
-        total > 0 ? `add ${total}` : total < 0 ? `subtract ${-total}` : "",
-        ...m.dice.map((d) => (d.expr.startsWith("-") ? `subtract ${d.expr.slice(1)} for ${d.source}` : `add ${d.expr} for ${d.source}`)),
-      ].filter(Boolean);
-      const why = mode === "adv" ? `Advantage from ${m.adv.join(", ")}.` : mode === "dis" ? `Disadvantage from ${m.dis.join(", ")}.` : "";
-      toast({ text: label, detail: `${steps.join(", then ")}.${why ? ` ${why}` : ""}`, ms: 8000 });
+      const d20 = mode === "adv" ? "2d20 keep higher" : mode === "dis" ? "2d20 keep lower" : "1d20";
+      const extra = m.dice.map((d) => (d.expr.startsWith("-") ? ` - ${d.expr.slice(1)}` : ` + ${d.expr}`)).join("");
+      const add = total > 0 ? `, add: ${total}` : total < 0 ? `, subtract: ${-total}` : "";
+      toast({
+        text: label,
+        detail: (
+          <>
+            {mode && (
+              <b className="font-semibold text-fg">
+                {mode === "adv" ? "Advantage" : "Disadvantage"} ({(mode === "adv" ? m.adv : m.dis).join(", ")}):{" "}
+              </b>
+            )}
+            Roll {d20}
+            {extra}
+            {add}
+          </>
+        ),
+        ms: 8000,
+      });
       return;
     }
     const notes: string[] = [];
