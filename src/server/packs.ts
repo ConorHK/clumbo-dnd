@@ -10,7 +10,7 @@ export interface PackInfo {
   uploadedBy: string;
 }
 
-const LISTS = ["spells", "classes", "subclasses", "features", "species", "backgrounds", "feats"] as const;
+const LISTS = ["spells", "classes", "subclasses", "features", "species", "backgrounds", "feats", "monsters"] as const;
 const MAX_BYTES = 20_000_000;
 
 type Named = { id: string; name?: string; className?: string };
@@ -65,6 +65,11 @@ export function packStore(db: Database, builtIn: () => Promise<ContentPack[]> = 
     for (const s of p.spells) {
       if (!s || typeof s.id !== "string" || typeof s.name !== "string" || typeof s.level !== "number") {
         return "Every spell needs an id, a name and a level.";
+      }
+    }
+    for (const m of p.monsters ?? []) {
+      if (!m || typeof m.id !== "string" || typeof m.name !== "string" || typeof m.hp !== "number" || typeof m.ac !== "number") {
+        return "Every monster needs an id, a name, hit points and armor class.";
       }
     }
     return p as ContentPack;

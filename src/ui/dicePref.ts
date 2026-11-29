@@ -30,8 +30,8 @@ const subscribe = (f: () => void) => {
 // Off by default: the sheet shows what to roll so players use their own dice.
 export const useAppRolls = () => useSyncExternalStore(subscribe, () => appRolls);
 
-// Adds several expressions into one roll: "1d8+4" and "1d8" become "Roll 2d8, add: 4".
-export function sumRoll(exprs: string[]) {
+// Adds several expressions into dice and a flat number: "1d8+4" and "1d8" become 2d8 and 4.
+export function sumParts(exprs: string[]) {
   const dice = new Map<number, number>();
   let flat = 0;
   for (const expr of exprs) {
@@ -41,7 +41,12 @@ export function sumRoll(exprs: string[]) {
       else if (/^[+-]?\d+$/.test(t)) flat += Number(t);
     }
   }
-  const roll = [...dice].sort((a, b) => b[0] - a[0]).map(([sides, n]) => `${n}d${sides}`).join(" + ");
-  if (!roll) return `Total: ${flat}`;
-  return `Roll ${roll}${flat > 0 ? `, add: ${flat}` : flat < 0 ? `, subtract: ${-flat}` : ""}`;
+  const sorted = [...dice].sort((a, b) => b[0] - a[0]);
+  return { dice: sorted.map(([sides, n]) => `${n}d${sides}`).join(" + "), sides: sorted[0]?.[0] ?? 0, flat };
+}
+
+export function sumRoll(exprs: string[]) {
+  const { dice, flat } = sumParts(exprs);
+  if (!dice) return `Total: ${flat}`;
+  return `Roll ${dice}${flat > 0 ? `, add: ${flat}` : flat < 0 ? `, subtract: ${-flat}` : ""}`;
 }

@@ -71,6 +71,11 @@ export function PackContents({ id, name, onClose }: { id: string; name: string; 
                 <Line names={pack.species.map((s) => s.name)} />
               </Group>
             )}
+            {!!pack.monsters?.length && (
+              <Group title={`Monsters (${pack.monsters.length})`}>
+                <Line names={pack.monsters.map((m) => m.name).sort()} />
+              </Group>
+            )}
             {!!pack.backgrounds?.length && (
               <Group title={`Backgrounds (${pack.backgrounds.length})`}>
                 <Line names={pack.backgrounds.map((b) => b.name)} />

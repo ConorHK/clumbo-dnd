@@ -18,6 +18,8 @@ import { Inventory } from "./Inventory";
 import { Features } from "./Features";
 import { Home } from "./Home";
 import { CampaignPage, DmPage } from "./Campaign";
+import { EncounterPage } from "./Encounter";
+import { EncounterBanner } from "./Turn";
 import { href, useRoute } from "./route";
 import { SignIn } from "./SignIn";
 import { Create } from "./Create";
@@ -59,6 +61,8 @@ export function App() {
           <CampaignPage id={route.id} />
         ) : route.page === "dm" ? (
           <DmPage id={route.id} />
+        ) : route.page === "encounter" ? (
+          <EncounterPage campaignId={route.campaign} id={route.id} />
         ) : route.page === "create" ? (
           <Create campaignId={route.campaign} />
         ) : route.page === "admin" ? (
@@ -194,6 +198,7 @@ function CharacterSheet({ c }: { c: Character }) {
         </div>
       )}
       <Header c={c} s={s} send={send} editable={editable} search={<SheetSearch index={index} onPick={find} />} />
+      {editable && <EncounterBanner c={c} s={s} send={send} />}
       <div className="mt-4 grid gap-4 lg:grid-cols-[360px_1fr] 2xl:grid-cols-[360px_360px_1fr]">
         <aside className="flex flex-col gap-4">
           <Hp c={c} s={s} send={send} />

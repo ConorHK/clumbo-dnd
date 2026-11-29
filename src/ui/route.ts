@@ -5,6 +5,7 @@ export type Route =
   | { page: "sheet"; id: string }
   | { page: "campaign"; id: string }
   | { page: "dm"; id: string }
+  | { page: "encounter"; campaign: string; id: string }
   | { page: "create"; campaign?: string }
   | { page: "admin" };
 
@@ -14,6 +15,7 @@ function parse(hash: string): Route {
   if (parts[0] === "admin") return { page: "admin" };
   if (parts[0] === "c" && parts[1]) return { page: "sheet", id: parts[1] };
   if (parts[0] === "campaign" && parts[1] && parts[2] === "new") return { page: "create", campaign: parts[1] };
+  if (parts[0] === "campaign" && parts[1] && parts[2] === "encounter" && parts[3]) return { page: "encounter", campaign: parts[1], id: parts[3] };
   if (parts[0] === "campaign" && parts[1]) return parts[2] === "dm" ? { page: "dm", id: parts[1] } : { page: "campaign", id: parts[1] };
   return { page: "home" };
 }
@@ -43,4 +45,5 @@ export const href = {
   sheet: (id: string) => `#/c/${encodeURIComponent(id)}`,
   campaign: (id: string) => `#/campaign/${encodeURIComponent(id)}`,
   dm: (id: string) => `#/campaign/${encodeURIComponent(id)}/dm`,
+  encounter: (campaign: string, id: string) => `#/campaign/${encodeURIComponent(campaign)}/encounter/${encodeURIComponent(id)}`,
 };

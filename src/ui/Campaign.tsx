@@ -18,6 +18,8 @@ import { ImportButton } from "./Import";
 import { Expansions } from "./Expansions";
 import { CharacterFace } from "./Avatar";
 import { usePlayers, type Player } from "./players";
+import { EncountersCard } from "./Encounter";
+import { useEncounters } from "./encounters";
 
 function useSendTo() {
   const toast = useToast();
@@ -41,11 +43,11 @@ function useParty(campaignId: string) {
   return useMemo(() => deriveParty((rows ?? []).map((r) => r.ev)), [rows]);
 }
 
-function useCampaign(id: string) {
+export function useCampaign(id: string) {
   return useLiveQuery(() => db.campaigns.get(id).then((c) => c ?? null), [id]);
 }
 
-function Page({ children }: { children: ReactNode }) {
+export function Page({ children }: { children: ReactNode }) {
   return (
     <div className="mx-auto flex max-w-5xl flex-col gap-4 px-4 pb-16 pt-[max(1.5rem,env(safe-area-inset-top))]">{children}</div>
   );
@@ -101,6 +103,7 @@ export function CampaignPage({ id }: { id: string }) {
           </a>
         )}
       </div>
+      <RunningCard campaign={campaign} characters={characters} />
       <PartyCard campaign={campaign} dm={dm} characters={characters} nameOf={nameOf} />
       {dm && <PlayersCard campaign={campaign} players={players} />}
       <GroupInventory campaign={campaign} />
@@ -342,7 +345,7 @@ function GroupInventory({ campaign }: { campaign: Campaign }) {
   );
 }
 
-function ItemPicker({ campaignId, title, onPick, onClose }: {
+export function ItemPicker({ campaignId, title, onPick, onClose }: {
   campaignId: string;
   title: string;
   onPick: (t: ItemTemplate & { libraryId?: string }) => void;
@@ -426,6 +429,7 @@ export function DmPage({ id }: { id: string }) {
           <DmMember key={m} id={m} campaignId={campaign.id} />
         ))}
       </div>
+      <EncountersCard campaign={campaign} />
       <CampaignItems campaign={campaign} />
       <Expansions campaign={campaign} />
       <GroupInventory campaign={campaign} />
@@ -648,5 +652,30 @@ function Missing() {
       </a>
       <p className="text-[13px] text-muted">This campaign is deleted or not shared with you.</p>
     </Page>
+  );
+}
+
+// Players start their turn from their character sheet, so point them there.
+function RunningCard({ campaign, characters }: { campaign: Campaign; characters: Character[] }) {
+  const { user } = useAuth();
+  const { list } = useEncounters(campaign.id);
+  const running = (list?.encounters ?? []).filter((e) => !list?.dm || ("state" in e && e.state === "open"));
+  const mine = characters.filter((c) => c.owner === user?.id && campaign.members.includes(c.id));
+  if (!running.length || !mine.length) return null;
+  return (
+    <div className="flex flex-col gap-2 border border-accent/40 bg-accent/10 px-3 py-2.5">
+      {running.map((e) => (
+        <p key={e.id} className="text-[13px]">
+          <b className="font-semibold">{e.name}</b> is running. Open it from your character sheet.
+        </p>
+      ))}
+      <div className="flex flex-wrap gap-1.5">
+        {mine.map((c) => (
+          <a key={c.id} href={href.sheet(c.id)} className={chipBtn}>
+            {c.name}
+          </a>
+        ))}
+      </div>
+    </div>
   );
 }

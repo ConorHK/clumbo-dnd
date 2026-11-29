@@ -17,6 +17,7 @@ const LABELS: Record<string, [string, string]> = {
   species: ["species", "species"],
   backgrounds: ["background", "backgrounds"],
   feats: ["feat", "feats"],
+  monsters: ["monster", "monsters"],
 };
 
 const SRD_NAME = "System Reference Document 5.2";

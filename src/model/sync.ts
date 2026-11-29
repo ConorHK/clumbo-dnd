@@ -137,7 +137,11 @@ export function startSync() {
   syncNow();
   const stream = new EventSource("/api/stream");
   stream.onmessage = () => scheduleSync(0);
-  stream.onopen = () => scheduleSync(0);
+  stream.onopen = () => {
+    scheduleSync(0);
+    window.dispatchEvent(new CustomEvent("clumbo:encounter", { detail: "*" }));
+  };
+  stream.addEventListener("encounter", (e) => window.dispatchEvent(new CustomEvent("clumbo:encounter", { detail: e.data })));
   window.addEventListener("online", () => scheduleSync(0));
   document.addEventListener("visibilitychange", () => {
     if (!document.hidden) scheduleSync(0);

@@ -5,6 +5,7 @@ import type { Campaign, Character, LibraryItem, SyncRequest, SyncResponse, WireE
 import { importPdf, readPacks } from "./src/import/ddb-pdf";
 import { authConfigFromEnv, createAuth } from "./src/server/auth";
 import { packStore } from "./src/server/packs";
+import { encounterStore } from "./src/server/encounters";
 import type { ContentPack } from "./src/model/content";
 import { canEditCharacter, canEditLibrary, canEditParty, isDm, joinedMembers, visibleTo, type User } from "./src/model/perm";
 
@@ -178,13 +179,25 @@ let srdPack: Promise<ContentPack[]> | null = null;
 // The built-in SRD pack the app serves, so uploads skip anything it already has.
 const builtInPacks = () =>
   (srdPack ??= (async () => {
-    for (const dir of ["public", "dist"]) {
-      const f = Bun.file(`${dir}/packs/srd-5.2.json`);
-      if (await f.exists()) return [(await f.json()) as ContentPack];
+    const out: ContentPack[] = [];
+    for (const name of ["srd-5.2", "srd-5.2-monsters"]) {
+      for (const dir of ["public", "dist"]) {
+        const f = Bun.file(`${dir}/packs/${name}.json`);
+        if (await f.exists()) {
+          out.push((await f.json()) as ContentPack);
+          break;
+        }
+      }
     }
-    return [];
+    return out;
   })());
 const packs = packStore(db, builtInPacks);
+const encounters = encounterStore(db, {
+  campaign: (id) => parse<Campaign>(getCampaign.get(id)),
+  character: (id) => parse<Character>(getChar.get(id)),
+  characters: () => allChars.all().map((r) => JSON.parse(r.body) as Character),
+  changed: (id) => broadcast(`event: encounter\ndata: ${id}\n\n`),
+});
 if (auth.mode === "none") console.warn("No sign-in configured: set OIDC_ISSUER and OIDC_CLIENT_ID, or AUTH_DEV=1 for local use.");
 
 async function api(req: Request, path: string, server: Server<undefined>) {
@@ -199,6 +212,10 @@ async function api(req: Request, path: string, server: Server<undefined>) {
       return !c.deleted && c.dm === user.id;
     });
     const res = await packs.route(req, path, user, dmAnywhere);
+    if (res) return res;
+  }
+  if (path.startsWith("/api/encounters/") || path.startsWith("/api/campaigns/")) {
+    const res = await encounters.route(req, path, user);
     if (res) return res;
   }
   if (path === "/api/sync" && req.method === "POST") {

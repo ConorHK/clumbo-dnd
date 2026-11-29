@@ -8,13 +8,33 @@ import { Btn, Card, Sheet } from "./kit";
 import { Die } from "./dice";
 import { Term, useTip } from "./tips";
 import { useRoll, useShowRoll, useToast } from "./toast";
-import { sumRoll, useAppRolls } from "./dicePref";
+import { sumParts, useAppRolls } from "./dicePref";
 import { liveAttack, weaponAttacks } from "../model/items";
 import { ModeTags, useD20, useMods } from "./roller";
 import { SpellRow, isReady } from "./Spells";
 import { ItemDetail, ItemEditor } from "./Inventory";
 
 export function Actions({ c, s, send }: { c: Character; s: SheetState; send: Send }) {
+  const quick = s.spells.filter(
+    (x) => isReady(x, s, c) && (x.level === 0 || /bonus|reaction/i.test(x.castingTime)),
+  );
+  return (
+    <div className="flex flex-col gap-4">
+      <AttackCard c={c} s={s} send={send} />
+      {quick.length > 0 && (
+        <Card title={<Term k="Bonus Actions">Bonus actions and reactions</Term>}>
+          <div className="divide-y divide-line">
+            {quick.map((sp) => (
+              <SpellRow key={sp.id} c={c} s={s} sp={sp} send={send} />
+            ))}
+          </div>
+        </Card>
+      )}
+    </div>
+  );
+}
+
+export function AttackCard({ c, s, send, readyOnly }: { c: Character; s: SheetState; send: Send; readyOnly?: boolean }) {
   const roll = useRoll();
   const showRoll = useShowRoll();
   const d20 = useD20();
@@ -36,14 +56,11 @@ export function Actions({ c, s, send }: { c: Character; s: SheetState; send: Sen
         ...picked.map((r) => ({ expr: r.dice, type: r.type ?? a.type, source: r.name })),
       ].map((p) => ({ ...p, expr: crit ? critExpr(p.expr) : p.expr }));
       const types = [...new Set(parts.map((p) => p.type).filter(Boolean))].map((t) => `${t[0]!.toUpperCase()}${t.slice(1)}`);
+      const sum = sumParts(parts.map((p) => p.expr));
       toast({
         text: `${a.name} damage${crit ? " (critical)" : ""}`,
-        detail: (
-          <>
-            {types.length > 0 && <b className="font-semibold text-fg">{types.join(" + ")}: </b>}
-            {sumRoll(parts.map((p) => p.expr))}
-          </>
-        ),
+        detail: types.length ? `${types.join(" + ")} damage` : undefined,
+        hint: { roll: sum.dice ? `Roll ${sum.dice}` : `Deal ${sum.flat}`, add: sum.dice ? sum.flat : 0, sides: sum.sides },
         ms: 8000,
       });
       return;
@@ -68,9 +85,6 @@ export function Actions({ c, s, send }: { c: Character; s: SheetState; send: Sen
 
   const extra = live.map((r) => `+${r.dice}`).join(" ");
   const attackMods = useMods("attack");
-  const quick = s.spells.filter(
-    (x) => isReady(x, s, c) && (x.level === 0 || x.castingTime.includes("bonus") || x.castingTime.includes("reaction")),
-  );
 
   const attacks = [...c.attacks.map((a) => liveAttack(c, s.items, a)), ...weaponAttacks(c, s.items)]
     .map((a) => {
@@ -78,7 +92,7 @@ export function Actions({ c, s, send }: { c: Character; s: SheetState; send: Sen
       const ready = !a.itemId || (!!item?.equipped && item.qty > 0);
       return { a, item, ready };
     })
-    .filter((x) => !x.a.itemId || x.item)
+    .filter((x) => (!x.a.itemId || x.item) && (!readyOnly || x.ready))
     .sort((x, y) => Number(y.ready) - Number(x.ready));
 
   return (
@@ -181,15 +195,6 @@ export function Actions({ c, s, send }: { c: Character; s: SheetState; send: Sen
             setRolling(null);
           }}
         />
-      )}
-      {quick.length > 0 && (
-        <Card title={<Term k="Bonus Actions">Bonus actions and reactions</Term>}>
-          <div className="divide-y divide-line">
-            {quick.map((sp) => (
-              <SpellRow key={sp.id} c={c} s={s} sp={sp} send={send} />
-            ))}
-          </div>
-        </Card>
       )}
     </div>
   );

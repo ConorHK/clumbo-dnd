@@ -2,6 +2,15 @@ import { createContext, useCallback, useContext, useEffect, useState, type React
 import { hasDice, mainDie, roll as rollExpr, type Roll } from "../model/rules";
 import { Die } from "./dice";
 
+// What a player rolls with their own dice.
+export interface Hint {
+  roll: string;
+  add: number;
+  sides: number;
+  mode?: "adv" | "dis";
+  why?: string;
+}
+
 interface Note {
   kind: "note";
   id: number;
@@ -9,6 +18,7 @@ interface Note {
   detail?: ReactNode;
   undo?: () => void;
   ms?: number;
+  hint?: Hint;
 }
 
 interface RollNote {
@@ -67,15 +77,17 @@ export function ToastHost({ children }: { children: ReactNode }) {
       <ShowRollCtx.Provider value={showRoll}>
       <RollCtx.Provider value={roll}>
         {children}
-        <div className="pointer-events-none fixed inset-x-0 bottom-20 z-40 flex flex-col items-center gap-2 px-4 lg:bottom-6">
+        <div className="pointer-events-none fixed inset-x-0 bottom-20 z-[60] flex flex-col items-center gap-2 px-4 lg:bottom-6">
           {list.map((t) => (
             <div
               key={t.id}
               role="status"
               onClick={() => dismiss(t.id)}
-              className="toast-in pointer-events-auto w-full max-w-sm cursor-pointer border border-line bg-raised shadow-2xl shadow-black/40"
+              className={`toast-in pointer-events-auto w-full cursor-pointer border border-line bg-raised shadow-2xl shadow-black/40 ${
+                t.kind === "roll" || t.hint ? "max-w-md" : "max-w-sm"
+              }`}
             >
-              {t.kind === "roll" ? <RollBody t={t} /> : <NoteBody t={t} dismiss={dismiss} />}
+              {t.kind === "roll" ? <RollBody t={t} /> : t.hint ? <HintBody t={t} hint={t.hint} /> : <NoteBody t={t} dismiss={dismiss} />}
             </div>
           ))}
         </div>
@@ -105,6 +117,34 @@ function NoteBody({ t, dismiss }: { t: Note; dismiss: (id: number) => void }) {
           Undo
         </button>
       )}
+    </div>
+  );
+}
+
+function HintBody({ t, hint }: { t: Note; hint: Hint }) {
+  const tone = hint.mode === "adv" ? "text-ok" : hint.mode === "dis" ? "text-danger" : "text-accent";
+  return (
+    <div className="flex items-center gap-3 px-4 py-3">
+      {hint.sides > 0 && <Die sides={hint.sides} className={`size-10 shrink-0 ${tone}`} />}
+      <div className="min-w-0 flex-1">
+        <div className="text-[11px] font-medium uppercase tracking-wider text-muted">{t.text}</div>
+        <div className="text-[22px] font-semibold leading-snug">
+          {hint.roll}
+          {hint.add !== 0 && (
+            <span className="whitespace-nowrap text-accent">
+              {" "}
+              {hint.add > 0 ? "+" : "-"} {Math.abs(hint.add)}
+            </span>
+          )}
+        </div>
+        {hint.mode && (
+          <div className={`text-[13px] font-medium ${tone}`}>
+            {hint.mode === "adv" ? "Advantage" : "Disadvantage"}
+            {hint.why && <span className="font-normal text-muted">: {hint.why}</span>}
+          </div>
+        )}
+        {t.detail && <div className="text-[13px] text-muted">{t.detail}</div>}
+      </div>
     </div>
   );
 }
@@ -155,10 +195,10 @@ function RollBody({ t }: { t: RollNote }) {
   const dieTone = nat === 20 ? "text-ok" : nat === 1 ? "text-danger" : "text-accent";
 
   return (
-    <div className="flex items-center gap-3 px-3 py-2.5">
-      <Die sides={mainDie(t.result.expr)} className={`size-8 ${dieTone} ${spinning ? "dice-tumble" : ""}`} />
+    <div className="flex items-center gap-3 px-4 py-3">
+      <Die sides={mainDie(t.result.expr)} className={`size-10 shrink-0 ${dieTone} ${spinning ? "dice-tumble" : ""}`} />
       <div className="min-w-0 flex-1">
-        <div className="truncate text-[13px] font-medium">
+        <div className="truncate text-[15px] font-semibold">
           {t.label}
           {t.result.mode && (
             <span className={`ml-1.5 ${t.result.mode === "adv" ? "text-ok" : "text-danger"}`}>
@@ -173,7 +213,7 @@ function RollBody({ t }: { t: RollNote }) {
         </div>
         {t.notes.length > 0 && <div className="mt-0.5 text-[11px] leading-snug text-faint">{t.notes.join(" / ")}</div>}
       </div>
-      <div key={spinning ? "spin" : "done"} className={`text-3xl font-bold tabular-nums ${tone} ${spinning ? "" : "roll-pop"}`}>
+      <div key={spinning ? "spin" : "done"} className={`text-5xl font-bold leading-none tabular-nums ${tone} ${spinning ? "" : "roll-pop"}`}>
         {spinning ? shown : t.result.total}
       </div>
     </div>

@@ -50,7 +50,7 @@ export function TipHost({ children }: { children: ReactNode }) {
       {tip && (
         <div
           role="tooltip"
-          className="fixed z-50 border border-line bg-raised p-3 text-[13px] leading-relaxed normal-case tracking-normal text-fg shadow-2xl shadow-black/30"
+          className="fixed z-[70] border border-line bg-raised p-3 text-[13px] leading-relaxed normal-case tracking-normal text-fg shadow-2xl shadow-black/30"
           style={{ left: tip.x, top: tip.y, width: WIDTH, transform: tip.below ? undefined : "translateY(-100%)" }}
         >
           <div className="mb-1 font-semibold">{tip.title}</div>

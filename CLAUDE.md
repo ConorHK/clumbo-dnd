@@ -39,6 +39,12 @@ bun scripts/build-srd52.ts <scratch>/srd52
 bun test src/model/srd-5.2.test.ts
 ```
 
+SRD 5.2 monsters live in their own file, `public/packs/srd-5.2-monsters.json`, so player sheets never download them. Rebuild it after fetching `5e-SRD-Monsters.json` into the same directory:
+
+```bash
+bun scripts/build-srd52-monsters.ts <scratch>/srd52
+```
+
 Keep each pack's `attribution` text: SRD 5.1 and 5.2 content is CC BY 4.0 and must credit Wizards of the Coast.
 
 DMs and admins upload more packs (same `ContentPack` shape, see `public/packs/template.json`) from the DM dashboard's Expansions card. The server stores them in the `packs` table (`src/server/packs.ts`); each campaign lists the ones it switched on in `packs`, and its characters get the SRD plus those. Never commit non-SRD book content to the repo; it lives only in an instance's database.
@@ -60,3 +66,7 @@ The server needs sign-in configured or it refuses every API call:
 - Local and scratch servers: `AUTH_DEV=1` gives a name-only test sign-in. It only applies when no OIDC issuer is set; never set it on a public server.
 
 The first account to sign in becomes admin. Characters have an `owner`, campaigns a `dm`; `src/model/perm.ts` holds the rules, and the server enforces them in `server.ts`, sending refused changes back so clients roll them back.
+
+## Encounters
+
+DMs build encounters on the DM dashboard. Encounters live in the server `encounters` table (`src/server/encounters.ts`), outside the sync log: players only ever get `playerView` from `src/model/encounter.ts`, which never includes stats, hit points or hidden enemies. Players write through `POST /api/encounters/:id/act` (loot, Hunter's Lore); DM saves carry the copy's `updatedAt` and get a 409 with the newer copy when a player changed it meanwhile.

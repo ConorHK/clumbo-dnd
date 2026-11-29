@@ -84,6 +84,39 @@ export interface FeatData {
   text: string;
 }
 
+export interface MonsterBlock {
+  name: string;
+  text: string;
+}
+
+export interface MonsterData {
+  id: string;
+  name: string;
+  size: string;
+  type: string;
+  alignment?: string;
+  ac: number;
+  hp: number;
+  hitDice?: string;
+  speed: string;
+  abilities: Record<Ability, number>;
+  cr: number;
+  xp?: number;
+  saves?: string;
+  skills?: string;
+  senses?: string;
+  languages?: string;
+  resist: string[];
+  immune: string[];
+  vulnerable: string[];
+  conditionImmune: string[];
+  traits: MonsterBlock[];
+  actions: MonsterBlock[];
+  bonusActions?: MonsterBlock[];
+  reactions?: MonsterBlock[];
+  legendary?: MonsterBlock[];
+}
+
 // A content pack bundles rules content from one source; imported expansions use the same shape.
 export interface ContentPack {
   id: string;
@@ -96,9 +129,12 @@ export interface ContentPack {
   species?: SpeciesData[];
   backgrounds?: BackgroundData[];
   feats?: FeatData[];
+  monsters?: MonsterData[];
 }
 
 const BUILT_IN = "/packs/srd-5.2.json";
+// Monsters ship in their own file so player sheets never download them.
+export const SRD_MONSTERS = "/packs/srd-5.2-monsters.json";
 
 const cache = new Map<string, Promise<ContentPack | null>>();
 
@@ -138,6 +174,17 @@ export function usePacks(ids: string[] = []) {
     };
   }, [key]);
   return packs;
+}
+
+// SRD monsters plus monsters from the campaign's uploaded packs.
+export function useMonsters(ids: string[] = []) {
+  const packs = usePacks(ids);
+  const [srd, setSrd] = useState<ContentPack | null>(null);
+  useEffect(() => {
+    fetchPack(SRD_MONSTERS).then(setSrd);
+  }, []);
+  if (!packs) return null;
+  return [...(srd?.monsters ?? []), ...packs.flatMap((p) => p.monsters ?? [])].sort((a, b) => a.name.localeCompare(b.name));
 }
 
 export function spellsFor(packs: ContentPack[], className: string | null, maxLevel: number) {

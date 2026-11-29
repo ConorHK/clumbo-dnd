@@ -37,24 +37,17 @@ export function useD20() {
     }
     const mode = modeOf(m);
     if (!appRolls) {
-      const total = bonus + m.flat;
-      const d20 = mode === "adv" ? "2d20 keep higher" : mode === "dis" ? "2d20 keep lower" : "1d20";
+      const d20 = mode === "adv" ? "2d20 (keep higher)" : mode === "dis" ? "2d20 (keep lower)" : "1d20";
       const extra = m.dice.map((d) => (d.expr.startsWith("-") ? ` - ${d.expr.slice(1)}` : ` + ${d.expr}`)).join("");
-      const add = total > 0 ? `, add: ${total}` : total < 0 ? `, subtract: ${-total}` : "";
       toast({
         text: label,
-        detail: (
-          <>
-            {mode && (
-              <b className="font-semibold text-fg">
-                {mode === "adv" ? "Advantage" : "Disadvantage"} ({(mode === "adv" ? m.adv : m.dis).join(", ")}):{" "}
-              </b>
-            )}
-            Roll {d20}
-            {extra}
-            {add}
-          </>
-        ),
+        hint: {
+          roll: `Roll ${d20}${extra}`,
+          add: bonus + m.flat,
+          sides: 20,
+          mode,
+          why: mode ? (mode === "adv" ? m.adv : m.dis).join(", ") : undefined,
+        },
         ms: 8000,
       });
       return;

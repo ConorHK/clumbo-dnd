@@ -141,17 +141,20 @@ export function Confirm({ title, text, action, onConfirm, onClose }: {
   );
 }
 
-export function Sheet({ open, onClose, title, children }: {
+export function Sheet({ open, onClose, title, children, wide }: {
   open: boolean;
   onClose: () => void;
   title: string;
   children: ReactNode;
+  wide?: boolean;
 }) {
   if (!open) return null;
   return (
     <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/60 sm:items-center" onClick={onClose}>
       <div
-        className="w-full max-w-md border border-line bg-panel p-4 pb-[max(1rem,env(safe-area-inset-bottom))]"
+        className={`w-full border border-line bg-panel p-4 pb-[max(1rem,env(safe-area-inset-bottom))] ${
+          wide ? "max-h-[92vh] max-w-2xl overflow-y-auto" : "max-w-md"
+        }`}
         onClick={(e) => e.stopPropagation()}
       >
         <h3 className="mb-3 text-sm font-semibold">{title}</h3>
