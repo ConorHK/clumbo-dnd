@@ -5,6 +5,7 @@ import { d20Mods, itemEffects, modeOf, type ActiveEffect, type RollKind } from "
 import { rollD20, sign } from "../model/rules";
 import { Badge } from "./kit";
 import { useShowRoll, useToast } from "./toast";
+import { useAppRolls } from "./dicePref";
 
 const SheetCtx = createContext<SheetState | null>(null);
 
@@ -27,6 +28,7 @@ export function useD20() {
   const s = useSheet();
   const showRoll = useShowRoll();
   const toast = useToast();
+  const appRolls = useAppRolls();
   return (label: string, bonus: number, kind: RollKind, ability?: Ability, skill?: Skill) => {
     const m = d20Mods(allEffects(s), s.exhaustion, kind, ability, skill);
     if (m.autoFail.length) {
@@ -34,6 +36,17 @@ export function useD20() {
       return;
     }
     const mode = modeOf(m);
+    if (!appRolls) {
+      const total = bonus + m.flat;
+      const steps = [
+        mode === "adv" ? "Roll two d20s and keep the higher" : mode === "dis" ? "Roll two d20s and keep the lower" : "Roll a d20",
+        total > 0 ? `add ${total}` : total < 0 ? `subtract ${-total}` : "",
+        ...m.dice.map((d) => (d.expr.startsWith("-") ? `subtract ${d.expr.slice(1)} for ${d.source}` : `add ${d.expr} for ${d.source}`)),
+      ].filter(Boolean);
+      const why = mode === "adv" ? `Advantage from ${m.adv.join(", ")}.` : mode === "dis" ? `Disadvantage from ${m.dis.join(", ")}.` : "";
+      toast({ text: label, detail: `${steps.join(", then ")}.${why ? ` ${why}` : ""}`, ms: 8000 });
+      return;
+    }
     const notes: string[] = [];
     if (mode === "adv") notes.push(`Advantage from ${m.adv.join(", ")}`);
     if (mode === "dis") notes.push(`Disadvantage from ${m.dis.join(", ")}`);

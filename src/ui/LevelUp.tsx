@@ -4,6 +4,7 @@ import type { ClassData, ContentPack } from "../model/content";
 import { usePacks } from "../model/content";
 import { saveCharacter } from "../model/db";
 import { pinAttacks } from "../model/items";
+import { useAppRolls } from "./dicePref";
 import { scheduleSync } from "../model/sync";
 import { ABILITIES, mod, roll, sign } from "../model/rules";
 import { applyLevel, averageHp, classFor, featuresAt, grantsAsi, subclassesFor } from "../model/progression";
@@ -40,6 +41,7 @@ function LevelUpSheet({ c, packs, cls, onClose }: { c: Character; packs: Content
 
   const avg = averageHp(cls.hitDie, c.abilities.con);
   const [hpMode, setHpMode] = useState<"average" | "roll" | "table">("average");
+  const appRolls = useAppRolls();
   const [rolled, setRolled] = useState<number | null>(null);
   const [tableDie, setTableDie] = useState("");
   const conMod = mod(c.abilities.con);
@@ -92,9 +94,11 @@ function LevelUpSheet({ c, packs, cls, onClose }: { c: Character; packs: Content
             <Choice on={hpMode === "average"} onClick={() => setHpMode("average")}>
               Take the average: +{avg}
             </Choice>
-            <Choice on={hpMode === "roll"} onClick={() => setHpMode("roll")}>
-              Roll here
-            </Choice>
+            {appRolls && (
+              <Choice on={hpMode === "roll"} onClick={() => setHpMode("roll")}>
+                Roll here
+              </Choice>
+            )}
             <Choice on={hpMode === "table"} onClick={() => setHpMode("table")}>
               I rolled at the table
             </Choice>

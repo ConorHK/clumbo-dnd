@@ -38,6 +38,15 @@ export const profBonus = (level: number) => 2 + Math.floor((level - 1) / 4);
 
 export const abilityMod = (c: Character, a: Ability) => mod(c.abilities[a]);
 
+// Extra Attack lets one Attack action hold several attacks; fighters get more at levels 11 and 20.
+export function attacksPerAction(c: Character) {
+  const names = c.features.map((f) => f.name.toLowerCase());
+  if (names.some((n) => /three extra attacks|extra attack \(3\)/.test(n))) return 4;
+  if (names.some((n) => /two extra attacks|extra attack \(2\)/.test(n))) return 3;
+  if (names.some((n) => /^extra attack\b|thirsting blade/.test(n))) return 2;
+  return 1;
+}
+
 // Paladin Aura of Protection adds the Charisma modifier, at least +1, to every save.
 export const auraBonus = (c: Character) =>
   c.features.some((f) => /^aura of protection$/i.test(f.name)) ? Math.max(1, abilityMod(c, "cha")) : 0;

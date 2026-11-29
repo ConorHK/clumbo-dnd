@@ -1,6 +1,7 @@
 import { useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { syncStore } from "../model/sync";
-import { TextSizeButton, ThemeButton } from "./Display";
+import { DiceButton, TextSizeButton, ThemeButton } from "./Display";
+import { useAppRolls } from "./dicePref";
 import type { Character } from "../model/types";
 import type { SheetState } from "../model/reduce";
 import { abilityMod, initiative, profBonus, roll, sign, spellAttack, spellDc } from "../model/rules";
@@ -169,6 +170,7 @@ function SyncDot() {
       </span>
       <ThemeButton />
       <TextSizeButton />
+      <DiceButton />
     </div>
   );
 }
@@ -226,6 +228,7 @@ function ShortRest({ c, s, open, onClose, send }: {
   send: Send;
 }) {
   const left = c.level - s.hitDiceUsed;
+  const appRolls = useAppRolls();
   const [dice, setDice] = useState(0);
   const [healed, setHealed] = useState("");
   const con = abilityMod(c, "con");
@@ -255,10 +258,18 @@ function ShortRest({ c, s, open, onClose, send }: {
         <Btn onClick={() => setDice(Math.max(0, dice - 1))}>-</Btn>
         <span className="w-16 text-center tabular-nums">{dice} dice</span>
         <Btn onClick={() => setDice(Math.min(left, dice + 1))}>+</Btn>
-        <Btn variant="ghost" disabled={dice === 0} onClick={doRoll}>
-          Roll
-        </Btn>
+        {appRolls && (
+          <Btn variant="ghost" disabled={dice === 0} onClick={doRoll}>
+            Roll
+          </Btn>
+        )}
       </div>
+      {!appRolls && dice > 0 && (
+        <p className="mb-2 text-[13px]">
+          Roll {dice}d{c.hitDie}
+          {con !== 0 && `, then ${con > 0 ? "add" : "subtract"} ${Math.abs(con * dice)}`}. Enter the total below.
+        </p>
+      )}
       <input
         inputMode="numeric"
         placeholder="HP regained"

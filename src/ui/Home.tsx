@@ -6,7 +6,7 @@ import { Btn, Card } from "./kit";
 import { href } from "./route";
 import { usePlayers } from "./players";
 import { CampaignList } from "./Campaign";
-import { TextSizeButton, ThemeButton } from "./Display";
+import { DiceButton, TextSizeButton, ThemeButton } from "./Display";
 
 export function Home() {
   const { user } = useAuth();
@@ -25,6 +25,7 @@ export function Home() {
         <div className="flex items-center gap-2 text-[12px] text-muted">
           <TextSizeButton />
           <ThemeButton />
+          <DiceButton />
           <span>{user?.name}</span>
           {user?.admin && (
             <a href={href.admin} className="px-2 py-1 font-medium text-accent hover:bg-raised">

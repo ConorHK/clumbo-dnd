@@ -24,6 +24,7 @@ export const GLOSSARY: Record<string, string> = {
   Resources: "Limited-use abilities. Each refills on the rest shown.",
   "To Hit": "Add this to your d20 attack roll. Meet or beat the target's Armor Class to hit.",
   Damage: "Roll this when you hit.",
+  "Attack action": "Your action on your turn spent attacking. Each attack can use a different weapon or target.",
   "Bonus Actions": "Quick extra moves. Take one bonus action per turn and one reaction per round.",
   "Short Rest": "One hour of downtime. Spend hit dice to heal. Some abilities refill.",
   "Long Rest": "Eight hours, mostly sleep. Restores HP, spell slots and most abilities. Once per day.",

@@ -90,7 +90,7 @@ function NoteBody({ t, dismiss }: { t: Note; dismiss: (id: number) => void }) {
     <div className="flex items-center gap-3 px-3 py-2 text-[13px]">
       <div className="min-w-0 flex-1">
         <div className="font-medium">{t.text}</div>
-        {t.detail && <div className="truncate text-xs text-muted">{t.detail}</div>}
+        {t.detail && <div className="text-xs text-muted">{t.detail}</div>}
       </div>
       {t.undo && (
         <button

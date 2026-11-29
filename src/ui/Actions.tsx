@@ -1,13 +1,14 @@
 import { useState, type ReactNode } from "react";
 import type { Character } from "../model/types";
 import type { SheetState } from "../model/reduce";
-import { hasDice, mainDie, roll as rollExpr, sign, type Roll } from "../model/rules";
+import { attacksPerAction, hasDice, mainDie, roll as rollExpr, sign, type Roll } from "../model/rules";
 import { critExpr, ridersFor, type Rider } from "../model/riders";
 import type { Send } from "./App";
 import { Btn, Card, Sheet } from "./kit";
 import { Die } from "./dice";
 import { Term } from "./tips";
-import { useRoll, useShowRoll } from "./toast";
+import { useRoll, useShowRoll, useToast } from "./toast";
+import { howToRoll, useAppRolls } from "./dicePref";
 import { liveAttack, weaponAttacks } from "../model/items";
 import { ModeTags, useD20, useMods } from "./roller";
 import { SpellRow, isReady } from "./Spells";
@@ -16,12 +17,30 @@ export function Actions({ c, s, send }: { c: Character; s: SheetState; send: Sen
   const roll = useRoll();
   const showRoll = useShowRoll();
   const d20 = useD20();
+  const toast = useToast();
+  const appRolls = useAppRolls();
+  const perAction = attacksPerAction(c);
   const riders = ridersFor(c, s);
   const [rolling, setRolling] = useState<{ name: string; damage: string; type: string } | null>(null);
   const live = riders.filter((r) => r.spellId && s.concentration === r.spellId);
   const offered = riders.filter((r) => !r.spellId || s.concentration === r.spellId);
 
   const rollDamage = (a: { name: string; damage: string; type: string }, picked: Rider[], crit: boolean) => {
+    if (!appRolls) {
+      const parts = [
+        { expr: a.damage, type: a.type, source: "" },
+        ...picked.map((r) => ({ expr: r.dice, type: r.type ?? a.type, source: r.name })),
+      ].map((p) => ({ ...p, expr: crit ? critExpr(p.expr) : p.expr }));
+      const [first, ...rest] = parts;
+      const how = howToRoll(first!.expr);
+      const extra = rest.map((p) => `, plus ${p.expr} ${p.type} for ${p.source}`).join("");
+      toast({
+        text: `${a.name} damage${crit ? " (critical)" : ""}`,
+        detail: `${how[0]!.toUpperCase()}${how.slice(1)} ${first!.type}${extra}.`,
+        ms: 8000,
+      });
+      return;
+    }
     if (!crit && picked.length === 0) {
       roll(`${a.name} damage`, a.damage);
       return;
@@ -70,6 +89,11 @@ export function Actions({ c, s, send }: { c: Character; s: SheetState; send: Sen
           </span>
         }
       >
+        {perAction > 1 && (
+          <p className="border-b border-line bg-accent/10 px-3 py-2 text-[13px]">
+            Make {perAction} attacks when you take the <Term k="Attack action">Attack action</Term>.
+          </p>
+        )}
         <div className="divide-y divide-line">
           {attacks.map(({ a, item, ready }) => (
             <div key={a.name} className="flex items-center gap-3 px-3 py-2.5">

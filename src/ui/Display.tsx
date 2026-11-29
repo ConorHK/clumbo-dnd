@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { applyTextSize, applyTheme, loadTextSize, loadTheme, nextTextSize, nextTheme } from "./theme";
+import { setAppRolls, useAppRolls } from "./dicePref";
 
 const themeLabel = { system: "Auto theme", light: "Light", dark: "Dark" };
 
@@ -17,6 +18,15 @@ export function ThemeButton() {
       }}
     >
       {themeLabel[theme]}
+    </button>
+  );
+}
+
+export function DiceButton() {
+  const appRolls = useAppRolls();
+  return (
+    <button type="button" title="Choose who rolls the dice" className="hover:text-fg" onClick={() => setAppRolls(!appRolls)}>
+      {appRolls ? "App rolls dice" : "You roll dice"}
     </button>
   );
 }

@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { saveBonus } from "./rules";
+import { attacksPerAction, saveBonus } from "./rules";
 import { resourcesOf } from "./resources";
 import type { Character } from "./types";
 
@@ -19,6 +19,14 @@ test("features with uses per rest become trackable", () => {
     "Channel Divinity 2/long",
     "Healing Hands 1/long",
   ]);
+});
+
+test("Extra Attack sets attacks per action", () => {
+  const withFeatures = (...names: string[]) => ({ features: names.map((name) => ({ name, source: "", text: "" })) }) as unknown as Character;
+  expect(attacksPerAction(withFeatures())).toBe(1);
+  expect(attacksPerAction(withFeatures("Extra Attack"))).toBe(2);
+  expect(attacksPerAction(withFeatures("Extra Attack", "Two Extra Attacks"))).toBe(3);
+  expect(attacksPerAction(withFeatures("Extra Attack (3)"))).toBe(4);
 });
 
 test("Aura of Protection adds the Charisma modifier to every save", () => {
