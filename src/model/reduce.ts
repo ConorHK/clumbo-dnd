@@ -1,5 +1,6 @@
 import type { Character, Ev, Item, Spell, TextField } from "./types";
 import type { ActiveEffect } from "./effects";
+import { resourcesOf } from "./resources";
 
 export interface SheetState {
   hp: number;
@@ -71,14 +72,14 @@ export function apply(c: Character, s: SheetState, e: Ev): SheetState {
     case "drop":
       return { ...s, concentration: null };
     case "resource": {
-      const r = c.resources.find((x) => x.id === e.id);
+      const r = resourcesOf(c).find((x) => x.id === e.id);
       if (!r) return s;
       const used = clamp((s.resUsed[r.id] ?? 0) + e.delta, 0, r.max);
       return { ...s, resUsed: { ...s.resUsed, [r.id]: used } };
     }
     case "shortRest": {
       const resUsed = { ...s.resUsed };
-      for (const r of c.resources) if (r.recharge === "short") resUsed[r.id] = 0;
+      for (const r of resourcesOf(c)) if (r.recharge === "short") resUsed[r.id] = 0;
       return {
         ...s,
         hp: Math.min(c.maxHp, s.hp + e.healed),
@@ -173,7 +174,7 @@ export function describe(c: Character, e: Ev, s?: SheetState): string {
     case "drop":
       return "Dropped concentration";
     case "resource": {
-      const name = c.resources.find((x) => x.id === e.id)?.name ?? "resource";
+      const name = resourcesOf(c).find((x) => x.id === e.id)?.name ?? "resource";
       return e.delta > 0 ? `Used ${name}` : `Restored ${name}`;
     }
     case "shortRest":

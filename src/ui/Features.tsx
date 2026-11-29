@@ -9,6 +9,7 @@ import { Term, useTip } from "./tips";
 import { useToast } from "./toast";
 import { saveCharacter } from "../model/db";
 import { scheduleSync } from "../model/sync";
+import { resourcesOf } from "../model/resources";
 
 function sourceText(c: Character, source: string) {
   const level = source.match(/^(.+) (\d+)$/);
@@ -46,12 +47,13 @@ export function Features({ c, s, send, editable }: { c: Character; s: SheetState
     scheduleSync();
     toast({ text: `${f.name}: ${choice}` });
   };
+  const resources = resourcesOf(c);
   return (
     <div className="flex flex-col gap-4">
-      {c.resources.length > 0 && (
+      {resources.length > 0 && (
         <Card title={<Term k="Resources" />}>
           <div className="divide-y divide-line">
-            {c.resources.map((r) => {
+            {resources.map((r) => {
               const rest = r.recharge === "short" ? "Short Rest" : "Long Rest";
               return (
                 <div key={r.id} className="flex items-center justify-between gap-3 px-3 py-2.5">

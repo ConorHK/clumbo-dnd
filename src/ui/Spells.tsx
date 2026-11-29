@@ -2,6 +2,7 @@ import { useState } from "react";
 import type { Character, Spell } from "../model/types";
 import type { SheetState } from "../model/reduce";
 import { abilityName, sign, spellAttack, spellDc } from "../model/rules";
+import { resourcesOf } from "../model/resources";
 import { spellsFor, usePacks } from "../model/content";
 import type { Send } from "./App";
 import { Badge, Btn, Card, Pips, Sheet } from "./kit";
@@ -247,7 +248,7 @@ function firstFreeSlot(c: Character, s: SheetState, level: number) {
 export function SpellRow({ c, s, sp, send }: { c: Character; s: SheetState; sp: Spell; send: Send }) {
   const [open, setOpen] = useState(false);
   const slot = sp.level > 0 ? firstFreeSlot(c, s, sp.level) : null;
-  const free = sp.freeCast ? c.resources.find((r) => r.id === sp.freeCast) : undefined;
+  const free = sp.freeCast ? resourcesOf(c).find((r) => r.id === sp.freeCast) : undefined;
   const freeLeft = free ? free.max - (s.resUsed[free.id] ?? 0) : 0;
   const hit = sp.attack
     ? `${sign(spellAttack(c) ?? 0)} to hit`

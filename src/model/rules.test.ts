@@ -1,6 +1,25 @@
 import { expect, test } from "bun:test";
 import { saveBonus } from "./rules";
+import { resourcesOf } from "./resources";
 import type { Character } from "./types";
+
+test("features with uses per rest become trackable", () => {
+  const f = (name: string, text: string) => ({ name, source: "Paladin", text });
+  const c = {
+    resources: [{ id: "lay-on-hands-healing-pool", name: "Lay On Hands: Healing Pool", max: 30, recharge: "long", text: "From Lay On Hands." }],
+    features: [
+      f("Lay On Hands", "You have a pool of healing power that replenishes when you finish a Long Rest."),
+      f("Channel Divinity", "You can use this class's Channel Divinity 2 times per Long Rest, but can regain one expended use after finishing a Short Rest."),
+      f("Healing Hands", "Once per Long Rest as a Magic action, you touch a creature and they regain 3d4 HP."),
+      f("Savage Attacker", "Once per turn when you hit a target with a weapon, you can roll the weapon's damage dice twice."),
+    ],
+  } as unknown as Character;
+  expect(resourcesOf(c).map((r) => `${r.name} ${r.max}/${r.recharge}`)).toEqual([
+    "Lay On Hands: Healing Pool 30/long",
+    "Channel Divinity 2/long",
+    "Healing Hands 1/long",
+  ]);
+});
 
 test("Aura of Protection adds the Charisma modifier to every save", () => {
   const maria = {
