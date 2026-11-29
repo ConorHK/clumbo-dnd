@@ -94,7 +94,7 @@ export function CampaignPage({ id }: { id: string }) {
         {dm && (
           <a
             href={href.dm(campaign.id)}
-            className="rounded-md border border-line bg-raised px-3 py-1.5 text-[13px] font-medium hover:border-faint"
+            className="border border-line bg-raised px-3 py-1.5 text-[13px] font-medium hover:border-faint"
           >
             DM dashboard
           </a>
@@ -129,7 +129,7 @@ function PlayersCard({ campaign, players }: { campaign: Campaign; players: Playe
           <select
             value=""
             onChange={(e) => e.target.value && setPlayers([...assigned, e.target.value])}
-            className="h-8 w-full rounded-md border border-line bg-bg px-2 text-[13px] outline-none focus:border-accent"
+            className="h-8 w-full border border-line bg-bg px-2 text-[13px] outline-none focus:border-accent"
           >
             <option value="">Add a player</option>
             {outside.map((p) => (
@@ -185,7 +185,7 @@ function PartyCard({ campaign, dm, characters, nameOf }: {
           <select
             value=""
             onChange={(e) => e.target.value && setMembers([...campaign.members, e.target.value])}
-            className="h-8 w-full rounded-md border border-line bg-bg px-2 text-[13px] outline-none focus:border-accent"
+            className="h-8 w-full border border-line bg-bg px-2 text-[13px] outline-none focus:border-accent"
           >
             <option value="">Add a character to the party</option>
             {outside.map((c) => (
@@ -288,7 +288,7 @@ function GroupInventory({ campaign }: { campaign: Campaign }) {
                   const to = members.find((m) => m.id === e.target.value);
                   if (to) give(i, to);
                 }}
-                className="h-8 w-24 rounded-md border border-line bg-bg px-1 text-[12px] outline-none"
+                className="h-8 w-24 border border-line bg-bg px-1 text-[12px] outline-none"
               >
                 <option value="">Give to</option>
                 {members.map((m) => (
@@ -364,14 +364,14 @@ function ItemPicker({ campaignId, title, onPick, onClose }: {
           value={name}
           onChange={(e) => setName(e.target.value)}
           onKeyDown={(e) => e.key === "Enter" && name.trim() && pick(matches[0] ?? { template: { name: name.trim(), kind: "gear" } })}
-          className="h-8 min-w-0 flex-1 rounded-md border border-line bg-bg px-2 outline-none focus:border-accent"
+          className="h-8 min-w-0 flex-1 border border-line bg-bg px-2 outline-none focus:border-accent"
         />
         <Btn variant="accent" disabled={!name.trim()} onClick={() => pick({ template: { name: name.trim(), kind: "gear" } })}>
           Add
         </Btn>
       </div>
       {matches.length > 0 && (
-        <div className="mt-2 divide-y divide-line rounded-md border border-line">
+        <div className="mt-2 divide-y divide-line border border-line">
           {matches.map((m) => (
             <button
               key={`${m.libraryId ?? "srd"}-${m.template.name}`}
@@ -474,7 +474,7 @@ function DmMember({ id, campaignId }: { id: string; campaignId: string }) {
               placeholder="Amount"
               value={amount}
               onChange={(e) => setAmount(e.target.value.replace(/\D/g, ""))}
-              className="h-8 w-20 rounded-md border border-line bg-bg px-2 tabular-nums outline-none focus:border-accent"
+              className="h-8 w-20 border border-line bg-bg px-2 tabular-nums outline-none focus:border-accent"
             />
             <Btn variant="danger" disabled={!(n > 0)} onClick={() => hp("damage")}>
               Damage
@@ -612,7 +612,7 @@ export function CampaignList({ campaigns, characters, nameOf }: {
               {party.length > 0 && (
                 <span className="mt-1.5 flex flex-wrap gap-1">
                   {party.map((ch) => (
-                    <span key={ch.id} className="rounded bg-raised px-1.5 py-0.5 text-[11px] text-muted">
+                    <span key={ch.id} className="bg-raised px-1.5 py-0.5 text-[11px] text-muted">
                       {ch.name} ({ch.className} {ch.level})
                     </span>
                   ))}
@@ -628,7 +628,7 @@ export function CampaignList({ campaigns, characters, nameOf }: {
           value={name}
           onChange={(e) => setName(e.target.value)}
           onKeyDown={(e) => e.key === "Enter" && create()}
-          className="h-8 min-w-0 flex-1 rounded-md border border-line bg-bg px-2 outline-none focus:border-accent"
+          className="h-8 min-w-0 flex-1 border border-line bg-bg px-2 outline-none focus:border-accent"
         />
         <Btn variant="accent" disabled={!name.trim()} onClick={create}>
           Start campaign

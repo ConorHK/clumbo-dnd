@@ -95,7 +95,7 @@ function AddEffect({ open, onClose, s, send }: { open: boolean; onClose: () => v
   const section = (title: string, group: EffectDef["group"]) => (
     <div className="mb-4">
       <h4 className="mb-1 text-[11px] font-semibold uppercase tracking-wide text-muted">{title}</h4>
-      <div className="divide-y divide-line rounded-lg border border-line">
+      <div className="divide-y divide-line border border-line">
         {CATALOG.filter((d) => d.group === group).map((d) => (
           <div key={d.key} className="flex items-center gap-3 px-3 py-2">
             <div className="min-w-0 flex-1">
@@ -115,7 +115,7 @@ function AddEffect({ open, onClose, s, send }: { open: boolean; onClose: () => v
     <Sheet open={open} onClose={onClose} title="Conditions and effects">
       <div className="-mx-1 max-h-[65vh] overflow-y-auto px-1">
         {section("Conditions", "condition")}
-        <div className="mb-4 flex items-center gap-3 rounded-lg border border-line px-3 py-2">
+        <div className="mb-4 flex items-center gap-3 border border-line px-3 py-2">
           <div className="min-w-0 flex-1">
             <div className="text-[13px] font-medium">Exhaustion</div>
             <div className="text-[11px] text-faint">-2 to d20 rolls and -5 ft speed per level</div>
@@ -172,12 +172,12 @@ function Custom({ onAdd }: { onAdd: (d: EffectDef) => void }) {
   return (
     <div>
       <h4 className="mb-1 text-[11px] font-semibold uppercase tracking-wide text-muted">Custom</h4>
-      <div className="flex flex-col gap-2 rounded-lg border border-line p-3">
+      <div className="flex flex-col gap-2 border border-line p-3">
         <input
           placeholder="Name, like Confused"
           value={name}
           onChange={(e) => setName(e.target.value)}
-          className="h-8 rounded-md border border-line bg-bg px-2 outline-none focus:border-accent"
+          className="h-8 border border-line bg-bg px-2 outline-none focus:border-accent"
         />
         <Choose label="Attacks" value={attack} onChange={setAttack} />
         <Choose label="Ability checks" value={check} onChange={setCheck} />
@@ -204,13 +204,13 @@ export function Choose({ label, value, onChange }: { label: string; value: Choic
   return (
     <div className="flex items-center gap-2">
       <span className="w-24 shrink-0 text-[12px] text-muted">{label}</span>
-      <div className="flex flex-1 rounded-md border border-line p-0.5">
+      <div className="flex flex-1 border border-line p-0.5">
         {OPTIONS.map((o) => (
           <button
             key={o.v}
             type="button"
             onClick={() => onChange(o.v)}
-            className={`flex-1 rounded px-1 py-1 text-[11px] font-medium ${
+            className={`flex-1 px-1 py-1 text-[11px] font-medium ${
               value === o.v ? (o.v === "adv" ? "bg-ok/15 text-ok" : o.v === "dis" ? "bg-danger/15 text-danger" : "bg-raised text-fg") : "text-faint"
             }`}
           >

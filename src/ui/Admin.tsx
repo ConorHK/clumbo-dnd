@@ -143,7 +143,7 @@ function PlayerRow({ p, self, onRename, onAdmin }: {
           onChange={(e) => setName(e.target.value)}
           onKeyDown={(e) => e.key === "Enter" && dirty && onRename(name.trim())}
           aria-label="Display name"
-          className="h-8 min-w-0 flex-1 rounded-md border border-line bg-bg px-2 text-[13px] outline-none focus:border-accent"
+          className="h-8 min-w-0 flex-1 border border-line bg-bg px-2 text-[13px] outline-none focus:border-accent"
         />
         {dirty && (
           <Btn variant="accent" className="h-8" onClick={() => onRename(name.trim())}>
@@ -173,7 +173,7 @@ function PlayerSelect({ players, value, empty, onChange }: {
     <select
       value={value ?? ""}
       onChange={(e) => onChange(e.target.value || undefined)}
-      className="h-8 w-36 rounded-md border border-line bg-bg px-1 text-[12px] outline-none"
+      className="h-8 w-36 border border-line bg-bg px-1 text-[12px] outline-none"
     >
       <option value="">{empty}</option>
       {value && !players.some((p) => p.id === value) && <option value={value}>Loading player...</option>}

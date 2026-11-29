@@ -197,7 +197,7 @@ function FeatureBody({ feature, editable, onChoose }: {
             type="button"
             disabled={!editable}
             onClick={() => !on && onChoose(o.name)}
-            className={`flex items-start gap-2 rounded-lg border p-2 text-left ${on ? "border-accent bg-accent/8" : "border-line"} ${
+            className={`flex items-start gap-2 border p-2 text-left ${on ? "border-accent bg-accent/8" : "border-line"} ${
               editable && !on ? "hover:border-faint" : ""
             }`}
           >

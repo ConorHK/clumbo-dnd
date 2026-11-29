@@ -107,7 +107,7 @@ function LevelUpSheet({ c, packs, cls, onClose }: { c: Character; packs: Content
                 autoFocus
                 value={tableDie}
                 onChange={(e) => setTableDie(e.target.value.replace(/\D/g, ""))}
-                className="h-9 w-16 rounded-md border border-line bg-bg px-2 text-center tabular-nums outline-none focus:border-accent"
+                className="h-9 w-16 border border-line bg-bg px-2 text-center tabular-nums outline-none focus:border-accent"
               />
               {tableOk ? (
                 <span>
@@ -137,7 +137,7 @@ function LevelUpSheet({ c, packs, cls, onClose }: { c: Character; packs: Content
           <Section title={`Choose your ${cls.name.toLowerCase()} subclass`}>
             <div className="flex flex-col gap-2">
               {subclasses.map((s) => (
-                <label key={s.id} className="flex cursor-pointer items-start gap-2 rounded-lg border border-line p-2">
+                <label key={s.id} className="flex cursor-pointer items-start gap-2 border border-line p-2">
                   <input type="radio" name="subclass" className="mt-1" checked={subclass === s.name} onChange={() => setSubclass(s.name)} />
                   <span>
                     <span className="block text-[13px] font-medium">{s.name}</span>
@@ -172,7 +172,7 @@ function LevelUpSheet({ c, packs, cls, onClose }: { c: Character; packs: Content
           {gained.length === 0 ? (
             <p className="text-[13px] text-muted">No new features at this level.</p>
           ) : (
-            <div className="divide-y divide-line rounded-lg border border-line">
+            <div className="divide-y divide-line border border-line">
               {gained.map((f) => (
                 <div key={f.id} className="px-3 py-2">
                   <button type="button" onClick={() => setOpen(open === f.id ? null : f.id)} className="flex w-full items-center justify-between text-left">
@@ -189,7 +189,7 @@ function LevelUpSheet({ c, packs, cls, onClose }: { c: Character; packs: Content
           <Section key={f.id} title={`Choose for ${f.name}`}>
             <div className="flex flex-col gap-1.5">
               {options.map((o) => (
-                <label key={o.name} className="flex cursor-pointer items-start gap-2 rounded-lg border border-line p-2">
+                <label key={o.name} className="flex cursor-pointer items-start gap-2 border border-line p-2">
                   <input
                     type="radio"
                     name={f.id}
@@ -209,7 +209,7 @@ function LevelUpSheet({ c, packs, cls, onClose }: { c: Character; packs: Content
 
         {cls.spellcasting && (
           <Section title="Spellcasting">
-            <div className="divide-y divide-line rounded-lg border border-line text-[13px]">
+            <div className="divide-y divide-line border border-line text-[13px]">
               {slotRows.map((r) => (
                 <Change key={r.level} label={`${ordinal(r.level)}-level spell slots`} now={r.now} next={r.next} />
               ))}
@@ -248,7 +248,7 @@ function Choice({ on, onClick, children }: { on: boolean; onClick: () => void; c
     <button
       type="button"
       onClick={onClick}
-      className={`flex-1 rounded-md border px-2 py-2 text-[13px] font-medium ${on ? "border-accent bg-accent/12 text-accent" : "border-line text-muted"}`}
+      className={`flex-1 border px-2 py-2 text-[13px] font-medium ${on ? "border-accent bg-accent/12 text-accent" : "border-line text-muted"}`}
     >
       {children}
     </button>
@@ -265,7 +265,7 @@ function AbilitySelect({ c, value, onChange, exclude }: {
     <select
       value={value}
       onChange={(e) => onChange(e.target.value as Ability | "")}
-      className="h-9 flex-1 rounded-md border border-line bg-bg px-2 text-[13px] outline-none focus:border-accent"
+      className="h-9 flex-1 border border-line bg-bg px-2 text-[13px] outline-none focus:border-accent"
     >
       <option value="">Choose an ability</option>
       {ABILITIES.filter((a) => a.id !== exclude && c.abilities[a.id] < 20).map((a) => (
@@ -298,7 +298,7 @@ function FeatureText({ text }: { text: string }) {
     <div className="mt-1.5 flex flex-col gap-1.5">
       <p className="whitespace-pre-line text-[12px] leading-relaxed text-muted">{intro}</p>
       {options.map((o) => (
-        <div key={o.name} className="rounded-md border border-line bg-raised px-2.5 py-1.5">
+        <div key={o.name} className="border border-line bg-raised px-2.5 py-1.5">
           <span className="block text-[12px] font-semibold">{o.name}</span>
           <span className="block text-[12px] text-muted">{o.text}</span>
         </div>

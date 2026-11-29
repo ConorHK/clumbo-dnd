@@ -19,7 +19,7 @@ export function EditButton({ c }: { c: Character }) {
   );
 }
 
-const field = "h-9 w-full rounded-md border border-line bg-bg px-2 text-[14px] outline-none focus:border-accent";
+const field = "h-9 w-full border border-line bg-bg px-2 text-[14px] outline-none focus:border-accent";
 const num = (v: string, fallback: number) => (v.trim() === "" || Number.isNaN(Number(v)) ? fallback : Number(v));
 
 // Keeps the typed text so the box can be cleared mid-edit; only whole numbers reach the draft.
@@ -135,7 +135,7 @@ function EditSheet({ c, onClose }: { c: Character; onClose: () => void }) {
         <Section title="Saving throws">
           <div className="grid grid-cols-3 gap-1.5">
             {ABILITIES.map((a) => (
-              <label key={a.id} className="flex items-center gap-2 rounded-md border border-line px-2 py-1.5 text-[13px]">
+              <label key={a.id} className="flex items-center gap-2 border border-line px-2 py-1.5 text-[13px]">
                 <input type="checkbox" checked={d.saveProfs.includes(a.id)} onChange={() => toggleSave(a.id)} />
                 {a.name}
               </label>
@@ -153,7 +153,7 @@ function EditSheet({ c, onClose }: { c: Character; onClose: () => void }) {
                   key={s.id}
                   type="button"
                   onClick={() => cycle(s.id)}
-                  className={`flex items-center justify-between rounded-md border px-2 py-1.5 text-left text-[13px] ${
+                  className={`flex items-center justify-between border px-2 py-1.5 text-left text-[13px] ${
                     r === "expert" ? "border-warn/50 bg-warn/10" : r === "prof" ? "border-accent/50 bg-accent/10" : "border-line"
                   }`}
                 >
@@ -168,7 +168,7 @@ function EditSheet({ c, onClose }: { c: Character; onClose: () => void }) {
         {d.features.length > 0 && (
           <Section title="Features">
             <p className="mb-1.5 text-[11px] text-faint">Remove a feature this character should not have. Save to apply.</p>
-            <div className="divide-y divide-line rounded-md border border-line">
+            <div className="divide-y divide-line border border-line">
               {d.features.map((f, i) => (
                 <div key={`${f.name}-${i}`} className="flex items-center gap-2 px-2 py-1.5">
                   <span className="min-w-0 flex-1 truncate text-[13px]">{f.name}</span>

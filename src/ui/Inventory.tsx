@@ -28,7 +28,7 @@ export function Gold({ gold, onChange }: { gold: number; onChange: (delta: numbe
         type="button"
         title="Add or spend gold"
         onClick={() => setOpen(true)}
-        className="rounded-md border border-line bg-raised px-2 py-0.5 text-[12px] font-semibold tabular-nums hover:border-faint"
+        className="border border-line bg-raised px-2 py-0.5 text-[12px] font-semibold tabular-nums hover:border-faint"
       >
         {gold} gp
       </button>
@@ -47,7 +47,7 @@ export function Gold({ gold, onChange }: { gold: number; onChange: (delta: numbe
           if (e.key === "Enter") apply(1);
           if (e.key === "Escape") setOpen(false);
         }}
-        className="h-7 w-16 rounded-md border border-line bg-bg px-1.5 text-[12px] tabular-nums outline-none focus:border-accent"
+        className="h-7 w-16 border border-line bg-bg px-1.5 text-[12px] tabular-nums outline-none focus:border-accent"
       />
       <Btn variant="ok" className="h-7 px-2 text-[12px]" disabled={!(n > 0)} onClick={() => apply(1)}>
         Add
@@ -95,14 +95,14 @@ export function Inventory({ s, send }: { s: SheetState; send: Send }) {
               value={name}
               onChange={(e) => setName(e.target.value)}
               onKeyDown={(e) => e.key === "Enter" && addTyped()}
-              className="h-8 min-w-0 flex-1 rounded-md border border-line bg-bg px-2 outline-none focus:border-accent"
+              className="h-8 min-w-0 flex-1 border border-line bg-bg px-2 outline-none focus:border-accent"
             />
             <Btn variant="accent" onClick={addTyped}>
               Add
             </Btn>
           </div>
           {matches.length > 0 && (
-            <div className="mt-2 divide-y divide-line rounded-md border border-line">
+            <div className="mt-2 divide-y divide-line border border-line">
               {matches.map((m) => (
                 <button
                   key={`${m.libraryId ?? "srd"}-${m.template.name}`}
@@ -166,7 +166,7 @@ function ItemRow({ i, send, onEdit }: { i: Item; send: Send; onEdit: () => void 
         type="button"
         title={i.equipped ? "Unequip" : "Equip"}
         onClick={() => send({ t: "itemEquip", id: i.id, on: !i.equipped, name: i.name })}
-        className={`size-4 shrink-0 rounded border ${i.equipped ? "border-accent bg-accent" : "border-faint"}`}
+        className={`size-4 shrink-0 border ${i.equipped ? "border-accent bg-accent" : "border-faint"}`}
       />
       <button type="button" onClick={onEdit} className="min-w-0 flex-1 text-left">
         <ItemName i={i} />
@@ -244,7 +244,7 @@ const pillTones = {
 
 export function Pill({ tag, dim }: { tag: Tag; dim?: boolean }) {
   return (
-    <span className={`rounded px-1.5 py-0.5 text-[11px] font-medium ${pillTones[tag.tone]} ${dim ? "opacity-60" : ""}`}>
+    <span className={`px-1.5 py-0.5 text-[11px] font-medium ${pillTones[tag.tone]} ${dim ? "opacity-60" : ""}`}>
       {tag.text}
     </span>
   );
@@ -265,7 +265,7 @@ const ARMOR_TYPES: { v: ArmorType; label: string }[] = [
 
 const BONUSES = [0, 1, 2, 3].map((n) => ({ v: n, label: n ? `+${n}` : "None" }));
 
-const field = "h-8 w-full rounded-md border border-line bg-bg px-2 outline-none focus:border-accent";
+const field = "h-8 w-full border border-line bg-bg px-2 outline-none focus:border-accent";
 
 export function ItemEditor({ item, onClose, onSave, heading, saveLabel }: {
   item: Item;
@@ -411,7 +411,7 @@ export function ItemEditor({ item, onClose, onSave, heading, saveLabel }: {
           {kind === "weapon" ? "Adds to attack and damage rolls." : "Adds to Armor Class while equipped."}
         </p>
 
-        <div className="rounded-lg border border-line p-3">
+        <div className="border border-line p-3">
           <div className="text-[11px] font-semibold uppercase tracking-wide text-muted">While equipped</div>
           <p className="mb-2 mt-1 text-[11px] text-faint">
             Leave these on Normal unless the item says otherwise. <Term k="Advantage" />: roll two d20s, keep the higher.{" "}
@@ -468,7 +468,7 @@ export function ItemEditor({ item, onClose, onSave, heading, saveLabel }: {
             onChange={(e) => set({ description: e.target.value || undefined })}
             rows={3}
             placeholder="What it looks like and what it does"
-            className="w-full rounded-md border border-line bg-bg p-2 outline-none focus:border-accent"
+            className="w-full border border-line bg-bg p-2 outline-none focus:border-accent"
           />
         </Field>
         <Field label="Your notes">
@@ -513,13 +513,13 @@ function Segments<T extends string | number>({ options, value, onChange }: {
   onChange: (v: T) => void;
 }) {
   return (
-    <div className="flex rounded-md border border-line p-0.5">
+    <div className="flex border border-line p-0.5">
       {options.map((o) => (
         <button
           key={String(o.v)}
           type="button"
           onClick={() => onChange(o.v)}
-          className={`flex-1 rounded px-1 py-1 text-[12px] font-medium ${value === o.v ? "bg-raised text-fg" : "text-faint"}`}
+          className={`flex-1 px-1 py-1 text-[12px] font-medium ${value === o.v ? "bg-raised text-fg" : "text-faint"}`}
         >
           {o.label}
         </button>

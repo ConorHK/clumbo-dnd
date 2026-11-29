@@ -161,7 +161,7 @@ function DamagePanel({ attack, riders, onRoll, onClose }: {
 
   return (
     <Sheet open onClose={onClose} title={`Roll ${attack.name} damage`}>
-      <div className="flex flex-col divide-y divide-line rounded-lg border border-line">
+      <div className="flex flex-col divide-y divide-line border border-line">
         {riders.map((r) => (
           <label key={r.id} className="flex cursor-pointer items-start gap-3 px-3 py-2.5">
             <input type="checkbox" className="mt-0.5 size-4" checked={picked.includes(r.id)} onChange={() => flip(r.id)} />

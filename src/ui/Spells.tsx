@@ -107,7 +107,7 @@ function ManageRow({ sp, on, full, daily, send }: { sp: Spell; on: boolean; full
           className="flex flex-1 items-center gap-3 text-left"
         >
           <span
-            className={`size-4 shrink-0 rounded border ${on ? "border-accent bg-accent" : "border-faint"} ${locked ? "opacity-60" : ""}`}
+            className={`size-4 shrink-0 border ${on ? "border-accent bg-accent" : "border-faint"} ${locked ? "opacity-60" : ""}`}
           />
           <span className={`flex-1 text-[13px] font-medium ${blocked ? "text-faint" : ""}`}>{sp.name}</span>
           {blocked && <span className="text-[11px] text-faint">Limit reached</span>}
@@ -131,7 +131,7 @@ function ManageRow({ sp, on, full, daily, send }: { sp: Spell; on: boolean; full
 
 function SpellDetails({ sp }: { sp: Spell }) {
   return (
-    <div className="mt-2 whitespace-pre-line rounded-md bg-raised p-2.5 text-[13px] leading-relaxed text-muted">
+    <div className="mt-2 whitespace-pre-line bg-raised p-2.5 text-[13px] leading-relaxed text-muted">
       <div className="mb-1 text-[11px] text-faint">
         {sp.school} / {sp.castingTime} / {sp.range} / {sp.components} / {sp.duration}
       </div>
@@ -182,7 +182,7 @@ function SpellPicker({ c, s, send, full, onClose }: {
           placeholder="Search spells"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
-          className="h-8 rounded-md border border-line bg-bg px-2 outline-none focus:border-accent"
+          className="h-8 border border-line bg-bg px-2 outline-none focus:border-accent"
         />
         <div className="flex flex-wrap gap-1">
           {(["all", ...Array.from({ length: maxLevel + 1 }, (_, i) => i)] as const).map((l) => (
@@ -204,7 +204,7 @@ function SpellPicker({ c, s, send, full, onClose }: {
           Show spells from every class, for feats like Magic Initiate
         </label>
       </div>
-      <div className="mt-2 max-h-[50vh] divide-y divide-line overflow-y-auto rounded-md border border-line">
+      <div className="mt-2 max-h-[50vh] divide-y divide-line overflow-y-auto border border-line">
         {!packs && <p className="px-3 py-2.5 text-[13px] text-muted">Loading spells...</p>}
         {packs && list.length === 0 && <p className="px-3 py-2.5 text-[13px] text-muted">No spells match.</p>}
         {list.map((sp) => (

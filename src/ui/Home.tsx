@@ -24,7 +24,7 @@ export function Home() {
         <div className="flex items-center gap-2 text-[12px] text-muted">
           <span>{user?.name}</span>
           {user?.admin && (
-            <a href={href.admin} className="rounded-md px-2 py-1 font-medium text-accent hover:bg-raised">
+            <a href={href.admin} className="px-2 py-1 font-medium text-accent hover:bg-raised">
               Admin
             </a>
           )}

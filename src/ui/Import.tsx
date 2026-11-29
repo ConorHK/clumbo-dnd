@@ -35,7 +35,7 @@ async function save(c: Character, campaignId?: string) {
 
 function Stat({ label, value }: { label: string; value: string | number }) {
   return (
-    <div className="rounded-lg bg-raised px-2 py-1.5">
+    <div className="bg-raised px-2 py-1.5">
       <div className="text-[11px] text-muted">{label}</div>
       <div className="text-[14px] font-semibold tabular-nums">{value}</div>
     </div>
@@ -70,7 +70,7 @@ function Preview({ data, onAdd, onCancel, busy }: { data: Parsed; onAdd: () => v
         <Stat label="Attacks" value={c.attacks.length} />
       </div>
       {data.warnings.length > 0 && (
-        <div className="rounded-lg border border-warn/40 bg-warn/10 px-3 py-2 text-[13px]">
+        <div className="border border-warn/40 bg-warn/10 px-3 py-2 text-[13px]">
           <div className="mb-1 font-medium text-warn">Check these after you add the character</div>
           <ul className="list-disc pl-4 text-muted">
             {data.warnings.map((w) => (

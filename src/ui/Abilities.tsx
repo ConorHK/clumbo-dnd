@@ -130,7 +130,7 @@ function Row({ rank, name, label, tag, bonus, kind, ability, skill }: {
     <button
       type="button"
       onClick={() => d20(label, bonus, kind, ability, skill)}
-      className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-[13px] hover:bg-raised"
+      className="flex w-full items-center gap-2 px-2 py-1.5 text-left text-[13px] hover:bg-raised"
     >
       <span className={`size-2 shrink-0 rounded-full border ${dot[rank]}`} />
       <span className="flex-1 truncate">{name}</span>

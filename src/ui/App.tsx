@@ -175,7 +175,7 @@ function CharacterSheet({ c }: { c: Character }) {
         Home
       </a>
       {!editable && (
-        <div className="mb-3 rounded-lg border border-line bg-raised px-3 py-2 text-[13px] text-muted">
+        <div className="mb-3 border border-line bg-raised px-3 py-2 text-[13px] text-muted">
           You are viewing {c.name}. Only the owner or the DM can make changes.
         </div>
       )}

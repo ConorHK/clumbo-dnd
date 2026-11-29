@@ -34,7 +34,7 @@ export function Hp({ c, s, send }: { c: Character; s: SheetState; send: Send }) 
         <div className="flex items-baseline gap-2">
           <span className="text-4xl font-semibold tabular-nums tracking-tight">{s.hp}</span>
           <span className="text-lg text-faint tabular-nums">/ {c.maxHp}</span>
-          {s.temp > 0 && <span className="ml-auto rounded bg-accent/15 px-2 py-0.5 text-[13px] font-medium text-accent">+{s.temp} temp</span>}
+          {s.temp > 0 && <span className="ml-auto bg-accent/15 px-2 py-0.5 text-[13px] font-medium text-accent">+{s.temp} temp</span>}
         </div>
         <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-raised">
           <div className={`h-full ${tone} transition-all duration-300`} style={{ width: `${pct}%` }} />
@@ -55,7 +55,7 @@ export function Hp({ c, s, send }: { c: Character; s: SheetState; send: Send }) 
             onKeyDown={(e) => {
               if (e.key === "Enter") act(e.shiftKey ? "heal" : "damage");
             }}
-            className="h-9 w-full min-w-0 rounded-md border border-line bg-bg px-3 tabular-nums outline-none focus:border-accent"
+            className="h-9 w-full min-w-0 border border-line bg-bg px-3 tabular-nums outline-none focus:border-accent"
           />
         </div>
         <div className="mt-2 grid grid-cols-3 gap-2">
@@ -89,7 +89,7 @@ function DeathSaves({ s, send }: { s: SheetState; send: Send }) {
     </div>
   );
   return (
-    <div className="mt-3 flex flex-col gap-1 rounded-lg border border-danger/30 bg-danger/5 p-2">
+    <div className="mt-3 flex flex-col gap-1 border border-danger/30 bg-danger/5 p-2">
       <div className="text-[11px] font-semibold uppercase tracking-wide text-danger">
         <Term k="Death Saves" />
       </div>

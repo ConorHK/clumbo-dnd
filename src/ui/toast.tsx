@@ -73,7 +73,7 @@ export function ToastHost({ children }: { children: ReactNode }) {
               key={t.id}
               role="status"
               onClick={() => dismiss(t.id)}
-              className="toast-in pointer-events-auto w-full max-w-sm cursor-pointer rounded-lg border border-line bg-raised shadow-2xl shadow-black/40"
+              className="toast-in pointer-events-auto w-full max-w-sm cursor-pointer border border-line bg-raised shadow-2xl shadow-black/40"
             >
               {t.kind === "roll" ? <RollBody t={t} /> : <NoteBody t={t} dismiss={dismiss} />}
             </div>
@@ -95,7 +95,7 @@ function NoteBody({ t, dismiss }: { t: Note; dismiss: (id: number) => void }) {
       {t.undo && (
         <button
           type="button"
-          className="rounded px-2 py-1 text-xs font-medium text-accent hover:bg-accent/10"
+          className="px-2 py-1 text-xs font-medium text-accent hover:bg-accent/10"
           onClick={(e) => {
             e.stopPropagation();
             t.undo?.();

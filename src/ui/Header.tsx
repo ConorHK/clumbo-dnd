@@ -72,7 +72,7 @@ export function Header({ c, s, send, editable }: { c: Character; s: SheetState; 
       </div>
 
       {conc && (
-        <div className="flex items-center justify-between rounded-lg border border-warn/30 bg-warn/10 px-3 py-2 text-[13px]">
+        <div className="flex items-center justify-between border border-warn/30 bg-warn/10 px-3 py-2 text-[13px]">
           <span>
             <Term k="Concentration">Concentrating</Term> on <b className="font-semibold">{conc.name}</b>
           </span>
@@ -208,7 +208,7 @@ function Stat({ label, value, hint, detail, onClick, tags, warn }: {
       {hint && <div className="truncate text-[10px] text-faint">{hint}</div>}
     </>
   );
-  const cls = "flex flex-col justify-start rounded-lg border border-line bg-panel px-3 py-2 text-left";
+  const cls = "flex flex-col justify-start border border-line bg-panel px-3 py-2 text-left";
   if (detail) {
     return (
       <button
@@ -276,7 +276,7 @@ function ShortRest({ c, s, open, onClose, send }: {
         placeholder="HP regained"
         value={healed}
         onChange={(e) => setHealed(e.target.value.replace(/\D/g, ""))}
-        className="mb-4 h-10 w-full rounded-md border border-line bg-bg px-3 outline-none focus:border-accent"
+        className="mb-4 h-10 w-full border border-line bg-bg px-3 outline-none focus:border-accent"
       />
       <div className="flex justify-end gap-2">
         <Btn variant="ghost" onClick={onClose}>

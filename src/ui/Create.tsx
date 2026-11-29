@@ -154,12 +154,12 @@ export function Create({ campaignId }: { campaignId?: string }) {
                   return used < inArray || d.scores[a.id] === n;
                 });
                 return (
-                  <label key={a.id} className="flex flex-col gap-1 rounded-lg border border-line p-2">
+                  <label key={a.id} className="flex flex-col gap-1 border border-line p-2">
                     <span className="text-[12px] font-medium text-muted">{a.name}</span>
                     <select
                       value={d.scores[a.id] || ""}
                       onChange={(e) => set({ scores: { ...d.scores, [a.id]: Number(e.target.value) } })}
-                      className="h-8 rounded-md border border-line bg-bg px-1 text-[13px] outline-none"
+                      className="h-8 border border-line bg-bg px-1 text-[13px] outline-none"
                     >
                       <option value="">Pick</option>
                       {[...new Set(free)].map((n) => (
@@ -217,7 +217,7 @@ export function Create({ campaignId }: { campaignId?: string }) {
                     const on = d.skills.includes(s);
                     const full = d.skills.length >= cls.skillChoices.count;
                     return (
-                      <label key={s} className={`flex items-center gap-2 rounded-md border border-line px-2 py-1.5 text-[13px] ${!on && full ? "opacity-50" : ""}`}>
+                      <label key={s} className={`flex items-center gap-2 border border-line px-2 py-1.5 text-[13px] ${!on && full ? "opacity-50" : ""}`}>
                         <input
                           type="checkbox"
                           checked={on}
@@ -245,7 +245,7 @@ export function Create({ campaignId }: { campaignId?: string }) {
               placeholder="Character name"
               value={d.name}
               onChange={(e) => set({ name: e.target.value })}
-              className="h-10 rounded-md border border-line bg-bg px-3 text-[15px] outline-none focus:border-accent"
+              className="h-10 border border-line bg-bg px-3 text-[15px] outline-none focus:border-accent"
             />
             {cls && sp && bg && (
               <ul className="flex flex-col gap-1 text-[13px] text-muted">
@@ -305,7 +305,7 @@ function Pick({ title, hint, options, value, onPick }: {
             key={o.id}
             type="button"
             onClick={() => onPick(o.id)}
-            className={`rounded-lg border p-3 text-left transition-colors ${value === o.id ? "border-accent bg-accent/8" : "border-line hover:border-faint"}`}
+            className={`border p-3 text-left transition-colors ${value === o.id ? "border-accent bg-accent/8" : "border-line hover:border-faint"}`}
           >
             <span className="block text-[14px] font-semibold">{o.name}</span>
             <span className="mt-0.5 block text-[12px] text-muted">{o.detail}</span>
@@ -322,7 +322,7 @@ function Toggle({ on, onClick, children }: { on: boolean; onClick: () => void; c
     <button
       type="button"
       onClick={onClick}
-      className={`flex-1 rounded-md border px-2 py-2 text-[13px] font-medium ${on ? "border-accent bg-accent/12 text-accent" : "border-line text-muted"}`}
+      className={`flex-1 border px-2 py-2 text-[13px] font-medium ${on ? "border-accent bg-accent/12 text-accent" : "border-line text-muted"}`}
     >
       {children}
     </button>
@@ -341,7 +341,7 @@ function BonusSelect({ label, options, value, onChange }: {
       <select
         value={value ?? ""}
         onChange={(e) => onChange(e.target.value as Ability)}
-        className="h-8 flex-1 rounded-md border border-line bg-bg px-1 outline-none"
+        className="h-8 flex-1 border border-line bg-bg px-1 outline-none"
       >
         <option value="">Choose</option>
         {options.map((a) => (
