@@ -5,6 +5,7 @@ import type { Campaign, Character, LibraryItem, SyncRequest, SyncResponse, WireE
 import { importPdf, readPacks } from "./src/import/ddb-pdf";
 import { authConfigFromEnv, createAuth } from "./src/server/auth";
 import { packStore } from "./src/server/packs";
+import type { ContentPack } from "./src/model/content";
 import { canEditCharacter, canEditLibrary, canEditParty, isDm, joinedMembers, visibleTo, type User } from "./src/model/perm";
 
 const host = process.env.HOST ?? "127.0.0.1";
@@ -173,7 +174,17 @@ async function importRoute(req: Request) {
 }
 
 const auth = createAuth(db, authConfigFromEnv());
-const packs = packStore(db);
+let srdPack: Promise<ContentPack[]> | null = null;
+// The built-in SRD pack the app serves, so uploads skip anything it already has.
+const builtInPacks = () =>
+  (srdPack ??= (async () => {
+    for (const dir of ["public", "dist"]) {
+      const f = Bun.file(`${dir}/packs/srd-5.2.json`);
+      if (await f.exists()) return [(await f.json()) as ContentPack];
+    }
+    return [];
+  })());
+const packs = packStore(db, builtInPacks);
 if (auth.mode === "none") console.warn("No sign-in configured: set OIDC_ISSUER and OIDC_CLIENT_ID, or AUTH_DEV=1 for local use.");
 
 async function api(req: Request, path: string, server: Server<undefined>) {

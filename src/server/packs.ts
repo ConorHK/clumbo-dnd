@@ -13,13 +13,45 @@ export interface PackInfo {
 const LISTS = ["spells", "classes", "subclasses", "features", "species", "backgrounds", "feats"] as const;
 const MAX_BYTES = 20_000_000;
 
+type Named = { id: string; name?: string; className?: string };
+
+// Two entries match on id, or on name; feature names repeat across subclasses, so features match on id only.
+const keys = (list: (typeof LISTS)[number], e: Named) => {
+  const out = [`id:${e.id}`];
+  if (list === "subclasses") out.push(`name:${e.className?.toLowerCase()}|${e.name?.toLowerCase()}`);
+  else if (list !== "features" && e.name) out.push(`name:${e.name.toLowerCase()}`);
+  return out;
+};
+
+// Drops entries another pack already provides, and repeats within the pack itself.
+export function dedupe(pack: ContentPack, others: ContentPack[]) {
+  const skipped: Record<string, string[]> = {};
+  for (const k of LISTS) {
+    const list = pack[k] as Named[] | undefined;
+    if (!list) continue;
+    const seen = new Set(others.flatMap((o) => ((o[k] ?? []) as Named[]).flatMap((e) => keys(k, e))));
+    const kept = list.filter((e) => {
+      const ks = keys(k, e);
+      if (ks.some((x) => seen.has(x))) {
+        (skipped[k] ??= []).push(e.name ?? e.id);
+        return false;
+      }
+      for (const x of ks) seen.add(x);
+      return true;
+    });
+    (pack as unknown as Record<string, Named[]>)[k] = kept;
+  }
+  return skipped;
+}
+
 // Uploaded rules packs, shared by the whole instance; campaigns pick which ones apply.
-export function packStore(db: Database) {
+export function packStore(db: Database, builtIn: () => Promise<ContentPack[]> = async () => []) {
   db.exec("create table if not exists packs (id text primary key, body text not null, info text not null, uploaded_by text not null)");
   const list = db.query<{ info: string }, []>("select info from packs order by id");
   const get = db.query<{ body: string; uploaded_by: string }, [string]>("select body, uploaded_by from packs where id = ?");
   const put = db.query("insert or replace into packs (id, body, info, uploaded_by) values ($id, $body, $info, $by)");
   const remove = db.query("delete from packs where id = ?");
+  const all = db.query<{ id: string; body: string }, []>("select id, body from packs");
 
   function check(raw: unknown): ContentPack | string {
     if (!raw || typeof raw !== "object") return "This file is not a pack.";
@@ -57,10 +89,15 @@ export function packStore(db: Database) {
         if (cur && cur.uploaded_by !== user.id && !user.admin) {
           return Response.json({ error: "Someone else uploaded this pack. Ask an admin to replace it." }, { status: 403 });
         }
+        const others = [
+          ...(await builtIn()),
+          ...all.all().filter((r) => r.id !== pack.id).map((r) => JSON.parse(r.body) as ContentPack),
+        ];
+        const skipped = dedupe(pack, others);
         const counts = Object.fromEntries(LISTS.map((k) => [k, pack[k]?.length ?? 0]).filter(([, n]) => n));
         const info: PackInfo = { id: pack.id, name: pack.name, attribution: pack.attribution, counts, uploadedBy: user.id };
-        put.run({ id: pack.id, body: text, info: JSON.stringify(info), by: cur?.uploaded_by ?? user.id });
-        return Response.json(info);
+        put.run({ id: pack.id, body: JSON.stringify(pack), info: JSON.stringify(info), by: cur?.uploaded_by ?? user.id });
+        return Response.json({ ...info, skipped });
       }
       const m = path.match(/^\/api\/packs\/([a-z0-9-]+)$/);
       if (!m) return null;

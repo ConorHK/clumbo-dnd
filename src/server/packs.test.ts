@@ -29,6 +29,25 @@ test("a good pack is listed and served", async () => {
   expect(body.spells[0].name).toBe("Zap");
 });
 
+test("entries other packs already have are skipped", async () => {
+  const srd = { id: "srd", name: "SRD", attribution: "", spells: [{ id: "ice-knife", name: "Ice Knife", level: 1 }] };
+  const withSrd = packStore(new Database(":memory:"), async () => [srd as never]);
+  const send = (body: unknown) =>
+    withSrd.route(new Request("http://x/api/packs", { method: "POST", body: JSON.stringify(body) }), "/api/packs", dm, true);
+  const first = await (await send({
+    id: "book-a",
+    name: "A",
+    attribution: "",
+    spells: [{ id: "ice-knife", name: "Ice Knife", level: 1 }, { id: "frostbite", name: "Frostbite", level: 0 }, { id: "frost-bite", name: "frostbite", level: 0 }],
+  }))!.json();
+  expect(first.skipped).toEqual({ spells: ["Ice Knife", "frostbite"] });
+  expect(first.counts).toEqual({ spells: 1 });
+  const second = await (await send({ id: "book-b", name: "B", attribution: "", spells: [{ id: "frostbite", name: "Frostbite", level: 0 }] }))!.json();
+  expect(second.skipped).toEqual({ spells: ["Frostbite"] });
+  const again = await (await send({ id: "book-a", name: "A", attribution: "", spells: [{ id: "frostbite", name: "Frostbite", level: 0 }] }))!.json();
+  expect(again.skipped).toEqual({});
+});
+
 test("only the uploader or an admin replaces or deletes it", async () => {
   expect((await post({ ...pack, name: "Hijack" }, { ...other }, true))!.status).toBe(403);
   const del = (user: typeof dm) => store.route(new Request("http://x/api/packs/my-book", { method: "DELETE" }), "/api/packs/my-book", user, true);

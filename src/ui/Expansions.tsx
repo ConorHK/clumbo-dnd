@@ -45,7 +45,12 @@ export function Expansions({ campaign }: { campaign: Campaign }) {
       if (!res.ok) toast({ text: "Upload failed", detail: body.error });
       else {
         forgetPack(body.id);
-        toast({ text: `Uploaded ${body.name}` });
+        const skipped = Object.values((body.skipped ?? {}) as Record<string, string[]>).flat();
+        toast({
+          text: `Uploaded ${body.name}`,
+          detail: skipped.length ? `Skipped ${skipped.length} already in other packs: ${skipped.join(", ")}` : undefined,
+          ms: skipped.length ? 10000 : 4000,
+        });
         reload();
       }
     } finally {
