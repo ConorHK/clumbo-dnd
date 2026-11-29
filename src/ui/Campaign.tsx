@@ -1,6 +1,6 @@
 import { useMemo, useState, type ReactNode } from "react";
 import { useLiveQuery } from "dexie-react-hooks";
-import { db, liveCharacters, liveEvents, push, saveCampaign, saveLibraryItem, uid, undo } from "../model/db";
+import { db, liveCharacters, liveEvents, push, saveCampaign, saveCharacter, saveLibraryItem, uid, undo } from "../model/db";
 import { scheduleSync } from "../model/sync";
 import { derive, describe, type SheetState } from "../model/reduce";
 import { deriveParty } from "../model/party";
@@ -79,7 +79,7 @@ export function CampaignPage({ id }: { id: string }) {
           Home
         </a>
         <p className="text-[13px] text-muted">
-          {campaign.deleted ? `${campaign.name} was deleted.` : `You are not in ${campaign.name}. Ask its DM to add you.`}
+          {campaign.deleted ? `${campaign.name} was deleted.` : `You are not in ${campaign.name}. Ask its DM to give you a character.`}
         </p>
       </Page>
     );
@@ -104,55 +104,18 @@ export function CampaignPage({ id }: { id: string }) {
         )}
       </div>
       <RunningCard campaign={campaign} characters={characters} />
-      <PartyCard campaign={campaign} dm={dm} characters={characters} nameOf={nameOf} />
-      {dm && <PlayersCard campaign={campaign} players={players} />}
+      <PartyCard campaign={campaign} dm={dm} characters={characters} nameOf={nameOf} players={players} />
       <GroupInventory campaign={campaign} />
     </Page>
   );
 }
 
-function PlayersCard({ campaign, players }: { campaign: Campaign; players: Player[] }) {
-  const assigned = campaign.players ?? [];
-  const setPlayers = (next: string[]) => saveCampaign({ ...campaign, players: next }).then(() => scheduleSync());
-  const outside = players.filter((p) => !assigned.includes(p.id) && p.id !== campaign.dm);
-  return (
-    <Card title="Players">
-      <div className="divide-y divide-line">
-        {assigned.length === 0 && <p className="px-3 py-2.5 text-[13px] text-muted">Empty</p>}
-        {assigned.map((id) => (
-          <div key={id} className="flex items-center gap-3 px-3 py-2">
-            <span className="min-w-0 flex-1 truncate text-[13px]">{players.find((p) => p.id === id)?.name ?? "Loading..."}</span>
-            <Btn variant="ghost" className="h-7 w-7 px-0 text-faint" title="Remove player" onClick={() => setPlayers(assigned.filter((x) => x !== id))}>
-              x
-            </Btn>
-          </div>
-        ))}
-      </div>
-      {outside.length > 0 && (
-        <div className="border-t border-line p-2">
-          <select
-            value=""
-            onChange={(e) => e.target.value && setPlayers([...assigned, e.target.value])}
-            className="h-8 w-full border border-line bg-bg px-2 text-[13px] outline-none focus:border-accent"
-          >
-            <option value="">Add a player</option>
-            {outside.map((p) => (
-              <option key={p.id} value={p.id}>
-                {p.name}
-              </option>
-            ))}
-          </select>
-        </div>
-      )}
-    </Card>
-  );
-}
-
-function PartyCard({ campaign, dm, characters, nameOf }: {
+function PartyCard({ campaign, dm, characters, nameOf, players }: {
   campaign: Campaign;
   dm: boolean;
   characters: Character[];
   nameOf: (id?: string) => string | undefined;
+  players: Player[];
 }) {
   const { user } = useAuth();
   const outside = characters.filter((c) => !campaign.members.includes(c.id));
@@ -177,6 +140,7 @@ function PartyCard({ campaign, dm, characters, nameOf }: {
             key={m}
             id={m}
             player={player}
+            players={dm ? players : undefined}
             onRemove={dm ? () => setMembers(campaign.members.filter((x) => x !== m)) : undefined}
           />
         ))}
@@ -204,10 +168,26 @@ function PartyCard({ campaign, dm, characters, nameOf }: {
   );
 }
 
-function MemberRow({ id, player, onRemove }: { id: string; player: (owner?: string) => string; onRemove?: () => void }) {
+function MemberRow({ id, player, players, onRemove }: {
+  id: string;
+  player: (owner?: string) => string;
+  players?: Player[];
+  onRemove?: () => void;
+}) {
   const m = useMember(id);
+  const toast = useToast();
   if (!m) return null;
   const { c, s } = m;
+  const hand = async (owner: string) => {
+    if (!owner || owner === c.owner) return;
+    const before = c.owner;
+    await saveCharacter({ ...c, owner, rev: (c.rev ?? 0) + 1 });
+    scheduleSync();
+    toast({
+      text: `${players?.find((p) => p.id === owner)?.name ?? "Someone"} now plays ${c.name}`,
+      undo: before ? () => saveCharacter({ ...c, owner: before, rev: (c.rev ?? 0) + 2 }).then(() => scheduleSync()) : undefined,
+    });
+  };
   return (
     <div className="flex items-center gap-3 px-3 py-2.5">
       <a href={href.sheet(c.id)} className="flex min-w-0 flex-1 items-center gap-3">
@@ -229,6 +209,22 @@ function MemberRow({ id, player, onRemove }: { id: string; player: (owner?: stri
           </span>
         </span>
       </a>
+      {players && (
+        <select
+          value={c.owner ?? ""}
+          onChange={(e) => hand(e.target.value)}
+          aria-label={`Who plays ${c.name}`}
+          className="h-8 w-28 shrink-0 border border-line bg-bg px-1 text-[12px] outline-none focus:border-accent"
+        >
+          {!c.owner && <option value="">No player</option>}
+          {c.owner && !players.some((p) => p.id === c.owner) && <option value={c.owner}>Loading...</option>}
+          {players.map((p) => (
+            <option key={p.id} value={p.id}>
+              {p.name}
+            </option>
+          ))}
+        </select>
+      )}
       {onRemove && (
         <Btn variant="ghost" className="h-7 w-7 px-0 text-faint" title={`Remove ${c.name} from party`} onClick={onRemove}>
           x
@@ -594,7 +590,7 @@ export function CampaignList({ campaigns, characters, nameOf }: {
     const n = name.trim();
     if (!n) return;
     const id = uid();
-    await saveCampaign({ id, name: n, members: [], players: [], updatedAt: Date.now(), dm: authStore.get().user?.id });
+    await saveCampaign({ id, name: n, members: [], updatedAt: Date.now(), dm: authStore.get().user?.id });
     scheduleSync();
     location.hash = href.campaign(id);
   };

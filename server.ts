@@ -7,7 +7,7 @@ import { authConfigFromEnv, createAuth } from "./src/server/auth";
 import { packStore } from "./src/server/packs";
 import { encounterStore } from "./src/server/encounters";
 import type { ContentPack } from "./src/model/content";
-import { canEditCharacter, canEditLibrary, canEditParty, isDm, joinedMembers, visibleTo, type User } from "./src/model/perm";
+import { canEditCharacter, canEditLibrary, canEditParty, canSetOwner, isDm, joinedMembers, visibleTo, type User } from "./src/model/perm";
 
 const host = process.env.HOST ?? "127.0.0.1";
 const port = Number(process.env.PORT ?? 8123);
@@ -93,8 +93,10 @@ const write = db.transaction((u: User, req: SyncRequest, rejected: Rejected) => 
     if (cur) {
       // Clients that never knew the owner keep it rather than clearing it.
       if (body.owner === undefined) body = { ...body, owner: cur.owner };
-      const adminOnly = body.owner !== cur.owner || !!body.deleted !== !!cur.deleted;
-      if (!canEditCharacter(u, cur, campaigns()) || (adminOnly && !u.admin)) {
+      const camps = campaigns();
+      const ownerOk = body.owner === cur.owner || canSetOwner(u, cur, camps);
+      const deleteOk = !!body.deleted === !!cur.deleted || u.admin;
+      if (!canEditCharacter(u, cur, camps) || !ownerOk || !deleteOk) {
         deny(c.id);
         continue;
       }
