@@ -3,14 +3,14 @@ import type { Ability, Character, Skill } from "../model/types";
 import { saveCharacter } from "../model/db";
 import { scheduleSync } from "../model/sync";
 import { ABILITIES, SKILLS, mod, sign } from "../model/rules";
-import { Btn, Sheet } from "./kit";
+import { Btn, Sheet, chipBtn } from "./kit";
 import { useToast } from "./toast";
 
 export function EditButton({ c }: { c: Character }) {
   const [open, setOpen] = useState(false);
   return (
     <>
-      <button type="button" onClick={() => setOpen(true)} className="rounded-md border border-line bg-raised px-2 py-0.5 text-[12px] font-medium text-accent hover:border-faint">
+      <button type="button" onClick={() => setOpen(true)} className={chipBtn}>
         Edit
       </button>
       {open && <EditSheet c={c} onClose={() => setOpen(false)} />}

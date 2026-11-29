@@ -19,6 +19,9 @@ export function Card({ title, right, children, className = "" }: {
   );
 }
 
+export const chipBtn =
+  "whitespace-nowrap rounded-md border border-line bg-raised px-2 py-0.5 text-[12px] font-medium text-accent hover:border-faint";
+
 const variants = {
   ghost: "text-muted hover:bg-raised hover:text-fg",
   solid: "bg-raised text-fg border border-line hover:border-faint",

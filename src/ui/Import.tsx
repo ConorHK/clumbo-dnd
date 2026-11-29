@@ -4,7 +4,7 @@ import { scheduleSync } from "../model/sync";
 import { authStore } from "../model/auth";
 import { ABILITIES, mod, sign } from "../model/rules";
 import type { Character } from "../model/types";
-import { Btn, Card } from "./kit";
+import { Btn, Sheet, chipBtn } from "./kit";
 import { href } from "./route";
 
 interface Parsed {
@@ -91,7 +91,21 @@ function Preview({ data, onAdd, onCancel, busy }: { data: Parsed; onAdd: () => v
   );
 }
 
-export function ImportCard({ campaignId }: { campaignId?: string }) {
+export function ImportButton({ campaignId }: { campaignId?: string }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <button type="button" onClick={() => setOpen(true)} className={chipBtn} title="Import a character">
+        Import
+      </button>
+      <Sheet open={open} onClose={() => setOpen(false)} title="Import a character">
+        <ImportForm campaignId={campaignId} />
+      </Sheet>
+    </>
+  );
+}
+
+function ImportForm({ campaignId }: { campaignId?: string }) {
   const input = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -120,8 +134,7 @@ export function ImportCard({ campaignId }: { campaignId?: string }) {
   };
 
   return (
-    <Card title="Import a character">
-      <div className="flex flex-col gap-3 p-3">
+    <div className="flex max-h-[70vh] flex-col gap-3 overflow-y-auto">
         {parsed ? (
           <Preview data={parsed} onAdd={add} onCancel={() => setParsed(null)} busy={busy} />
         ) : (
@@ -142,7 +155,6 @@ export function ImportCard({ campaignId }: { campaignId?: string }) {
           </>
         )}
         {error && <p className="text-[13px] text-danger">{error}</p>}
-      </div>
-    </Card>
+    </div>
   );
 }

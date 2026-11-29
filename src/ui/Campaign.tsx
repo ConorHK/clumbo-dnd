@@ -6,7 +6,7 @@ import { derive, describe, type SheetState } from "../model/reduce";
 import { deriveParty } from "../model/party";
 import { armorClass, itemTags, searchCatalog, type CatalogMatch } from "../model/items";
 import type { Campaign, Character, Ev, Item, ItemTemplate, LibraryItem } from "../model/types";
-import { Badge, Btn, Card, Sheet } from "./kit";
+import { Badge, Btn, Card, Sheet, chipBtn } from "./kit";
 import { useToast } from "./toast";
 import { href } from "./route";
 import { EffectsBar } from "./Effects";
@@ -14,7 +14,7 @@ import { Gold, ItemEditor, ItemName, Pill } from "./Inventory";
 import { SheetProvider } from "./roller";
 import { authStore, useAuth } from "../model/auth";
 import { inCampaign, isDm } from "../model/perm";
-import { ImportCard } from "./Import";
+import { ImportButton } from "./Import";
 import { usePlayers, type Player } from "./players";
 
 function useSendTo() {
@@ -104,7 +104,6 @@ export function CampaignPage({ id }: { id: string }) {
         )}
       </div>
       <PartyCard campaign={campaign} dm={dm} characters={characters} nameOf={nameOf} />
-      <ImportCard campaignId={campaign.id} />
       {dm && <PlayersCard campaign={campaign} players={players} />}
       <GroupInventory campaign={campaign} />
     </Page>
@@ -163,9 +162,12 @@ function PartyCard({ campaign, dm, characters, nameOf }: {
     <Card
       title="Characters"
       right={
-        <a href={href.create(campaign.id)} className="rounded-md px-2 py-1 text-[12px] font-medium text-accent hover:bg-raised">
-          Create a character
-        </a>
+        <span className="flex gap-1.5">
+          <a href={href.create(campaign.id)} className={chipBtn} title="Create a character">
+            Create
+          </a>
+          <ImportButton campaignId={campaign.id} />
+        </span>
       }
     >
       <div className="divide-y divide-line">
