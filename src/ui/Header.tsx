@@ -14,6 +14,7 @@ import { speedOf } from "../model/effects";
 import { LevelUpButton } from "./LevelUp";
 import { EditButton } from "./EditCharacter";
 import { armorClass } from "../model/items";
+import { CharacterFace } from "./Avatar";
 
 export function Header({ c, s, send, editable }: { c: Character; s: SheetState; send: Send; editable: boolean }) {
   const d20 = useD20();
@@ -117,11 +118,6 @@ async function toPortrait(file: File) {
 function Portrait({ c, s, send }: { c: Character; s: SheetState; send: Send }) {
   const input = useRef<HTMLInputElement>(null);
   const toast = useToast();
-  const initials = c.name
-    .split(/\s+/)
-    .map((w) => w[0])
-    .join("")
-    .slice(0, 2);
   return (
     <>
       <button
@@ -130,11 +126,7 @@ function Portrait({ c, s, send }: { c: Character; s: SheetState; send: Send }) {
         onClick={() => input.current?.click()}
         className="group relative flex size-14 shrink-0 items-center justify-center overflow-hidden rounded-full border border-line bg-raised"
       >
-        {s.portrait ? (
-          <img src={s.portrait} alt={c.name} className="size-full object-cover" />
-        ) : (
-          <span className="text-lg font-semibold text-muted">{initials}</span>
-        )}
+        <CharacterFace c={c} s={s} />
         <span className="absolute inset-x-0 bottom-0 bg-black/55 py-0.5 text-[9px] font-medium text-white opacity-0 transition-opacity group-hover:opacity-100">
           Change
         </span>

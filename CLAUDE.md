@@ -39,6 +39,15 @@ bun test src/model/srd-5.2.test.ts
 
 Keep each pack's `attribution` text: SRD 5.1 and 5.2 content is CC BY 4.0 and must credit Wizards of the Coast.
 
+## Default portraits
+
+`public/portraits/<species>-<class>.webp` are the default portraits, made with Flux on Cloudflare Workers AI (free daily allowance) and shrunk to 256 px WebP. Regenerate one by deleting its raw file and rerunning:
+
+```bash
+CF_ACCOUNT_ID=... CF_API_TOKEN=... bun scripts/gen-portraits.ts <scratch>/raw elf-wizard
+nix-shell -p imagemagick --run 'magick <scratch>/raw/elf-wizard.jpg -resize 256x256 -quality 80 public/portraits/elf-wizard.webp'
+```
+
 ## Sign-in and roles
 
 The server needs sign-in configured or it refuses every API call:

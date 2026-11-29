@@ -15,6 +15,7 @@ import { SheetProvider } from "./roller";
 import { authStore, useAuth } from "../model/auth";
 import { inCampaign, isDm } from "../model/perm";
 import { ImportButton } from "./Import";
+import { CharacterFace } from "./Avatar";
 import { usePlayers, type Player } from "./players";
 
 function useSendTo() {
@@ -42,13 +43,6 @@ function useParty(campaignId: string) {
 function useCampaign(id: string) {
   return useLiveQuery(() => db.campaigns.get(id), [id]);
 }
-
-const initials = (name: string) =>
-  name
-    .split(/\s+/)
-    .map((w) => w[0])
-    .join("")
-    .slice(0, 2);
 
 function Page({ children }: { children: ReactNode }) {
   return (
@@ -210,8 +204,8 @@ function MemberRow({ id, player, onRemove }: { id: string; player: (owner?: stri
   return (
     <div className="flex items-center gap-3 px-3 py-2.5">
       <a href={href.sheet(c.id)} className="flex min-w-0 flex-1 items-center gap-3">
-        <span className="flex size-10 shrink-0 items-center justify-center overflow-hidden rounded-full bg-raised text-[12px] font-semibold text-muted">
-          {s.portrait ? <img src={s.portrait} alt="" className="size-full object-cover" /> : initials(c.name)}
+        <span className="relative flex size-10 shrink-0 overflow-hidden rounded-full bg-raised">
+          <CharacterFace c={c} s={s} />
         </span>
         <span className="min-w-0 flex-1">
           <span className="flex items-baseline justify-between gap-2">
