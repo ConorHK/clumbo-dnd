@@ -9,7 +9,7 @@ export function Card({ title, right, children, className = "" }: {
   return (
     <section className={`border border-line bg-panel ${className}`}>
       {title && (
-        <header className="flex items-center justify-between gap-2 border-b border-line px-3 py-2">
+        <header className="flex h-10 items-center justify-between gap-2 border-b border-line px-3">
           <h2 className="text-[11px] font-medium uppercase tracking-wider text-muted">{title}</h2>
           {right}
         </header>

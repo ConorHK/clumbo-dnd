@@ -171,7 +171,7 @@ function CharacterSheet({ c }: { c: Character }) {
   return (
     <SheetProvider value={s}>
     <div className="mx-auto max-w-6xl px-4 2xl:max-w-[1600px] pb-28 pt-[max(1rem,env(safe-area-inset-top))] lg:pb-10">
-      <a href={href.home} className="mb-3 inline-block text-[12px] text-muted hover:text-fg">
+      <a href={href.home} className="mb-3 block w-14 text-center text-[12px] text-muted hover:text-fg">
         Home
       </a>
       {!editable && (
@@ -227,7 +227,7 @@ function TabButton({ active, onClick, children }: { active: boolean; onClick: ()
     <button
       type="button"
       onClick={onClick}
-      className={`-mb-px border-b-2 px-3 py-2 text-[13px] font-medium transition-colors ${
+      className={`-mb-px h-[41px] border-b-2 px-3 text-[13px] font-medium transition-colors ${
         active ? "border-accent text-fg" : "border-transparent text-muted hover:text-fg"
       }`}
     >
