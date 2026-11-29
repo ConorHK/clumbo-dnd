@@ -510,7 +510,7 @@ function CampaignItems({ campaign }: { campaign: Campaign }) {
     >
       {items.length === 0 ? (
         <p className="px-3 py-2.5 text-[13px] text-muted">
-          Define rare items once. Players in this campaign can then add them by name, or you can give them out.
+          Add rare items for this campaign. Players can add them by name, or you can give them out.
         </p>
       ) : (
         <div className="divide-y divide-line">
