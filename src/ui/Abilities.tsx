@@ -29,14 +29,18 @@ function AbilityCell({ c, a }: { c: Character; a: (typeof ABILITIES)[number] }) 
       onClick={() => d20(`${a.name} check`, m, "check", a.id)}
       className="px-2.5 py-1.5 text-left transition-colors hover:bg-raised"
     >
-      <div className="flex items-center gap-1">
-        <span className="truncate text-[11px] font-medium text-muted">{a.name}</span>
-        <span className="ml-auto text-[11px] font-medium text-faint tabular-nums">{c.abilities[a.id]}</span>
-      </div>
-      <div className="flex items-center gap-1.5">
-        <span className="text-sm font-semibold tabular-nums">{sign(shown)}</span>
-        <ModeTags kind="check" ability={a.id} />
-        <Die className="ml-auto text-accent/70" />
+      <div className="flex gap-1">
+        <div className="min-w-0 flex-1">
+          <div className="truncate text-[11px] font-medium text-muted">{a.name}</div>
+          <div className="flex items-center gap-1.5">
+            <span className="text-sm font-semibold tabular-nums">{sign(shown)}</span>
+            <ModeTags kind="check" ability={a.id} />
+          </div>
+        </div>
+        <div className="flex shrink-0 flex-col items-center justify-between">
+          <span className="text-[11px] font-medium text-faint tabular-nums">{c.abilities[a.id]}</span>
+          <Die className="text-accent/70" />
+        </div>
       </div>
     </button>
   );
