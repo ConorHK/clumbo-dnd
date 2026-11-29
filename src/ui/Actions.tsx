@@ -14,23 +14,77 @@ import { ModeTags, useD20, useMods } from "./roller";
 import { SpellRow, isReady } from "./Spells";
 import { ItemEditor, ItemInfo } from "./Inventory";
 
+const OPPORTUNITY = {
+  name: "Opportunity Attack",
+  text: "When an enemy you can see leaves your reach, make one melee attack against it.",
+};
+
+// Features and equipped items whose text says they use a bonus action or a reaction.
+function usesOf(c: Character, s: SheetState, re: RegExp) {
+  const spellNames = new Set(s.spells.map((sp) => sp.name.toLowerCase()));
+  const features = c.features.filter((f) => re.test(f.text) && !spellNames.has(f.name.toLowerCase()));
+  const items = s.items
+    .filter((i) => i.equipped && i.qty > 0 && re.test(i.description ?? ""))
+    .map((i) => ({ name: i.name, text: i.description! }));
+  return [...features, ...items];
+}
+
 export function Actions({ c, s, send }: { c: Character; s: SheetState; send: Send }) {
-  const quick = s.spells.filter(
-    (x) => isReady(x, s, c) && (x.level === 0 || /bonus|reaction/i.test(x.castingTime)),
-  );
+  const ready = s.spells.filter((x) => isReady(x, s, c));
+  const bonus = /bonus/i;
+  const reaction = /reaction/i;
+  const cantrips = ready.filter((x) => x.level === 0 && !bonus.test(x.castingTime) && !reaction.test(x.castingTime));
+  const bonusSpells = ready.filter((x) => bonus.test(x.castingTime));
+  const reactionSpells = ready.filter((x) => reaction.test(x.castingTime));
+  const bonusUses = usesOf(c, s, /\bbonus action\b/i);
+  const reactionUses = usesOf(c, s, /\breaction\b/i);
   return (
     <div className="flex flex-col gap-4">
       <AttackCard c={c} s={s} send={send} />
-      {quick.length > 0 && (
-        <Card title={<Term k="Bonus Actions">Bonus actions and reactions</Term>}>
+      {cantrips.length > 0 && (
+        <Card title={<Term k="Cantrips" />}>
           <div className="divide-y divide-line">
-            {quick.map((sp) => (
+            {cantrips.map((sp) => (
               <SpellRow key={sp.id} c={c} s={s} sp={sp} send={send} />
             ))}
           </div>
         </Card>
       )}
+      {bonusSpells.length + bonusUses.length > 0 && (
+        <Card title={<Term k="Bonus Actions" />}>
+          <div className="divide-y divide-line">
+            {bonusSpells.map((sp) => (
+              <SpellRow key={sp.id} c={c} s={s} sp={sp} send={send} />
+            ))}
+            {bonusUses.map((u) => (
+              <UseRow key={u.name} name={u.name} text={u.text} />
+            ))}
+          </div>
+        </Card>
+      )}
+      <Card title={<Term k="Reactions" />}>
+        <div className="divide-y divide-line">
+          <UseRow name={OPPORTUNITY.name} text={OPPORTUNITY.text} />
+          {reactionSpells.map((sp) => (
+            <SpellRow key={sp.id} c={c} s={s} sp={sp} send={send} />
+          ))}
+          {reactionUses.map((u) => (
+            <UseRow key={u.name} name={u.name} text={u.text} />
+          ))}
+        </div>
+      </Card>
     </div>
+  );
+}
+
+// A feature or item use: one line until tapped, then the full text.
+function UseRow({ name, text }: { name: string; text: string }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <button type="button" onClick={() => setOpen(!open)} aria-expanded={open} className="block w-full px-3 py-2.5 text-left">
+      <span className="block text-[13px] font-medium">{name}</span>
+      <span className={`block text-[12px] text-muted ${open ? "" : "truncate"}`}>{text}</span>
+    </button>
   );
 }
 
