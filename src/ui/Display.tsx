@@ -10,7 +10,7 @@ export function ThemeButton() {
     <button
       type="button"
       title="Change theme"
-      className="hover:text-fg"
+      className="whitespace-nowrap hover:text-fg"
       onClick={() => {
         const t = nextTheme(theme);
         applyTheme(t);
@@ -25,7 +25,7 @@ export function ThemeButton() {
 export function DiceButton() {
   const appRolls = useAppRolls();
   return (
-    <button type="button" title="Choose who rolls the dice" className="hover:text-fg" onClick={() => setAppRolls(!appRolls)}>
+    <button type="button" title="Choose who rolls the dice" className="whitespace-nowrap hover:text-fg" onClick={() => setAppRolls(!appRolls)}>
       {appRolls ? "App rolls dice" : "You roll dice"}
     </button>
   );
@@ -37,7 +37,7 @@ export function TextSizeButton() {
     <button
       type="button"
       title="Change text size"
-      className="hover:text-fg"
+      className="whitespace-nowrap hover:text-fg"
       onClick={() => {
         const n = nextTextSize(size);
         applyTextSize(n);

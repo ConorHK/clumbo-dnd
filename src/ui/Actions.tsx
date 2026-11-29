@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from "react";
-import type { Character } from "../model/types";
+import type { Character, Item } from "../model/types";
 import type { SheetState } from "../model/reduce";
 import { attacksPerAction, hasDice, mainDie, roll as rollExpr, sign, type Roll } from "../model/rules";
 import { critExpr, ridersFor, type Rider } from "../model/riders";
@@ -12,6 +12,7 @@ import { howToRoll, useAppRolls } from "./dicePref";
 import { liveAttack, weaponAttacks } from "../model/items";
 import { ModeTags, useD20, useMods } from "./roller";
 import { SpellRow, isReady } from "./Spells";
+import { ItemDetail, ItemEditor } from "./Inventory";
 
 export function Actions({ c, s, send }: { c: Character; s: SheetState; send: Send }) {
   const roll = useRoll();
@@ -22,6 +23,8 @@ export function Actions({ c, s, send }: { c: Character; s: SheetState; send: Sen
   const perAction = attacksPerAction(c);
   const riders = ridersFor(c, s);
   const [rolling, setRolling] = useState<{ name: string; damage: string; type: string } | null>(null);
+  const [viewing, setViewing] = useState<Item | null>(null);
+  const [editing, setEditing] = useState<Item | null>(null);
   const live = riders.filter((r) => r.spellId && s.concentration === r.spellId);
   const offered = riders.filter((r) => !r.spellId || s.concentration === r.spellId);
 
@@ -33,12 +36,13 @@ export function Actions({ c, s, send }: { c: Character; s: SheetState; send: Sen
       ].map((p) => ({ ...p, expr: crit ? critExpr(p.expr) : p.expr }));
       const [first, ...rest] = parts;
       const how = howToRoll(first!.expr);
-      const extra = rest.map((p) => `, plus ${p.expr} ${p.type} for ${p.source}`).join("");
-      toast({
-        text: `${a.name} damage${crit ? " (critical)" : ""}`,
-        detail: `${how[0]!.toUpperCase()}${how.slice(1)} ${first!.type}${extra}.`,
-        ms: 8000,
-      });
+      const cap = (t: string) => `${t[0]!.toUpperCase()}${t.slice(1)}`;
+      const lines = [
+        `${cap(how)}.`,
+        first!.type && `${cap(first!.type)} damage.`,
+        ...rest.map((p) => `Also roll ${p.expr} ${p.type} for ${p.source}.`),
+      ];
+      toast({ text: `${a.name} damage${crit ? " (critical)" : ""}`, detail: lines.filter(Boolean).join(" "), ms: 8000 });
       return;
     }
     if (!crit && picked.length === 0) {
@@ -97,7 +101,7 @@ export function Actions({ c, s, send }: { c: Character; s: SheetState; send: Sen
         <div className="divide-y divide-line">
           {attacks.map(({ a, item, ready }) => (
             <div key={a.name} className="flex items-center gap-3 px-3 py-2.5">
-              <div className={`min-w-0 flex-1 ${ready ? "" : "opacity-50"}`}>
+              <button type="button" disabled={!item} onClick={() => item && setViewing(item)} className={`min-w-0 flex-1 text-left ${ready ? "" : "opacity-50"}`}>
                 <div className="flex items-center gap-1.5">
                   <span className="truncate text-[13px] font-medium">{a.name}</span>
                   {ready && <ModeTags kind="attack" />}
@@ -105,7 +109,7 @@ export function Actions({ c, s, send }: { c: Character; s: SheetState; send: Sen
                 <div className="text-[11px] text-faint">
                   {ready ? `${a.range} / ${a.type}` : item && item.qty === 0 ? "None left" : "Not equipped"}
                 </div>
-              </div>
+              </button>
               {!ready && item && item.qty > 0 && (
                 <Btn variant="ghost" className="h-7 text-accent" onClick={() => send({ t: "itemEquip", id: item.id, on: true, name: item.name })}>
                   Equip
@@ -135,6 +139,26 @@ export function Actions({ c, s, send }: { c: Character; s: SheetState; send: Sen
           ))}
         </div>
       </Card>
+      {viewing && (
+        <ItemDetail
+          i={s.items.find((x) => x.id === viewing.id) ?? viewing}
+          onClose={() => setViewing(null)}
+          onEdit={() => {
+            setEditing(viewing);
+            setViewing(null);
+          }}
+        />
+      )}
+      {editing && (
+        <ItemEditor
+          item={editing}
+          onClose={() => setEditing(null)}
+          onSave={(item) => {
+            send({ t: "itemUpdate", item });
+            setEditing(null);
+          }}
+        />
+      )}
       {rolling && (
         <DamagePanel
           attack={rolling}

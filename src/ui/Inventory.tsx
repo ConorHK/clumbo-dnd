@@ -65,6 +65,7 @@ export function Gold({ gold, onChange }: { gold: number; onChange: (delta: numbe
 export function Inventory({ s, send }: { s: SheetState; send: Send }) {
   const [name, setName] = useState("");
   const [editing, setEditing] = useState<Item | null>(null);
+  const [viewing, setViewing] = useState<Item | null>(null);
   const library = useLiveQuery(() => db.library.toArray(), []) ?? [];
   const matches = searchCatalog(name, library);
 
@@ -132,13 +133,23 @@ export function Inventory({ s, send }: { s: SheetState; send: Send }) {
           >
             <div className="divide-y divide-line">
               {items.map((i) => (
-                <ItemRow key={i.id} i={i} send={send} onEdit={() => setEditing(i)} />
+                <ItemRow key={i.id} i={i} send={send} onOpen={() => setViewing(i)} />
               ))}
             </div>
           </Card>
         );
       })}
 
+      {viewing && (
+        <ItemDetail
+          i={s.items.find((x) => x.id === viewing.id) ?? viewing}
+          onClose={() => setViewing(null)}
+          onEdit={() => {
+            setEditing(viewing);
+            setViewing(null);
+          }}
+        />
+      )}
       {editing && (
         <ItemEditor
           item={editing}
@@ -158,7 +169,7 @@ export function Inventory({ s, send }: { s: SheetState; send: Send }) {
   );
 }
 
-function ItemRow({ i, send, onEdit }: { i: Item; send: Send; onEdit: () => void }) {
+function ItemRow({ i, send, onOpen }: { i: Item; send: Send; onOpen: () => void }) {
   const tags = itemTags(i);
   return (
     <div className={`flex items-center gap-2 px-3 py-2 ${i.qty === 0 ? "opacity-50" : ""}`}>
@@ -168,7 +179,7 @@ function ItemRow({ i, send, onEdit }: { i: Item; send: Send; onEdit: () => void 
         onClick={() => send({ t: "itemEquip", id: i.id, on: !i.equipped, name: i.name })}
         className={`size-4 shrink-0 border ${i.equipped ? "border-accent bg-accent" : "border-faint"}`}
       />
-      <button type="button" onClick={onEdit} className="min-w-0 flex-1 text-left">
+      <button type="button" onClick={onOpen} className="min-w-0 flex-1 text-left">
         <ItemName i={i} />
         {tags.length > 0 && (
           <div className="mt-1 flex flex-wrap gap-1">

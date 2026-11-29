@@ -163,7 +163,7 @@ function SyncDot() {
   const status = useSyncExternalStore(syncStore.subscribe, syncStore.get);
   const look = syncLook[status];
   return (
-    <div className="mt-1 flex items-center gap-3 text-[11px] text-faint">
+    <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[11px] text-faint">
       <span className="flex items-center gap-1.5">
         <span className={`size-1.5 rounded-full ${look.dot}`} />
         {look.label}
