@@ -207,7 +207,9 @@ function CharacterSheet({ c }: { c: Character }) {
       <div className="mt-4 grid gap-4 lg:grid-cols-[360px_1fr] 2xl:grid-cols-[360px_360px_1fr]">
         <aside className="flex flex-col gap-4">
           <Hp c={c} s={s} send={send} />
-          <Inspiration s={s} send={send} />
+          <div className="2xl:hidden">
+            <Inspiration s={s} send={send} />
+          </div>
           <Abilities c={c} />
           <div className="hidden lg:block 2xl:hidden">
             <SavesSkills c={c} />
@@ -216,7 +218,8 @@ function CharacterSheet({ c }: { c: Character }) {
             <SavesSkills c={c} parts="saves" />
           </div>
         </aside>
-        <aside className="hidden 2xl:block">
+        <aside className="hidden 2xl:flex 2xl:flex-col 2xl:gap-4">
+          <Inspiration s={s} send={send} />
           <SavesSkills c={c} parts="skills" />
         </aside>
         <main ref={mainRef} className="min-w-0" style={hold ? { minHeight: hold } : undefined}>

@@ -6,7 +6,7 @@ import { Btn, Card } from "./kit";
 import { href } from "./route";
 import { usePlayers } from "./players";
 import { CampaignList } from "./Campaign";
-import { DiceButton, TextSizeButton, ThemeButton } from "./Display";
+import { SettingsButton } from "./Display";
 
 export function Home() {
   const { user } = useAuth();
@@ -20,12 +20,10 @@ export function Home() {
 
   return (
     <div className="mx-auto flex max-w-2xl flex-col gap-4 px-4 pb-16 pt-[max(1.5rem,env(safe-area-inset-top))]">
-      <div className="flex items-center justify-between gap-3">
-        <h1 className="text-xl font-semibold tracking-tight">Clumbo DnD</h1>
-        <div className="flex items-center gap-2 text-[12px] text-muted">
-          <TextSizeButton />
-          <ThemeButton />
-          <DiceButton />
+      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
+        <h1 className="whitespace-nowrap text-xl font-semibold tracking-tight">Clumbo DnD</h1>
+        <div className="flex flex-wrap items-center justify-end gap-2 whitespace-nowrap text-[12px] text-muted">
+          <SettingsButton />
           <span>{user?.name}</span>
           {user?.admin && (
             <a href={href.admin} className="px-2 py-1 font-medium text-accent hover:bg-raised">

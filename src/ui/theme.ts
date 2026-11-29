@@ -35,7 +35,10 @@ export function loadTextSize() {
 
 // Zoom scales the whole layout, so the many fixed pixel sizes grow together.
 export function applyTextSize(n: number) {
-  document.documentElement.style.zoom = n === 100 ? "" : String(n / 100);
+  const root = document.documentElement.style;
+  root.zoom = n === 100 ? "" : String(n / 100);
+  // Screen-height units get zoomed too, so pop-ups divide by this to stay on screen.
+  root.setProperty("--zoom", String(n / 100));
   try {
     if (n === 100) localStorage.removeItem(TEXT_KEY);
     else localStorage.setItem(TEXT_KEY, String(n));

@@ -153,7 +153,7 @@ export function Sheet({ open, onClose, title, children, wide, right }: {
   return (
     <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/60 sm:items-center" onClick={onClose}>
       <div
-        className={`max-h-[92dvh] w-full overflow-y-auto border border-line bg-panel px-4 pb-[max(1rem,env(safe-area-inset-bottom))] ${
+        className={`max-h-[calc(92dvh/var(--zoom,1))] w-full overflow-y-auto border border-line bg-panel px-4 pb-[max(1rem,env(safe-area-inset-bottom))] ${
           wide ? "max-w-2xl" : "max-w-md"
         }`}
         onClick={(e) => e.stopPropagation()}

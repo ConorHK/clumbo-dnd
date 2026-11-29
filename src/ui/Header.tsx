@@ -1,6 +1,6 @@
 import { useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { syncStore } from "../model/sync";
-import { DiceButton, TextSizeButton, ThemeButton } from "./Display";
+import { SettingsButton } from "./Display";
 import { useAppRolls } from "./dicePref";
 import type { Character } from "../model/types";
 import type { SheetState } from "../model/reduce";
@@ -45,12 +45,11 @@ export function Header({ c, s, send, editable, search }: {
             {c.race} {c.className} {c.level}
             {c.subclass && <span className="text-faint"> / {c.subclass}</span>}
           </p>
-          {editable && (
-            <div className="mt-1.5 flex gap-1.5">
-              <EditButton c={c} />
-              <LevelUpButton c={c} />
-            </div>
-          )}
+          <div className="mt-1.5 flex flex-wrap gap-1.5">
+            {editable && <EditButton c={c} />}
+            {editable && <LevelUpButton c={c} />}
+            <SettingsButton chip />
+          </div>
           <SyncDot />
         </div>
         <div className="flex shrink-0 flex-col items-stretch gap-2">
@@ -172,14 +171,9 @@ function SyncDot() {
   const status = useSyncExternalStore(syncStore.subscribe, syncStore.get);
   const look = syncLook[status];
   return (
-    <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[11px] text-faint">
-      <span className="flex items-center gap-1.5">
-        <span className={`size-1.5 rounded-full ${look.dot}`} />
-        {look.label}
-      </span>
-      <ThemeButton />
-      <TextSizeButton />
-      <DiceButton />
+    <div className="mt-1 flex items-center gap-1.5 text-[11px] text-faint">
+      <span className={`size-1.5 rounded-full ${look.dot}`} />
+      {look.label}
     </div>
   );
 }
