@@ -82,6 +82,7 @@ export interface LibraryItem extends ItemTemplate {
   id: string;
   updatedAt: number;
   campaignId?: string;
+  deleted?: boolean;
 }
 
 export interface Campaign {

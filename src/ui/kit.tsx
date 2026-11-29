@@ -94,6 +94,34 @@ export function Badge({ children, tone = "muted" }: { children: ReactNode; tone?
   );
 }
 
+export function Confirm({ title, text, action, onConfirm, onClose }: {
+  title: string;
+  text: string;
+  action: string;
+  onConfirm: () => void;
+  onClose: () => void;
+}) {
+  return (
+    <Sheet open onClose={onClose} title={title}>
+      <p className="text-[13px] text-muted">{text}</p>
+      <div className="mt-4 flex justify-end gap-2">
+        <Btn variant="ghost" onClick={onClose}>
+          Cancel
+        </Btn>
+        <Btn
+          variant="danger"
+          onClick={() => {
+            onConfirm();
+            onClose();
+          }}
+        >
+          {action}
+        </Btn>
+      </div>
+    </Sheet>
+  );
+}
+
 export function Sheet({ open, onClose, title, children }: {
   open: boolean;
   onClose: () => void;

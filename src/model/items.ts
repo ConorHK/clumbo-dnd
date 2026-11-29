@@ -150,7 +150,9 @@ export function searchCatalog(query: string, library: LibraryItem[]): CatalogMat
   const q = query.trim().toLowerCase();
   if (q.length < 2) return [];
   const hit = (t: ItemTemplate) => t.name.toLowerCase().includes(q);
-  const campaign = library.filter(hit).map(({ id, updatedAt, ...template }) => ({ template, libraryId: id }));
+  const campaign = library
+    .filter((l) => !l.deleted && hit(l))
+    .map(({ id, updatedAt, deleted, ...template }) => ({ template, libraryId: id }));
   const srd = ITEM_CATALOG.filter(hit).map((template) => ({ template }));
   return [...campaign, ...srd].slice(0, 8);
 }

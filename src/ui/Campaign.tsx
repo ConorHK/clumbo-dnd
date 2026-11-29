@@ -6,7 +6,7 @@ import { derive, describe, type SheetState } from "../model/reduce";
 import { deriveParty } from "../model/party";
 import { armorClass, itemTags, searchCatalog, type CatalogMatch } from "../model/items";
 import type { Campaign, Character, Ev, Item, ItemTemplate, LibraryItem } from "../model/types";
-import { Badge, Btn, Card, Sheet, chipBtn } from "./kit";
+import { Badge, Btn, Card, Confirm, Sheet, chipBtn } from "./kit";
 import { useToast } from "./toast";
 import { href } from "./route";
 import { EffectsBar } from "./Effects";
@@ -491,8 +491,10 @@ function DmMember({ id, campaignId }: { id: string; campaignId: string }) {
 }
 
 function CampaignItems({ campaign }: { campaign: Campaign }) {
-  const items = useLiveQuery(() => db.library.filter((l) => l.campaignId === campaign.id).toArray(), [campaign.id]) ?? [];
+  const items = useLiveQuery(() => db.library.filter((l) => l.campaignId === campaign.id && !l.deleted).toArray(), [campaign.id]) ?? [];
   const [editing, setEditing] = useState<LibraryItem | null>(null);
+  const [deleting, setDeleting] = useState<LibraryItem | null>(null);
+  const toast = useToast();
   return (
     <Card
       title="Campaign items"
@@ -515,16 +517,37 @@ function CampaignItems({ campaign }: { campaign: Campaign }) {
           {[...items]
             .sort((a, b) => a.name.localeCompare(b.name))
             .map((l) => (
-              <button key={l.id} type="button" onClick={() => setEditing(l)} className="block w-full px-3 py-2 text-left hover:bg-raised">
-                <div className="text-[13px] font-medium">{l.name}</div>
-                <div className="mt-1 flex flex-wrap gap-1">
-                  {itemTags(l).map((t) => (
-                    <Pill key={t.text} tag={t} />
-                  ))}
-                </div>
-              </button>
+              <div key={l.id} className="flex items-center gap-2 px-3 py-2 hover:bg-raised">
+                <button type="button" onClick={() => setEditing(l)} className="min-w-0 flex-1 text-left">
+                  <div className="text-[13px] font-medium">{l.name}</div>
+                  <div className="mt-1 flex flex-wrap gap-1">
+                    {itemTags(l).map((t) => (
+                      <Pill key={t.text} tag={t} />
+                    ))}
+                  </div>
+                </button>
+                <Btn variant="ghost" className="h-7 px-2 text-[12px] text-danger" onClick={() => setDeleting(l)}>
+                  Delete
+                </Btn>
+              </div>
             ))}
         </div>
+      )}
+      {deleting && (
+        <Confirm
+          title={`Delete ${deleting.name}?`}
+          text="Players can no longer add it by name. Copies already in inventories stay."
+          action="Delete item"
+          onClose={() => setDeleting(null)}
+          onConfirm={async () => {
+            await saveLibraryItem({ ...deleting, deleted: true });
+            scheduleSync();
+            toast({
+              text: `Deleted ${deleting.name}`,
+              undo: () => saveLibraryItem({ ...deleting, deleted: false }).then(() => scheduleSync()),
+            });
+          }}
+        />
       )}
       {editing && (
         <ItemEditor
