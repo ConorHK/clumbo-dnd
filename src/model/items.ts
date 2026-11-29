@@ -146,6 +146,58 @@ export interface CatalogMatch {
   libraryId?: string;
 }
 
+// Each SRD 5.2 weapon's mastery property, usable once a feature grants mastery with that weapon.
+const MASTERY_OF: Record<string, string> = {
+  club: "Slow", dagger: "Nick", greatclub: "Push", handaxe: "Vex", javelin: "Slow", "light hammer": "Nick", mace: "Sap",
+  quarterstaff: "Topple", sickle: "Nick", spear: "Sap", dart: "Vex", "light crossbow": "Slow", shortbow: "Vex", sling: "Slow",
+  battleaxe: "Topple", flail: "Sap", glaive: "Graze", greataxe: "Cleave", greatsword: "Graze", halberd: "Cleave", lance: "Topple",
+  longsword: "Sap", maul: "Topple", morningstar: "Sap", pike: "Push", rapier: "Vex", scimitar: "Nick", shortsword: "Vex",
+  trident: "Topple", warhammer: "Push", "war pick": "Sap", whip: "Slow", blowgun: "Vex", "hand crossbow": "Vex",
+  "heavy crossbow": "Push", longbow: "Slow", musket: "Slow", pistol: "Vex",
+};
+
+export const MASTERY_TEXT: Record<string, string> = {
+  Cleave: "Once per turn, when you hit with a melee attack, attack a second creature within 5 ft of the first. Don't add your ability modifier to that damage.",
+  Graze: "When you miss, still deal damage equal to the ability modifier you attacked with.",
+  Nick: "Make the extra attack from the Light property as part of the Attack action instead of a bonus action, once per turn.",
+  Push: "When you hit, push a Large or smaller creature up to 10 ft straight away from you.",
+  Sap: "When you hit, the target has disadvantage on its next attack roll before the start of your next turn.",
+  Slow: "When you hit and deal damage, reduce the target's speed by 10 ft until the start of your next turn.",
+  Topple: "When you hit, the target makes a Constitution save or falls Prone. Difficulty: 8 + the ability modifier you attacked with + proficiency bonus.",
+  Vex: "When you hit and deal damage, you have advantage on your next attack against that creature before the end of your next turn.",
+};
+
+// Weapons named in a Weapon Mastery feature, or in feature names like "Slow (Club)".
+export function masteredWeapons(c: Character) {
+  const out = new Set<string>();
+  for (const f of c.features) {
+    const named = f.name.match(/^(\w+) \((.+)\)$/);
+    if (named && MASTERY_TEXT[named[1]!]) for (const w of named[2]!.split(",")) out.add(w.trim().toLowerCase());
+    if (!/mastery/i.test(f.name)) continue;
+    const text = f.text.toLowerCase();
+    for (const w of Object.keys(MASTERY_OF)) if (new RegExp(`\\b${w}s?\\b`).test(text)) out.add(w);
+  }
+  return out;
+}
+
+export function masteryOf(c: Character, a: Attack, item?: Item) {
+  const mastered = masteredWeapons(c);
+  const kind = [item ? baseOf(item) : undefined, item?.base, item?.name, a.name.replace(/ \(2H\)$/, "")]
+    .filter((x): x is string => !!x)
+    .map((x) => x.toLowerCase())
+    .find((x) => MASTERY_OF[x] && mastered.has(x));
+  if (!kind) return undefined;
+  const name = MASTERY_OF[kind]!;
+  return { name, text: MASTERY_TEXT[name]! };
+}
+
+// Grapple and Shove use the same save difficulty; Martial Arts lets a monk use Dexterity.
+export function unarmedDc(c: Character) {
+  const monk = c.features.some((f) => /^martial arts$/i.test(f.name));
+  const mod = Math.max(abilityMod(c, "str"), monk ? abilityMod(c, "dex") : -99);
+  return 8 + profBonus(c.level) + mod;
+}
+
 export function searchCatalog(query: string, library: LibraryItem[], packItems: ItemTemplate[] = []): CatalogMatch[] {
   const q = query.trim().toLowerCase();
   if (q.length < 2) return [];

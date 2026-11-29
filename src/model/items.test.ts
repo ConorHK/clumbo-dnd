@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { armorClass, baseOf, liveAttack, matchItem, pinAttacks } from "./items";
+import { armorClass, baseOf, liveAttack, masteryOf, matchItem, pinAttacks, unarmedDc } from "./items";
 import type { Character, Item, ItemTemplate } from "./types";
 
 const sword: ItemTemplate = { name: "Sword of Infidelity", kind: "weapon", weapon: { damage: "1d8", damageType: "slashing", versatile: "1d10" } };
@@ -40,6 +40,24 @@ test("a sheet Armor Class already counts the shield", () => {
   const shield = { id: "s", name: "Shield", qty: 1, kind: "shield", equipped: true } as Item;
   expect(armorClass(c, [shield]).total).toBe(19);
   expect(armorClass({ ...c, acFromSheet: false }, [shield]).total).toBe(21);
+});
+
+test("weapon mastery comes from the character's features", () => {
+  const f = (name: string, text = "") => ({ name, source: "", text });
+  const ranger = { features: [f("Weapon Mastery", "Slow (Club, Longbow): when you hit...")] } as unknown as Character;
+  const club: Item = { id: "c", name: "Club", qty: 1, kind: "weapon", weapon: { damage: "1d4", damageType: "bludgeoning" } };
+  const atk = (name: string) => ({ name, bonus: 0, damage: "1d4", type: "", range: "" });
+  expect(masteryOf(ranger, atk("Club"), club)?.name).toBe("Slow");
+  expect(masteryOf(ranger, atk("Greatclub"))).toBeUndefined();
+  const pasted = { features: [f("Topple (Battleaxe)"), f("Cleave (Greataxe)")] } as unknown as Character;
+  const axe: Item = { id: "a", name: "Thor's Fury", base: "Greataxe", qty: 1, kind: "weapon", weapon: { damage: "1d12", damageType: "slashing" } };
+  expect(masteryOf(pasted, atk("Thor's Fury"), axe)?.name).toBe("Cleave");
+});
+
+test("grapple and shove difficulty uses Strength, or Dexterity for monks", () => {
+  const base = { level: 6, abilities: { str: 10, dex: 18, con: 10, int: 10, wis: 10, cha: 10 }, features: [] } as unknown as Character;
+  expect(unarmedDc(base)).toBe(11);
+  expect(unarmedDc({ ...base, features: [{ name: "Martial Arts", source: "Monk 1", text: "" }] })).toBe(15);
 });
 
 test("hand-typed item names find their rules item despite typos", () => {

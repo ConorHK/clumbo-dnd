@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from "react";
-import type { Character, Item } from "../model/types";
+import type { Attack, Character, Item } from "../model/types";
 import type { SheetState } from "../model/reduce";
-import { attacksPerAction, hasDice, mainDie, roll as rollExpr, sign, type Roll } from "../model/rules";
+import { abilityMod, attacksPerAction, hasDice, mainDie, profBonus, roll as rollExpr, sign, type Roll } from "../model/rules";
 import { critExpr, ridersFor, type Rider } from "../model/riders";
 import type { Send } from "./App";
 import { Btn, Card, Sheet } from "./kit";
@@ -9,7 +9,7 @@ import { Die } from "./dice";
 import { Term, useTip } from "./tips";
 import { useRoll, useShowRoll, useToast } from "./toast";
 import { sumParts, useAppRolls } from "./dicePref";
-import { liveAttack, weaponAttacks } from "../model/items";
+import { liveAttack, masteryOf, unarmedDc, weaponAttacks } from "../model/items";
 import { ModeTags, useD20, useMods } from "./roller";
 import { SpellRow, isReady } from "./Spells";
 import { ItemEditor, ItemInfo } from "./Inventory";
@@ -86,7 +86,12 @@ export function AttackCard({ c, s, send, readyOnly }: { c: Character; s: SheetSt
   const extra = live.map((r) => `+${r.dice}`).join(" ");
   const attackMods = useMods("attack");
 
-  const attacks = [...c.attacks.map((a) => liveAttack(c, s.items, a)), ...weaponAttacks(c, s.items)]
+  const str = abilityMod(c, "str");
+  // Everyone can make an Unarmed Strike, so sheets without one get the basic version.
+  const basicUnarmed = c.attacks.some((a) => /^unarmed strike/i.test(a.name))
+    ? []
+    : [{ name: "Unarmed Strike", bonus: profBonus(c.level) + str, damage: String(Math.max(1, 1 + str)), type: "bludgeoning", range: "5 ft" } as Attack];
+  const attacks = [...c.attacks.map((a) => liveAttack(c, s.items, a)), ...weaponAttacks(c, s.items), ...basicUnarmed]
     .map((a) => {
       const item = a.itemId ? s.items.find((i) => i.id === a.itemId) : undefined;
       const ready = !a.itemId || (!!item?.equipped && item.qty > 0);
@@ -125,14 +130,18 @@ export function AttackCard({ c, s, send, readyOnly }: { c: Character; s: SheetSt
           </p>
         )}
         <div className="divide-y divide-line">
-          {attacks.map(({ a, item, ready }) => (
+          {attacks.map(({ a, item, ready }) => {
+            const unarmed = /^unarmed strike/i.test(a.name);
+            const mastery = masteryOf(c, a, item);
+            const open = openRow === a.name;
+            return (
             <div key={a.name} data-find={`attack:${a.name}`} className="px-3 py-2.5">
             <div className="flex items-center gap-3">
               <button
                 type="button"
-                disabled={!item}
-                aria-expanded={openRow === a.name}
-                onClick={() => setOpenRow(openRow === a.name ? null : a.name)}
+                disabled={!item && !unarmed && !mastery}
+                aria-expanded={open}
+                onClick={() => setOpenRow(open ? null : a.name)}
                 className={`min-w-0 flex-1 text-left ${ready ? "" : "opacity-50"}`}
               >
                 <div className="flex items-center gap-1.5">
@@ -141,6 +150,8 @@ export function AttackCard({ c, s, send, readyOnly }: { c: Character; s: SheetSt
                 </div>
                 <div className="text-[11px] text-faint">
                   {ready ? `${a.range} / ${a.type}` : item && item.qty === 0 ? "None left" : "Not equipped"}
+                  {mastery && <span className="text-accent"> / {mastery.name}</span>}
+                  {unarmed && <span className="text-accent"> / Grapple, Shove</span>}
                 </div>
               </button>
               {!ready && item && item.qty > 0 && (
@@ -169,9 +180,36 @@ export function AttackCard({ c, s, send, readyOnly }: { c: Character; s: SheetSt
                 )}
               </Btn>
             </div>
-            {openRow === a.name && item && <ItemInfo i={s.items.find((x) => x.id === item.id) ?? item} onEdit={() => setEditing(item)} />}
+            {open && (mastery || unarmed) && (
+              <div className="flex flex-col gap-1.5 pt-2 text-[12px]">
+                {mastery && (
+                  <p>
+                    <b className="font-semibold">{mastery.name}</b> <span className="text-muted">(weapon mastery): {mastery.text}</span>
+                  </p>
+                )}
+                {unarmed && (
+                  <>
+                    <p className="text-muted">Instead of dealing damage, an Unarmed Strike can grab or shove a creature within 5 ft that is no more than one size larger than you.</p>
+                    <p>
+                      <b className="font-semibold">Grapple</b>{" "}
+                      <span className="text-muted">
+                        (needs a free hand): the target makes a Strength or Dexterity save, its choice, difficulty {unarmedDc(c)}. On a fail it is Grappled.
+                      </span>
+                    </p>
+                    <p>
+                      <b className="font-semibold">Shove</b>
+                      <span className="text-muted">
+                        : the target makes a Strength or Dexterity save, its choice, difficulty {unarmedDc(c)}. On a fail, push it 5 ft away or knock it Prone.
+                      </span>
+                    </p>
+                  </>
+                )}
+              </div>
+            )}
+            {open && item && <ItemInfo i={s.items.find((x) => x.id === item.id) ?? item} onEdit={() => setEditing(item)} />}
             </div>
-          ))}
+            );
+          })}
         </div>
       </Card>
       {editing && (
