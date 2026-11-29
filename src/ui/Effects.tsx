@@ -9,9 +9,26 @@ import { useTip } from "./tips";
 const EXHAUSTION_TEXT =
   "Each level gives -2 to every d20 roll and -5 ft speed. A long rest removes one level. Level 6 is death.";
 
-export function EffectsBar({ s, send }: { s: SheetState; send: Send }) {
+export function AddCondition({ s, send }: { s: SheetState; send: Send }) {
   const [open, setOpen] = useState(false);
+  return (
+    <>
+      <button
+        type="button"
+        onClick={() => setOpen(true)}
+        className="rounded-full border border-dashed border-faint px-2.5 py-1 text-[12px] text-muted hover:border-muted hover:text-fg"
+      >
+        + Condition
+      </button>
+      <AddEffect open={open} onClose={() => setOpen(false)} s={s} send={send} />
+    </>
+  );
+}
+
+export function EffectsBar({ s, send, withAdd = true }: { s: SheetState; send: Send; withAdd?: boolean }) {
   const tip = useTip();
+  const items = itemEffects(s.items);
+  if (!withAdd && !s.effects.length && !items.length && !s.exhaustion) return null;
 
   return (
     <div className="flex flex-wrap items-center gap-2">
@@ -35,7 +52,7 @@ export function EffectsBar({ s, send }: { s: SheetState; send: Send }) {
           </button>
         </span>
       ))}
-      {itemEffects(s.items).map((e) => (
+      {items.map((e) => (
         <button
           key={e.id}
           type="button"
@@ -66,14 +83,7 @@ export function EffectsBar({ s, send }: { s: SheetState; send: Send }) {
           </button>
         </span>
       )}
-      <button
-        type="button"
-        onClick={() => setOpen(true)}
-        className="rounded-full border border-dashed border-faint px-2.5 py-1 text-[12px] text-muted hover:border-muted hover:text-fg"
-      >
-        + Condition
-      </button>
-      <AddEffect open={open} onClose={() => setOpen(false)} s={s} send={send} />
+      {withAdd && <AddCondition s={s} send={send} />}
     </div>
   );
 }

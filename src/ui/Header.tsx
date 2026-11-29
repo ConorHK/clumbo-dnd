@@ -10,7 +10,6 @@ import { Die } from "./dice";
 import { Term, useTip } from "./tips";
 import { useToast } from "./toast";
 import { ModeTags, allEffects, useD20, useMods } from "./roller";
-import { EffectsBar } from "./Effects";
 import { speedOf } from "../model/effects";
 import { LevelUpButton } from "./LevelUp";
 import { EditButton } from "./EditCharacter";
@@ -37,14 +36,13 @@ export function Header({ c, s, send, editable }: { c: Character; s: SheetState; 
           <p className="text-[13px] text-muted">
             {c.race} {c.className} {c.level}
             {c.subclass && <span className="text-faint"> / {c.subclass}</span>}
-            {editable && (
-              <span className="ml-2 inline-flex gap-2 text-[12px]">
-                <EditButton c={c} />
-                <LevelUpButton c={c} />
-
-              </span>
-            )}
           </p>
+          {editable && (
+            <div className="mt-1.5 flex gap-1.5">
+              <EditButton c={c} />
+              <LevelUpButton c={c} />
+            </div>
+          )}
           <SyncDot />
         </div>
         <div className="flex shrink-0 flex-col gap-2 sm:flex-row">
@@ -71,8 +69,6 @@ export function Header({ c, s, send, editable }: { c: Character; s: SheetState; 
         {dc !== null && <Stat label="Spell Save DC" value={dc} />}
         {atk !== null && <Stat label="Spell Attack Bonus" value={sign(atk)} />}
       </div>
-
-      <EffectsBar s={s} send={send} />
 
       {conc && (
         <div className="flex items-center justify-between rounded-lg border border-warn/30 bg-warn/10 px-3 py-2 text-[13px]">

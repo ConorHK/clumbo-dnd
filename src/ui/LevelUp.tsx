@@ -17,7 +17,7 @@ export function LevelUpButton({ c }: { c: Character }) {
   if (!packs || !cls || c.level >= 20) return null;
   return (
     <>
-      <button type="button" onClick={() => setOpen(true)} className="font-medium text-accent hover:underline">
+      <button type="button" onClick={() => setOpen(true)} className="rounded-md border border-line bg-raised px-2 py-0.5 text-[12px] font-medium text-accent hover:border-faint">
         Level up
       </button>
       {open && <LevelUpSheet c={c} packs={packs} cls={cls} onClose={() => setOpen(false)} />}

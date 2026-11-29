@@ -4,6 +4,7 @@ import type { SheetState } from "../model/reduce";
 import type { Send } from "./App";
 import { Btn, Card } from "./kit";
 import { Term } from "./tips";
+import { AddCondition, EffectsBar } from "./Effects";
 
 export function Hp({ c, s, send }: { c: Character; s: SheetState; send: Send }) {
   const [value, setValue] = useState("");
@@ -21,8 +22,11 @@ export function Hp({ c, s, send }: { c: Character; s: SheetState; send: Send }) 
     <Card
       title={<Term k="Hit Points" />}
       right={
-        <span className="text-[11px] text-faint">
-          <Term k="Hit Dice" /> {c.level - s.hitDiceUsed}/{c.level}
+        <span className="flex items-center gap-3">
+          <AddCondition s={s} send={send} />
+          <span className="text-[11px] text-faint">
+            <Term k="Hit Dice" /> {c.level - s.hitDiceUsed}/{c.level}
+          </span>
         </span>
       }
     >
@@ -34,6 +38,10 @@ export function Hp({ c, s, send }: { c: Character; s: SheetState; send: Send }) 
         </div>
         <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-raised">
           <div className={`h-full ${tone} transition-all duration-300`} style={{ width: `${pct}%` }} />
+        </div>
+
+        <div className="mt-3 empty:hidden">
+          <EffectsBar s={s} send={send} withAdd={false} />
         </div>
 
         {s.hp === 0 && <DeathSaves s={s} send={send} />}

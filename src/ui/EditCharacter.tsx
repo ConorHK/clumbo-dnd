@@ -10,7 +10,7 @@ export function EditButton({ c }: { c: Character }) {
   const [open, setOpen] = useState(false);
   return (
     <>
-      <button type="button" onClick={() => setOpen(true)} className="font-medium text-accent hover:underline">
+      <button type="button" onClick={() => setOpen(true)} className="rounded-md border border-line bg-raised px-2 py-0.5 text-[12px] font-medium text-accent hover:border-faint">
         Edit
       </button>
       {open && <EditSheet c={c} onClose={() => setOpen(false)} />}
