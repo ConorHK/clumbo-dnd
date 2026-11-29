@@ -48,9 +48,11 @@ function AbilityCell({ c, a }: { c: Character; a: (typeof ABILITIES)[number] }) 
 
 const dot = { none: "border-faint", prof: "bg-accent border-accent", expert: "bg-warn border-warn" };
 
-export function SavesSkills({ c }: { c: Character }) {
+export function SavesSkills({ c, parts = "all" }: { c: Character; parts?: "all" | "saves" | "skills" }) {
   return (
     <div className="flex flex-col gap-4">
+      {parts !== "skills" && (
+      <>
       <Card
         title={<Term k="Saving Throws" />}
         right={auraBonus(c) ? <span className="text-[11px] text-faint">Aura of Protection {sign(auraBonus(c))}</span> : undefined}
@@ -79,6 +81,9 @@ export function SavesSkills({ c }: { c: Character }) {
           ))}
         </div>
       </Card>
+      </>
+      )}
+      {parts !== "saves" && (
       <Card
         title={<Term k="Skills" />}
         right={
@@ -110,6 +115,7 @@ export function SavesSkills({ c }: { c: Character }) {
           ))}
         </div>
       </Card>
+      )}
     </div>
   );
 }

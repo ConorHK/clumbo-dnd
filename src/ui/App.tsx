@@ -170,7 +170,7 @@ function CharacterSheet({ c }: { c: Character }) {
 
   return (
     <SheetProvider value={s}>
-    <div className="mx-auto max-w-6xl px-4 pb-28 pt-[max(1rem,env(safe-area-inset-top))] lg:pb-10">
+    <div className="mx-auto max-w-6xl px-4 2xl:max-w-[1600px] pb-28 pt-[max(1rem,env(safe-area-inset-top))] lg:pb-10">
       <a href={href.home} className="mb-3 inline-block text-[12px] text-muted hover:text-fg">
         Home
       </a>
@@ -180,13 +180,19 @@ function CharacterSheet({ c }: { c: Character }) {
         </div>
       )}
       <Header c={c} s={s} send={send} editable={editable} />
-      <div className="mt-4 grid gap-4 lg:grid-cols-[360px_1fr]">
+      <div className="mt-4 grid gap-4 lg:grid-cols-[360px_1fr] 2xl:grid-cols-[360px_360px_1fr]">
         <aside className="flex flex-col gap-4">
           <Hp c={c} s={s} send={send} />
           <Abilities c={c} />
-          <div className="hidden lg:block">
+          <div className="hidden lg:block 2xl:hidden">
             <SavesSkills c={c} />
           </div>
+          <div className="hidden 2xl:block">
+            <SavesSkills c={c} parts="saves" />
+          </div>
+        </aside>
+        <aside className="hidden 2xl:block">
+          <SavesSkills c={c} parts="skills" />
         </aside>
         <main ref={mainRef} className="min-w-0" style={hold ? { minHeight: hold } : undefined}>
           <nav className="sticky top-0 z-30 -mx-4 mb-3 hidden border-b border-line bg-bg/90 px-4 backdrop-blur lg:mx-0 lg:flex lg:px-0">
