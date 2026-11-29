@@ -69,13 +69,18 @@ export function Inventory({ s, send }: { s: SheetState; send: Send }) {
   const matches = searchCatalog(name, library);
 
   const add = (m: CatalogMatch) => {
-    send({ t: "itemAdd", item: { ...m.template, id: uid(), qty: 1, ...(m.libraryId && { libraryId: m.libraryId }) } });
-    setName("");
+    const srd = !m.libraryId && (m.template.kind === "weapon" || m.template.kind === "armor");
+    setEditing({
+      ...structuredClone(m.template),
+      id: "",
+      qty: 1,
+      ...(srd && { base: m.template.name }),
+      ...(m.libraryId && { libraryId: m.libraryId }),
+    });
   };
 
   const addTyped = () => {
     const n = name.trim();
-    if (!n) return;
     const exact = matches.find((m) => m.template.name.toLowerCase() === n.toLowerCase());
     add(exact ?? { template: { name: n, kind: "gear" } });
   };
@@ -92,11 +97,8 @@ export function Inventory({ s, send }: { s: SheetState; send: Send }) {
               onKeyDown={(e) => e.key === "Enter" && addTyped()}
               className="h-8 min-w-0 flex-1 rounded-md border border-line bg-bg px-2 outline-none focus:border-accent"
             />
-            <Btn variant="accent" disabled={!name.trim()} onClick={addTyped}>
+            <Btn variant="accent" onClick={addTyped}>
               Add
-            </Btn>
-            <Btn onClick={() => setEditing({ id: "", name: name.trim(), qty: 1, kind: "gear" })}>
-              Custom
             </Btn>
           </div>
           {matches.length > 0 && (
@@ -274,7 +276,7 @@ export function ItemEditor({ item, onClose, onSave, heading, saveLabel }: {
     onSave(clean);
   };
 
-  const title = heading ?? (item.id ? `Edit ${item.name}` : "New custom item");
+  const title = heading ?? (item.id ? `Edit ${item.name}` : item.name ? `Add ${item.name}` : "New item");
 
   return (
     <Sheet open onClose={onClose} title={title}>

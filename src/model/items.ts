@@ -234,9 +234,9 @@ export const baseItems = (kind: ItemTemplate["kind"]) => ITEM_CATALOG.filter((t)
 
 // The SRD item a named weapon or armor is made from, like Longsword for Sword of Infidelity.
 export function baseOf(i: ItemTemplate): string | undefined {
-  if (i.base) return i.base;
-  if (i.kind !== "weapon" && i.kind !== "armor") return undefined;
   const name = i.name.toLowerCase();
+  if (i.base) return i.base.toLowerCase() === name ? undefined : i.base;
+  if (i.kind !== "weapon" && i.kind !== "armor") return undefined;
   const pool = baseItems(i.kind);
   if (pool.some((t) => t.name.toLowerCase() === name)) return undefined;
   const named = pool.filter((t) => name.includes(t.name.toLowerCase())).sort((a, b) => b.name.length - a.name.length)[0];

@@ -18,4 +18,5 @@ test("plain or unclear items show no base", () => {
 
 test("a chosen base wins over the guess", () => {
   expect(baseOf({ ...sword, name: "Second Amendment", base: "Battleaxe" })).toBe("Battleaxe");
+  expect(baseOf({ ...sword, name: "Longsword", base: "Longsword" })).toBeUndefined();
 });
