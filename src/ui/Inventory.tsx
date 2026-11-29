@@ -195,6 +195,36 @@ function ItemRow({ i, send, onEdit }: { i: Item; send: Send; onEdit: () => void 
   );
 }
 
+export function ItemDetail({ i, onEdit, onClose }: { i: Item; onEdit: () => void; onClose: () => void }) {
+  const base = baseOf(i);
+  const tags = itemTags(i);
+  return (
+    <Sheet open onClose={onClose} title={i.name}>
+      <div className="flex max-h-[60vh] flex-col gap-3 overflow-y-auto">
+        {base && <p className="text-[13px] text-muted">{base}</p>}
+        {tags.length > 0 && (
+          <div className="flex flex-wrap gap-1">
+            {tags.map((t) => (
+              <Pill key={t.text} tag={t} />
+            ))}
+          </div>
+        )}
+        {i.description && <p className="whitespace-pre-wrap text-[13px]">{i.description}</p>}
+        {i.notes && <p className="text-[12px] text-muted">{i.notes}</p>}
+        <p className="text-[12px] text-faint">Quantity {i.qty}</p>
+      </div>
+      <div className="mt-4 flex justify-end gap-2">
+        <Btn variant="ghost" onClick={onClose}>
+          Close
+        </Btn>
+        <Btn variant="accent" onClick={onEdit}>
+          Edit
+        </Btn>
+      </div>
+    </Sheet>
+  );
+}
+
 export function ItemName({ i }: { i: ItemTemplate }) {
   const base = baseOf(i);
   return (

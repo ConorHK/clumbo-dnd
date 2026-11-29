@@ -10,7 +10,7 @@ import { Badge, Btn, Card, Confirm, Sheet, chipBtn } from "./kit";
 import { useToast } from "./toast";
 import { href } from "./route";
 import { EffectsBar } from "./Effects";
-import { Gold, ItemEditor, ItemName, Pill } from "./Inventory";
+import { Gold, ItemDetail, ItemEditor, ItemName, Pill } from "./Inventory";
 import { SheetProvider } from "./roller";
 import { authStore, useAuth } from "../model/auth";
 import { inCampaign, isDm } from "../model/perm";
@@ -239,6 +239,7 @@ function GroupInventory({ campaign }: { campaign: Campaign }) {
   const sendTo = useSendTo();
   const [adding, setAdding] = useState(false);
   const [editing, setEditing] = useState<Item | null>(null);
+  const [viewing, setViewing] = useState<Item | null>(null);
   const characters = (useLiveQuery(() => db.characters.bulkGet(campaign.members), [campaign.members]) ?? []).filter((c) => !c?.deleted);
   const members = characters.filter((c): c is Character => !!c);
 
@@ -267,7 +268,7 @@ function GroupInventory({ campaign }: { campaign: Campaign }) {
         {party.items.length === 0 && <p className="px-3 py-2.5 text-[13px] text-muted">Empty</p>}
         {party.items.map((i) => (
           <div key={i.id} className="flex items-center gap-2 px-3 py-2">
-            <button type="button" onClick={() => setEditing(i)} className="min-w-0 flex-1 text-left">
+            <button type="button" onClick={() => setViewing(i)} className="min-w-0 flex-1 text-left">
               <ItemName i={i} />
               {itemTags(i).length > 0 && (
                 <div className="mt-1 flex flex-wrap gap-1">
@@ -308,6 +309,16 @@ function GroupInventory({ campaign }: { campaign: Campaign }) {
           </div>
         ))}
       </div>
+      {viewing && (
+        <ItemDetail
+          i={viewing}
+          onClose={() => setViewing(null)}
+          onEdit={() => {
+            setEditing(viewing);
+            setViewing(null);
+          }}
+        />
+      )}
       {editing && (
         <ItemEditor
           item={editing}
