@@ -151,6 +151,27 @@ function EditSheet({ c, onClose }: { c: Character; onClose: () => void }) {
           </div>
         </Section>
 
+        {d.features.length > 0 && (
+          <Section title="Features">
+            <p className="mb-1.5 text-[11px] text-faint">Remove a feature this character should not have. Save to apply.</p>
+            <div className="divide-y divide-line rounded-md border border-line">
+              {d.features.map((f, i) => (
+                <div key={`${f.name}-${i}`} className="flex items-center gap-2 px-2 py-1.5">
+                  <span className="min-w-0 flex-1 truncate text-[13px]">{f.name}</span>
+                  <span className="shrink-0 text-[11px] text-faint">{f.source}</span>
+                  <Btn
+                    variant="ghost"
+                    className="h-7 px-2 text-[12px] text-danger"
+                    onClick={() => set({ features: d.features.filter((_, j) => j !== i) })}
+                  >
+                    Remove
+                  </Btn>
+                </div>
+              ))}
+            </div>
+          </Section>
+        )}
+
         <Section title="Spellcasting">
           <div className="grid grid-cols-2 gap-2">
             <Field label="Casting ability">

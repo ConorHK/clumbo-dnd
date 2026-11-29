@@ -46,15 +46,6 @@ export function Features({ c, s, send, editable }: { c: Character; s: SheetState
     scheduleSync();
     toast({ text: `${f.name}: ${choice}` });
   };
-  const remove = async (i: number) => {
-    const f = c.features[i]!;
-    await saveCharacter({ ...c, features: c.features.filter((_, j) => j !== i), rev: (c.rev ?? 0) + 1 });
-    scheduleSync();
-    toast({
-      text: `Removed ${f.name}`,
-      undo: () => saveCharacter({ ...c, rev: (c.rev ?? 0) + 2 }).then(() => scheduleSync()),
-    });
-  };
   return (
     <div className="flex flex-col gap-4">
       {c.resources.length > 0 && (
@@ -94,21 +85,9 @@ export function Features({ c, s, send, editable }: { c: Character; s: SheetState
             <div key={`${f.name}-${i}`} className="px-3 py-2.5">
               <div className="flex items-baseline justify-between gap-2">
                 <span className="text-[13px] font-medium">{f.name}</span>
-                <span className="flex shrink-0 items-baseline gap-2">
-                  <TipButton title={f.source} text={sourceText(c, f.source)} className="text-[11px] text-faint">
-                    {f.source}
-                  </TipButton>
-                  {editable && (
-                    <button
-                      type="button"
-                      title={`Remove ${f.name}`}
-                      onClick={() => remove(i)}
-                      className="text-[12px] text-faint hover:text-danger"
-                    >
-                      x
-                    </button>
-                  )}
-                </span>
+                <TipButton title={f.source} text={sourceText(c, f.source)} className="shrink-0 text-[11px] text-faint">
+                  {f.source}
+                </TipButton>
               </div>
               <FeatureBody feature={f} editable={editable} onChoose={(choice) => choose(i, choice)} />
             </div>
