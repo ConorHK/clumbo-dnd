@@ -116,13 +116,13 @@ export function ImportButton({ campaignId }: { campaignId?: string }) {
         Import
       </button>
       <Sheet open={open} onClose={() => setOpen(false)} title="Import a character">
-        <ImportForm campaignId={campaignId} />
+        <ImportForm campaignId={campaignId} onDone={() => setOpen(false)} />
       </Sheet>
     </>
   );
 }
 
-function ImportForm({ campaignId }: { campaignId?: string }) {
+function ImportForm({ campaignId, onDone }: { campaignId?: string; onDone?: () => void }) {
   const input = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -147,7 +147,8 @@ function ImportForm({ campaignId }: { campaignId?: string }) {
     if (!parsed) return;
     setBusy(true);
     await save(parsed.character, campaignId);
-    location.hash = href.sheet(parsed.character.id);
+    onDone?.();
+    location.hash = campaignId ? href.campaign(campaignId) : href.sheet(parsed.character.id);
   };
 
   return (

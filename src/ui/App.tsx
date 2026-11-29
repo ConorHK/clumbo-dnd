@@ -141,6 +141,7 @@ function CharacterSheet({ c }: { c: Character }) {
   const auth = useAuth();
   const campaigns = useLiveQuery(() => db.campaigns.toArray(), []) ?? [];
   const editable = !!auth.user && canEditCharacter(auth.user, c, campaigns);
+  const campaign = campaigns.find((x) => !x.deleted && x.members.includes(c.id));
 
   const send: Send = (ev) => {
     if (!editable) {
@@ -188,8 +189,12 @@ function CharacterSheet({ c }: { c: Character }) {
   return (
     <SheetProvider value={s}>
     <div className="mx-auto max-w-6xl px-4 2xl:max-w-[1600px] pb-28 pt-[max(1rem,env(safe-area-inset-top))] lg:pb-10">
-      <a href={href.home} className="mb-3 block w-14 text-center text-[12px] text-muted hover:text-fg">
-        Home
+      <a
+        href={campaign ? href.campaign(campaign.id) : href.home}
+        title={campaign?.name}
+        className="mb-3 block w-14 whitespace-nowrap text-center text-[12px] text-muted hover:text-fg"
+      >
+        {campaign ? "Campaign" : "Home"}
       </a>
       {flash && <Flash key={flash.n} target={flash.key} label={flash.label} onDone={() => setFlash(null)} />}
       {!editable && (
