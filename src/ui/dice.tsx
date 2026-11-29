@@ -46,7 +46,7 @@ export function Die({ sides = 20, value, className = "" }: { sides?: number; val
       viewBox="0 0 24 24"
       aria-hidden={value === undefined}
       aria-label={value === undefined ? undefined : `d${sides} rolled ${value}`}
-      className={`inline-block size-3 shrink-0 ${className}`}
+      className={`inline-block shrink-0 ${className.includes("size-") ? "" : "size-4 lg:size-[18px]"} ${className}`}
       fill="none"
       stroke="currentColor"
       strokeWidth="1.6"

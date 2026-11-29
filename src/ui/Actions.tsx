@@ -92,11 +92,11 @@ export function Actions({ c, s, send }: { c: Character; s: SheetState; send: Sen
                 disabled={!ready}
                 onClick={() => d20(`${a.name} to hit`, a.bonus, "attack")}
               >
-                <IconLabel icon={<Die className="size-3.5 text-accent" />}>{sign(a.bonus + attackMods.flat)}</IconLabel>
+                <IconLabel icon={<Die className="text-accent" />}>{sign(a.bonus + attackMods.flat)}</IconLabel>
               </Btn>
               <Btn className="min-w-24 whitespace-nowrap tabular-nums" disabled={!ready} onClick={() => (offered.length ? setRolling(a) : rollDamage(a, [], false))}>
                 {hasDice(a.damage) ? (
-                  <IconLabel icon={<Die sides={mainDie(a.damage)} className="size-3.5 text-accent" />}>
+                  <IconLabel icon={<Die sides={mainDie(a.damage)} className="text-accent" />}>
                     {a.damage}
                     {extra && <span className="text-accent"> {extra}</span>}
                   </IconLabel>

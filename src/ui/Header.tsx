@@ -210,7 +210,7 @@ function Stat({ label, value, hint, detail, onClick, tags, warn }: {
       </div>
       <div className={`flex items-center gap-1.5 text-lg font-semibold tabular-nums ${warn ? "text-danger" : ""}`}>
         {value}
-        {onClick && <Die className="size-3.5 text-accent" />}
+        {onClick && <Die className="text-accent" />}
         {tags}
       </div>
       {hint && <div className="truncate text-[10px] text-faint">{hint}</div>}
