@@ -114,6 +114,10 @@ function fetchPack(url: string) {
 
 export const forgetPack = (id: string) => cache.delete(`/api/packs/${id}`);
 
+export const SRD_ID = "srd-5.2";
+
+export const loadPack = (id: string) => fetchPack(id === SRD_ID ? BUILT_IN : `/api/packs/${encodeURIComponent(id)}`);
+
 // The built-in SRD pack plus any uploaded packs a campaign has switched on.
 export async function loadPacks(ids: string[] = []) {
   const all = await Promise.all([fetchPack(BUILT_IN), ...ids.map((id) => fetchPack(`/api/packs/${encodeURIComponent(id)}`))]);

@@ -3,7 +3,8 @@ import type { Campaign } from "../model/types";
 import type { PackInfo } from "../server/packs";
 import { saveCampaign } from "../model/db";
 import { scheduleSync } from "../model/sync";
-import { forgetPack } from "../model/content";
+import { SRD_ID, forgetPack } from "../model/content";
+import { PackContents } from "./PackContents";
 import { Btn, Card, Switch } from "./kit";
 import { usePlayerList } from "./players";
 import { useToast } from "./toast";
@@ -18,6 +19,8 @@ const LABELS: Record<string, [string, string]> = {
   feats: ["feat", "feats"],
 };
 
+const SRD_NAME = "System Reference Document 5.2";
+
 const summary = (counts: Record<string, number>) =>
   Object.entries(counts)
     .map(([k, n]) => `${n} ${LABELS[k]?.[n === 1 ? 0 : 1] ?? k}`)
@@ -28,6 +31,7 @@ export function Expansions({ campaign }: { campaign: Campaign }) {
   const { list, reload } = usePlayerList<PackInfo>("/api/packs");
   const input = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
+  const [viewing, setViewing] = useState<{ id: string; name: string } | null>(null);
   const on = campaign.packs ?? [];
 
   const toggle = (p: PackInfo, next: boolean) =>
@@ -71,20 +75,23 @@ export function Expansions({ campaign }: { campaign: Campaign }) {
       <input ref={input} type="file" accept="application/json,.json" className="hidden" onChange={(e) => upload(e.target.files?.[0])} />
       <div className="divide-y divide-line">
         <div className="flex items-center gap-3 px-3 py-2.5">
-          <div className="min-w-0 flex-1 text-[13px] font-medium">System Reference Document 5.2</div>
-          <Switch on disabled label="System Reference Document 5.2" onChange={() => {}} />
+          <button type="button" onClick={() => setViewing({ id: SRD_ID, name: SRD_NAME })} className="min-w-0 flex-1 text-left text-[13px] font-medium hover:text-accent">
+            {SRD_NAME}
+          </button>
+          <Switch on disabled label={SRD_NAME} onChange={() => {}} />
         </div>
         {list === null && <p className="px-3 py-2.5 text-[13px] text-muted">Loading packs...</p>}
         {list?.map((p) => (
           <div key={p.id} className="flex items-center gap-3 px-3 py-2.5">
-            <div className="min-w-0 flex-1">
-              <div className="truncate text-[13px] font-medium">{p.name}</div>
+            <button type="button" onClick={() => setViewing({ id: p.id, name: p.name })} className="min-w-0 flex-1 text-left">
+              <div className="truncate text-[13px] font-medium hover:text-accent">{p.name}</div>
               <div className="truncate text-[11px] text-faint">{summary(p.counts) || "Empty"}</div>
-            </div>
+            </button>
             <Switch on={on.includes(p.id)} label={p.name} onChange={(next) => toggle(p, next)} />
           </div>
         ))}
       </div>
+      {viewing && <PackContents id={viewing.id} name={viewing.name} onClose={() => setViewing(null)} />}
       <a href="/packs/template.json" download className="block border-t border-line px-3 py-2 text-[12px] text-accent hover:bg-raised">
         Download a pack template
       </a>
