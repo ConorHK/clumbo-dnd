@@ -1,0 +1,30 @@
+{
+  "id": "my-expansion",
+  "name": "My Expansion",
+  "attribution": "Content from a book you own. Keep this pack on your private instance.",
+  "spells": [
+    {
+      "id": "glimmer-dart",
+      "name": "Glimmer Dart",
+      "level": 1,
+      "school": "Evocation",
+      "castingTime": "1 action",
+      "range": "60 ft",
+      "components": "V, S",
+      "duration": "Instantaneous",
+      "attack": true,
+      "damage": "2d6 radiant",
+      "description": "A dart of light streaks at a creature you can see. Make a ranged spell attack. On a hit, it takes 2d6 radiant damage.",
+      "higherLevel": "The damage rises by 1d6 for each slot level above 1st.",
+      "classes": ["Cleric", "Wizard"]
+    }
+  ],
+  "feats": [
+    {
+      "id": "lucky-charm",
+      "name": "Lucky Charm",
+      "category": "General",
+      "text": "Once per long rest, you can add 1d4 to a d20 roll you just made."
+    }
+  ]
+}

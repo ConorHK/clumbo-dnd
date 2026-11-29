@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from "react";
 import type { Ability, Skill } from "../model/types";
-import { usePacks } from "../model/content";
+import { useCampaignPacks } from "./packs";
 import { joinCampaign, saveCharacter, uid } from "../model/db";
 import { scheduleSync } from "../model/sync";
 import { authStore } from "../model/auth";
@@ -26,7 +26,7 @@ const skillName = (s: Skill) => SKILLS.find((x) => x.id === s)?.name ?? s;
 const abilityName = (a: Ability) => ABILITIES.find((x) => x.id === a)?.name ?? a;
 
 export function Create({ campaignId }: { campaignId?: string }) {
-  const packs = usePacks();
+  const packs = useCampaignPacks(undefined, campaignId);
   const [step, setStep] = useState(0);
   const [d, setD] = useState<Draft>(empty);
   const set = (patch: Partial<Draft>) => setD((x) => ({ ...x, ...patch }));

@@ -98,20 +98,41 @@ export interface ContentPack {
   feats?: FeatData[];
 }
 
-const PACKS = ["/packs/srd-5.2.json"];
+const BUILT_IN = "/packs/srd-5.2.json";
 
-let cache: Promise<ContentPack[]> | null = null;
+const cache = new Map<string, Promise<ContentPack | null>>();
 
-export function loadPacks() {
-  cache ??= Promise.all(PACKS.map((url) => fetch(url).then((r) => r.json() as Promise<ContentPack>)));
-  return cache;
+function fetchPack(url: string) {
+  if (!cache.has(url)) {
+    const p = fetch(url).then((r) => (r.ok ? (r.json() as Promise<ContentPack>) : null), () => null);
+    // A failed fetch should be retried next time rather than cached as missing.
+    p.then((x) => x === null && cache.delete(url));
+    cache.set(url, p);
+  }
+  return cache.get(url)!;
 }
 
-export function usePacks() {
+export const forgetPack = (id: string) => cache.delete(`/api/packs/${id}`);
+
+// The built-in SRD pack plus any uploaded packs a campaign has switched on.
+export async function loadPacks(ids: string[] = []) {
+  const all = await Promise.all([fetchPack(BUILT_IN), ...ids.map((id) => fetchPack(`/api/packs/${encodeURIComponent(id)}`))]);
+  return all.filter((p): p is ContentPack => !!p);
+}
+
+export function usePacks(ids: string[] = []) {
   const [packs, setPacks] = useState<ContentPack[] | null>(null);
+  const key = [...new Set(ids)].sort().join(",");
   useEffect(() => {
-    loadPacks().then(setPacks, () => setPacks([]));
-  }, []);
+    let alive = true;
+    loadPacks(key ? key.split(",") : []).then(
+      (p) => alive && setPacks(p),
+      () => alive && setPacks([]),
+    );
+    return () => {
+      alive = false;
+    };
+  }, [key]);
   return packs;
 }
 

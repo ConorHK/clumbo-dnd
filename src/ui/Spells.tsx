@@ -3,7 +3,8 @@ import type { Character, Spell } from "../model/types";
 import type { SheetState } from "../model/reduce";
 import { abilityName, sign, spellAttack, spellDc } from "../model/rules";
 import { resourcesOf } from "../model/resources";
-import { spellsFor, usePacks } from "../model/content";
+import { spellsFor } from "../model/content";
+import { useCampaignPacks } from "./packs";
 import type { Send } from "./App";
 import { Badge, Btn, Card, Pips, Sheet } from "./kit";
 import { Term } from "./tips";
@@ -154,7 +155,7 @@ function SpellPicker({ c, s, send, full, onClose }: {
   full: boolean;
   onClose: () => void;
 }) {
-  const packs = usePacks();
+  const packs = useCampaignPacks(c.id);
   const [query, setQuery] = useState("");
   const [level, setLevel] = useState<number | "all">("all");
   const [allClasses, setAllClasses] = useState(false);

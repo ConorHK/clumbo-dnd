@@ -41,6 +41,8 @@ bun test src/model/srd-5.2.test.ts
 
 Keep each pack's `attribution` text: SRD 5.1 and 5.2 content is CC BY 4.0 and must credit Wizards of the Coast.
 
+DMs and admins upload more packs (same `ContentPack` shape, see `public/packs/template.json`) from the DM dashboard's Expansions card. The server stores them in the `packs` table (`src/server/packs.ts`); each campaign lists the ones it switched on in `packs`, and its characters get the SRD plus those. Never commit non-SRD book content to the repo; it lives only in an instance's database.
+
 ## Default portraits
 
 `public/portraits/<species>-<class>.webp` are the default portraits, made with Flux on Cloudflare Workers AI (free daily allowance) and shrunk to 256 px WebP. Regenerate one by deleting its raw file and rerunning:

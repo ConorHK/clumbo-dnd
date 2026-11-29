@@ -97,6 +97,22 @@ export function Badge({ children, tone = "muted" }: { children: ReactNode; tone?
   );
 }
 
+export function Switch({ on, onChange, label, disabled }: { on: boolean; onChange: (on: boolean) => void; label: string; disabled?: boolean }) {
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={on}
+      aria-label={label}
+      disabled={disabled}
+      onClick={() => onChange(!on)}
+      className={`relative h-5 w-9 shrink-0 rounded-full transition-colors disabled:opacity-50 ${on ? "bg-accent" : "bg-raised ring-1 ring-line"}`}
+    >
+      <span className={`absolute top-0.5 size-4 rounded-full bg-white shadow transition-all ${on ? "left-[18px]" : "left-0.5"}`} />
+    </button>
+  );
+}
+
 export function Confirm({ title, text, action, onConfirm, onClose }: {
   title: string;
   text: string;

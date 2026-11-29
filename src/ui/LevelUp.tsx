@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from "react";
 import type { Ability, Character } from "../model/types";
 import type { ClassData, ContentPack } from "../model/content";
-import { usePacks } from "../model/content";
+import { useCampaignPacks } from "./packs";
 import { saveCharacter } from "../model/db";
 import { pinAttacks } from "../model/items";
 import { useAppRolls } from "./dicePref";
@@ -13,7 +13,7 @@ import { featureOptions } from "../model/options";
 import { useToast } from "./toast";
 
 export function LevelUpButton({ c }: { c: Character }) {
-  const packs = usePacks();
+  const packs = useCampaignPacks(c.id);
   const [open, setOpen] = useState(false);
   const cls = packs ? classFor(packs, c.className) : undefined;
   if (!packs || !cls || c.level >= 20) return null;

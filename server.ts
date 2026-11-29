@@ -4,6 +4,7 @@ import type { Server } from "bun";
 import type { Campaign, Character, LibraryItem, SyncRequest, SyncResponse, WireEvent } from "./src/model/types";
 import { importPdf, readPacks } from "./src/import/ddb-pdf";
 import { authConfigFromEnv, createAuth } from "./src/server/auth";
+import { packStore } from "./src/server/packs";
 import { canEditCharacter, canEditLibrary, canEditParty, isDm, joinedMembers, visibleTo, type User } from "./src/model/perm";
 
 const host = process.env.HOST ?? "127.0.0.1";
@@ -172,6 +173,7 @@ async function importRoute(req: Request) {
 }
 
 const auth = createAuth(db, authConfigFromEnv());
+const packs = packStore(db);
 if (auth.mode === "none") console.warn("No sign-in configured: set OIDC_ISSUER and OIDC_CLIENT_ID, or AUTH_DEV=1 for local use.");
 
 async function api(req: Request, path: string, server: Server<undefined>) {
@@ -180,6 +182,14 @@ async function api(req: Request, path: string, server: Server<undefined>) {
   const user = auth.userOf(req);
   if (!user) return Response.json({ error: "Sign in first." }, { status: 401 });
   if (path === "/api/import/pdf" && req.method === "POST") return importRoute(req);
+  if (path.startsWith("/api/packs")) {
+    const dmAnywhere = user.admin || allCampaigns.all().some((r) => {
+      const c = JSON.parse(r.body) as Campaign;
+      return !c.deleted && c.dm === user.id;
+    });
+    const res = await packs.route(req, path, user, dmAnywhere);
+    if (res) return res;
+  }
   if (path === "/api/sync" && req.method === "POST") {
     const body = (await req.json()) as SyncRequest;
     const rejected = { events: [] as string[], docs: [] as string[] };

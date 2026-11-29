@@ -91,6 +91,8 @@ export interface Campaign {
   dm?: string;
   players?: string[];
   members: string[];
+  // Ids of uploaded rules packs the DM switched on for this campaign.
+  packs?: string[];
   deleted?: boolean;
   updatedAt: number;
 }

@@ -2,7 +2,7 @@ import { useState } from "react";
 import type { Character } from "../model/types";
 import type { SheetState } from "../model/reduce";
 import type { Send } from "./App";
-import { Btn, Card } from "./kit";
+import { Btn, Card, Switch } from "./kit";
 import { Term } from "./tips";
 import { AddCondition, EffectsBar } from "./Effects";
 
@@ -82,16 +82,7 @@ export function Inspiration({ s, send }: { s: SheetState; send: Send }) {
         <span className="text-[11px] font-medium uppercase tracking-wider text-muted">
           <Term k="Heroic Inspiration" />
         </span>
-        <button
-          type="button"
-          role="switch"
-          aria-checked={s.inspiration}
-          aria-label="Heroic Inspiration"
-          onClick={() => send({ t: "inspiration", on: !s.inspiration })}
-          className={`relative h-5 w-9 rounded-full transition-colors ${s.inspiration ? "bg-accent" : "bg-raised ring-1 ring-line"}`}
-        >
-          <span className={`absolute top-0.5 size-4 rounded-full bg-white shadow transition-all ${s.inspiration ? "left-[18px]" : "left-0.5"}`} />
-        </button>
+        <Switch on={s.inspiration} label="Heroic Inspiration" onChange={(on) => send({ t: "inspiration", on })} />
       </div>
     </Card>
   );

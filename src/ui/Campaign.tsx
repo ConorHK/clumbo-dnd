@@ -15,6 +15,7 @@ import { SheetProvider } from "./roller";
 import { authStore, useAuth } from "../model/auth";
 import { inCampaign, isDm } from "../model/perm";
 import { ImportButton } from "./Import";
+import { Expansions } from "./Expansions";
 import { CharacterFace } from "./Avatar";
 import { usePlayers, type Player } from "./players";
 
@@ -426,6 +427,7 @@ export function DmPage({ id }: { id: string }) {
         ))}
       </div>
       <CampaignItems campaign={campaign} />
+      <Expansions campaign={campaign} />
       <GroupInventory campaign={campaign} />
     </Page>
   );
