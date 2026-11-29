@@ -1,10 +1,10 @@
 import { useState, type ReactNode } from "react";
 import { useLiveQuery } from "dexie-react-hooks";
 import type { SheetState } from "../model/reduce";
-import type { Ability, ArmorType, Item, Skill } from "../model/types";
+import type { Ability, ArmorType, Item, ItemTemplate, Skill } from "../model/types";
 import { ABILITIES, SKILLS } from "../model/rules";
 import { db, uid } from "../model/db";
-import { CATEGORIES, categoryOf, itemSummary, itemTags, searchCatalog, type CatalogMatch } from "../model/items";
+import { CATEGORIES, baseItems, baseOf, categoryOf, itemSummary, itemTags, searchCatalog, type CatalogMatch } from "../model/items";
 import type { EffectDef, Tag } from "../model/effects";
 import type { Send } from "./App";
 import { Badge, Btn, Card, Sheet } from "./kit";
@@ -167,7 +167,7 @@ function ItemRow({ i, send, onEdit }: { i: Item; send: Send; onEdit: () => void 
         className={`size-4 shrink-0 rounded border ${i.equipped ? "border-accent bg-accent" : "border-faint"}`}
       />
       <button type="button" onClick={onEdit} className="min-w-0 flex-1 text-left">
-        <div className="truncate text-[13px] font-medium">{i.name}</div>
+        <ItemName i={i} />
         {tags.length > 0 && (
           <div className="mt-1 flex flex-wrap gap-1">
             {tags.map((t) => (
@@ -189,6 +189,16 @@ function ItemRow({ i, send, onEdit }: { i: Item; send: Send; onEdit: () => void 
       <Btn variant="ghost" className="h-7 w-7 px-0 text-faint" title="Remove" onClick={() => send({ t: "itemRemove", id: i.id })}>
         x
       </Btn>
+    </div>
+  );
+}
+
+export function ItemName({ i }: { i: ItemTemplate }) {
+  const base = baseOf(i);
+  return (
+    <div className="truncate text-[13px] font-medium">
+      {i.name}
+      {base && <span className="font-normal text-faint"> / {base}</span>}
     </div>
   );
 }
@@ -275,6 +285,26 @@ export function ItemEditor({ item, onClose, onSave, heading, saveLabel }: {
         <Field label="Kind of item">
           <Segments options={KINDS} value={kind} onChange={(v) => set({ kind: v })} />
         </Field>
+
+        {(kind === "weapon" || kind === "armor") && (
+          <Field label="Base item">
+            <select
+              value={baseOf(d) ?? ""}
+              onChange={(e) => {
+                const t = baseItems(kind).find((x) => x.name === e.target.value);
+                set(t ? { base: t.name, weapon: t.weapon && { ...t.weapon }, armor: t.armor && { ...t.armor } } : { base: undefined });
+              }}
+              className={field}
+            >
+              <option value="">Choose what this is made from</option>
+              {baseItems(kind).map((t) => (
+                <option key={t.name} value={t.name}>
+                  {t.name}
+                </option>
+              ))}
+            </select>
+          </Field>
+        )}
 
         {kind === "armor" && (
           <>

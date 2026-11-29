@@ -225,6 +225,29 @@ export function itemTags(i: ItemTemplate): Tag[] {
   return tags;
 }
 
+const sameStats = (a: ItemTemplate, b: ItemTemplate) =>
+  a.kind === "weapon"
+    ? a.weapon?.damage === b.weapon?.damage && a.weapon?.damageType === b.weapon?.damageType && a.weapon?.versatile === b.weapon?.versatile
+    : a.armor?.base === b.armor?.base && a.armor?.type === b.armor?.type;
+
+export const baseItems = (kind: ItemTemplate["kind"]) => ITEM_CATALOG.filter((t) => t.kind === kind);
+
+// The SRD item a named weapon or armor is made from, like Longsword for Sword of Infidelity.
+export function baseOf(i: ItemTemplate): string | undefined {
+  if (i.base) return i.base;
+  if (i.kind !== "weapon" && i.kind !== "armor") return undefined;
+  const name = i.name.toLowerCase();
+  const pool = baseItems(i.kind);
+  if (pool.some((t) => t.name.toLowerCase() === name)) return undefined;
+  const named = pool.filter((t) => name.includes(t.name.toLowerCase())).sort((a, b) => b.name.length - a.name.length)[0];
+  if (named) return named.name;
+  const same = pool.filter((t) => sameStats(t, i));
+  if (same.length === 1) return same[0]!.name;
+  const words = name.split(/[^a-z]+/).filter((w) => w.length > 2);
+  const hinted = same.filter((t) => words.some((w) => t.name.toLowerCase().includes(w)));
+  return hinted.length === 1 ? hinted[0]!.name : undefined;
+}
+
 export const itemSummary = (i: ItemTemplate) =>
   itemTags(i)
     .map((t) => t.text)

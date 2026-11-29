@@ -67,6 +67,7 @@ export interface Item {
   equipped?: boolean;
   notes?: string;
   kind?: "gear" | "armor" | "shield" | "weapon";
+  base?: string;
   armor?: ArmorStats;
   weapon?: WeaponStats;
   bonus?: number;

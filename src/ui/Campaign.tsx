@@ -10,7 +10,7 @@ import { Badge, Btn, Card, Sheet } from "./kit";
 import { useToast } from "./toast";
 import { href } from "./route";
 import { EffectsBar } from "./Effects";
-import { Gold, ItemEditor, Pill } from "./Inventory";
+import { Gold, ItemEditor, ItemName, Pill } from "./Inventory";
 import { SheetProvider } from "./roller";
 import { authStore, useAuth } from "../model/auth";
 import { inCampaign, isDm } from "../model/perm";
@@ -268,7 +268,7 @@ function GroupInventory({ campaign }: { campaign: Campaign }) {
         {party.items.map((i) => (
           <div key={i.id} className="flex items-center gap-2 px-3 py-2">
             <div className="min-w-0 flex-1">
-              <div className="truncate text-[13px] font-medium">{i.name}</div>
+              <ItemName i={i} />
               <div className="mt-1 flex flex-wrap gap-1">
                 {itemTags(i).map((t) => (
                   <Pill key={t.text} tag={t} />
