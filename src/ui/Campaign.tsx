@@ -241,6 +241,7 @@ function GroupInventory({ campaign }: { campaign: Campaign }) {
   const party = useParty(campaign.id);
   const sendTo = useSendTo();
   const [adding, setAdding] = useState(false);
+  const [editing, setEditing] = useState<Item | null>(null);
   const characters = (useLiveQuery(() => db.characters.bulkGet(campaign.members), [campaign.members]) ?? []).filter((c) => !c?.deleted);
   const members = characters.filter((c): c is Character => !!c);
 
@@ -269,14 +270,18 @@ function GroupInventory({ campaign }: { campaign: Campaign }) {
         {party.items.length === 0 && <p className="px-3 py-2.5 text-[13px] text-muted">Loot the party shares goes here.</p>}
         {party.items.map((i) => (
           <div key={i.id} className="flex items-center gap-2 px-3 py-2">
-            <div className="min-w-0 flex-1">
+            <button type="button" onClick={() => setEditing(i)} className="min-w-0 flex-1 text-left">
               <ItemName i={i} />
-              <div className="mt-1 flex flex-wrap gap-1">
-                {itemTags(i).map((t) => (
-                  <Pill key={t.text} tag={t} />
-                ))}
-              </div>
-            </div>
+              {itemTags(i).length > 0 && (
+                <div className="mt-1 flex flex-wrap gap-1">
+                  {itemTags(i).map((t) => (
+                    <Pill key={t.text} tag={t} />
+                  ))}
+                </div>
+              )}
+              {i.description && <div className="mt-0.5 truncate text-[11px] text-faint">{i.description}</div>}
+              {i.notes && <div className="mt-0.5 truncate text-[11px] text-faint">{i.notes}</div>}
+            </button>
             <span className="w-8 text-center text-[13px] tabular-nums">x{i.qty}</span>
             {members.length > 0 && (
               <select
@@ -306,6 +311,16 @@ function GroupInventory({ campaign }: { campaign: Campaign }) {
           </div>
         ))}
       </div>
+      {editing && (
+        <ItemEditor
+          item={editing}
+          onClose={() => setEditing(null)}
+          onSave={(item) => {
+            sendTo(campaign.id, { t: "itemUpdate", item }, `Saved ${item.name}`);
+            setEditing(null);
+          }}
+        />
+      )}
       {adding && (
         <ItemPicker
           campaignId={campaign.id}
