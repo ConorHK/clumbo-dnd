@@ -1,7 +1,6 @@
 import { useState, type ReactNode } from "react";
 import { TEXT_SIZES, applyTextSize, applyTheme, loadTextSize, loadTheme, type Theme } from "./theme";
 import { setAppRolls, useAppRolls } from "./dicePref";
-import { setTurnHelper, useTurnHelper } from "./turnPref";
 import { Btn, Sheet, chipBtn } from "./kit";
 
 function Choices<T extends string | number>({ value, options, onChange, label }: {
@@ -44,7 +43,6 @@ function SettingsPanel({ onClose }: { onClose: () => void }) {
   const [theme, setTheme] = useState(loadTheme);
   const [size, setSize] = useState(loadTextSize);
   const appRolls = useAppRolls();
-  const helper = useTurnHelper();
   return (
     <Sheet open onClose={onClose} title="Settings">
       <div className="flex flex-col gap-4">
@@ -57,17 +55,6 @@ function SettingsPanel({ onClose }: { onClose: () => void }) {
               { value: "app", label: "The app rolls" },
             ]}
             onChange={(v) => setAppRolls(v === "app")}
-          />
-        </Setting>
-        <Setting title="Turn helper" hint="In an encounter, walk me through my options each turn. Off shows only the enemies.">
-          <Choices
-            label="Turn helper"
-            value={helper ? "on" : "off"}
-            options={[
-              { value: "off", label: "Off" },
-              { value: "on", label: "On" },
-            ]}
-            onChange={(v) => setTurnHelper(v === "on")}
           />
         </Setting>
         <Setting title="Text size" hint="Make all text and buttons bigger.">
