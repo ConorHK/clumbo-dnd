@@ -10,7 +10,7 @@ import { Badge, Btn, Card, Sheet } from "./kit";
 import { useToast } from "./toast";
 import { href } from "./route";
 import { EffectsBar } from "./Effects";
-import { ItemEditor, Pill } from "./Inventory";
+import { Gold, ItemEditor, Pill } from "./Inventory";
 import { SheetProvider } from "./roller";
 import { authStore, useAuth } from "../model/auth";
 import { inCampaign, isDm } from "../model/perm";
@@ -238,7 +238,6 @@ function MemberRow({ id, player, onRemove }: { id: string; player: (owner?: stri
 function GroupInventory({ campaign }: { campaign: Campaign }) {
   const party = useParty(campaign.id);
   const sendTo = useSendTo();
-  const [gold, setGold] = useState("");
   const [adding, setAdding] = useState(false);
   const characters = (useLiveQuery(() => db.characters.bulkGet(campaign.members), [campaign.members]) ?? []).filter((c) => !c?.deleted);
   const members = characters.filter((c): c is Character => !!c);
@@ -249,32 +248,21 @@ function GroupInventory({ campaign }: { campaign: Campaign }) {
     push(to.id, { t: "itemAdd", item: { ...item, id: uid(), qty: 1, equipped: false } }).then(() => scheduleSync());
   };
 
-  const changeGold = (sign: 1 | -1) => {
-    const n = Number(gold);
-    if (!(n > 0)) return;
-    sendTo(campaign.id, { t: "gold", delta: sign * n }, sign > 0 ? `Party gained ${n} gp` : `Party spent ${n} gp`);
-    setGold("");
-  };
+  const changeGold = (delta: number) =>
+    sendTo(campaign.id, { t: "gold", delta }, delta > 0 ? `Party gained ${delta} gp` : `Party spent ${-delta} gp`);
 
   return (
-    <Card title="Group inventory" right={<Btn variant="ghost" className="h-7 text-accent" onClick={() => setAdding(true)}>Add item</Btn>}>
-      <div className="flex items-center gap-2 border-b border-line p-3">
-        <span className="text-2xl font-semibold tabular-nums">{party.gold}</span>
-        <span className="text-[13px] text-muted">gp shared</span>
-        <input
-          inputMode="numeric"
-          placeholder="gp"
-          value={gold}
-          onChange={(e) => setGold(e.target.value.replace(/\D/g, ""))}
-          className="ml-auto h-8 w-20 rounded-md border border-line bg-bg px-2 tabular-nums outline-none focus:border-accent"
-        />
-        <Btn variant="ok" onClick={() => changeGold(1)}>
-          +
-        </Btn>
-        <Btn variant="danger" onClick={() => changeGold(-1)}>
-          -
-        </Btn>
-      </div>
+    <Card
+      title="Group inventory"
+      right={
+        <span className="flex items-center gap-1">
+          <Gold gold={party.gold} onChange={changeGold} />
+          <Btn variant="ghost" className="h-7 text-accent" onClick={() => setAdding(true)}>
+            Add item
+          </Btn>
+        </span>
+      }
+    >
       <div className="divide-y divide-line">
         {party.items.length === 0 && <p className="px-3 py-2.5 text-[13px] text-muted">Loot the party shares goes here.</p>}
         {party.items.map((i) => (

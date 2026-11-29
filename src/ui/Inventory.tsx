@@ -12,9 +12,58 @@ import { Choose, type Choice } from "./Effects";
 import { Term } from "./tips";
 
 
+export function Gold({ gold, onChange }: { gold: number; onChange: (delta: number) => void }) {
+  const [open, setOpen] = useState(false);
+  const [amount, setAmount] = useState("");
+  const n = Number(amount);
+  const apply = (sign: 1 | -1) => {
+    if (!(n > 0)) return;
+    onChange(sign * n);
+    setAmount("");
+    setOpen(false);
+  };
+  if (!open) {
+    return (
+      <button
+        type="button"
+        title="Add or spend gold"
+        onClick={() => setOpen(true)}
+        className="rounded-md border border-line bg-raised px-2 py-0.5 text-[12px] font-semibold tabular-nums hover:border-faint"
+      >
+        {gold} gp
+      </button>
+    );
+  }
+  return (
+    <span className="flex items-center gap-1">
+      <input
+        autoFocus
+        inputMode="numeric"
+        placeholder={`${gold} gp`}
+        aria-label="Gold amount"
+        value={amount}
+        onChange={(e) => setAmount(e.target.value.replace(/\D/g, ""))}
+        onKeyDown={(e) => {
+          if (e.key === "Enter") apply(1);
+          if (e.key === "Escape") setOpen(false);
+        }}
+        className="h-7 w-16 rounded-md border border-line bg-bg px-1.5 text-[12px] tabular-nums outline-none focus:border-accent"
+      />
+      <Btn variant="ok" className="h-7 px-2 text-[12px]" disabled={!(n > 0)} onClick={() => apply(1)}>
+        Add
+      </Btn>
+      <Btn variant="danger" className="h-7 px-2 text-[12px]" disabled={!(n > 0)} onClick={() => apply(-1)}>
+        Spend
+      </Btn>
+      <Btn variant="ghost" className="h-7 w-7 px-0 text-faint" title="Close" onClick={() => setOpen(false)}>
+        x
+      </Btn>
+    </span>
+  );
+}
+
 export function Inventory({ s, send }: { s: SheetState; send: Send }) {
   const [name, setName] = useState("");
-  const [gold, setGold] = useState("");
   const [editing, setEditing] = useState<Item | null>(null);
   const library = useLiveQuery(() => db.library.toArray(), []) ?? [];
   const matches = searchCatalog(name, library);
@@ -31,36 +80,9 @@ export function Inventory({ s, send }: { s: SheetState; send: Send }) {
     add(exact ?? { template: { name: n, kind: "gear" } });
   };
 
-  const changeGold = (sign: 1 | -1) => {
-    const n = Number(gold);
-    if (!(n > 0)) return;
-    send({ t: "gold", delta: sign * n });
-    setGold("");
-  };
-
   return (
     <div className="flex flex-col gap-4">
-      <Card title="Currency">
-        <div className="flex items-center gap-2 p-3">
-          <span className="text-2xl font-semibold tabular-nums">{s.gold}</span>
-          <span className="text-[13px] text-muted">gp</span>
-          <input
-            inputMode="numeric"
-            placeholder="gp"
-            value={gold}
-            onChange={(e) => setGold(e.target.value.replace(/\D/g, ""))}
-            className="ml-auto h-8 w-20 rounded-md border border-line bg-bg px-2 tabular-nums outline-none focus:border-accent"
-          />
-          <Btn variant="ok" onClick={() => changeGold(1)}>
-            +
-          </Btn>
-          <Btn variant="danger" onClick={() => changeGold(-1)}>
-            -
-          </Btn>
-        </div>
-      </Card>
-
-      <Card title="Add equipment">
+      <Card title="Add equipment" right={<Gold gold={s.gold} onChange={(delta) => send({ t: "gold", delta })} />}>
         <div className="p-2">
           <div className="flex gap-2">
             <input
