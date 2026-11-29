@@ -264,7 +264,7 @@ function GroupInventory({ campaign }: { campaign: Campaign }) {
       }
     >
       <div className="divide-y divide-line">
-        {party.items.length === 0 && <p className="px-3 py-2.5 text-[13px] text-muted">Loot the party shares goes here.</p>}
+        {party.items.length === 0 && <p className="px-3 py-2.5 text-[13px] text-muted">Empty</p>}
         {party.items.map((i) => (
           <div key={i.id} className="flex items-center gap-2 px-3 py-2">
             <button type="button" onClick={() => setEditing(i)} className="min-w-0 flex-1 text-left">
