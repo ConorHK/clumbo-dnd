@@ -114,7 +114,7 @@ function PlayersCard({ campaign, players }: { campaign: Campaign; players: Playe
   return (
     <Card title="Players">
       <div className="divide-y divide-line">
-        {assigned.length === 0 && <p className="px-3 py-2.5 text-[13px] text-muted">Add players so they can see this campaign.</p>}
+        {assigned.length === 0 && <p className="px-3 py-2.5 text-[13px] text-muted">Empty</p>}
         {assigned.map((id) => (
           <div key={id} className="flex items-center gap-3 px-3 py-2">
             <span className="min-w-0 flex-1 truncate text-[13px]">{players.find((p) => p.id === id)?.name ?? "Loading..."}</span>
@@ -177,7 +177,7 @@ function PartyCard({ campaign, dm, characters, nameOf }: {
           />
         ))}
         {campaign.members.length === 0 && (
-          <p className="px-3 py-2.5 text-[13px] text-muted">Create or import a character to join this campaign.</p>
+          <p className="px-3 py-2.5 text-[13px] text-muted">Empty</p>
         )}
       </div>
       {dm && outside.length > 0 && (
@@ -510,7 +510,7 @@ function CampaignItems({ campaign }: { campaign: Campaign }) {
     >
       {items.length === 0 ? (
         <p className="px-3 py-2.5 text-[13px] text-muted">
-          Add rare items for this campaign. Players can add them by name, or you can give them out.
+          Empty
         </p>
       ) : (
         <div className="divide-y divide-line">

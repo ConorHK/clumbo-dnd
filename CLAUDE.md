@@ -8,6 +8,8 @@ Players include beginners, so every label, hint, tooltip and toast must be direc
 - No hedged or fallback framing ("for rolls no skill covers", "when no skill fits", "often", "usually"). A hint on every page must not sound like a last resort.
 - Short sentences, plain words. Spell out game terms; never show bare abbreviations like AC or DC.
 - Explain jargon with a tooltip from `src/model/glossary.ts` instead of inline hint text.
+- An empty list under a card title says "Empty". Add a hint only when it tells the reader where to go next.
+- Cut words that add nothing ("once", "goes here", "you can").
 
 ## Testing
 

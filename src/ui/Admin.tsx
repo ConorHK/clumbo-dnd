@@ -67,7 +67,7 @@ export function Admin() {
 
       <Card title="Campaigns">
         <div className="divide-y divide-line">
-          {live.length === 0 && <p className="px-3 py-2.5 text-[13px] text-muted">No campaigns yet.</p>}
+          {live.length === 0 && <p className="px-3 py-2.5 text-[13px] text-muted">Empty</p>}
           {live.map((c) => (
             <Row key={c.id} label={c.name} hint={`${c.members.length} in party`}>
               <PlayerSelect
