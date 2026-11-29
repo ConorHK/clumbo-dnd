@@ -1,5 +1,4 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { createPortal } from "react-dom";
 import { search, type Entry } from "../model/search";
 
 export function SheetSearch({ index, onPick }: { index: Entry[]; onPick: (e: Entry) => void }) {
@@ -29,13 +28,14 @@ export function SheetSearch({ index, onPick }: { index: Entry[]; onPick: (e: Ent
   };
 
   return (
-    <div className="relative min-w-0 max-w-sm flex-1">
+    <div className="relative w-full">
       <input
         ref={input}
         type="search"
+        size={1}
         value={q}
-        placeholder="Search this character"
-        aria-label="Search this character"
+        placeholder="Search"
+        aria-label="Search"
         onChange={(e) => {
           setQ(e.target.value);
           setSel(0);
@@ -54,7 +54,7 @@ export function SheetSearch({ index, onPick }: { index: Entry[]; onPick: (e: Ent
         className="h-8 w-full border border-line bg-bg px-2 text-[13px] outline-none focus:border-accent"
       />
       {open && results.length > 0 && (
-        <div className="absolute inset-x-0 top-full z-40 mt-1 border border-line bg-panel shadow-2xl shadow-black/30">
+        <div className="absolute right-0 top-full z-40 mt-1 w-72 max-w-[calc(100vw-2rem)] border border-line bg-panel shadow-2xl shadow-black/30">
           {results.map((e, n) => (
             <button
               key={`${e.key}-${e.label}`}
@@ -76,8 +76,8 @@ export function SheetSearch({ index, onPick }: { index: Entry[]; onPick: (e: Ent
 export const visibleFind = (key: string) =>
   [...document.querySelectorAll<HTMLElement>(`[data-find="${CSS.escape(key)}"]`)].find((el) => el.getClientRects().length > 0);
 
-// Pulses the found row until a tap on a phone, or its x or Escape on desktop.
-export function Flash({ target, onDone }: { target: string; onDone: () => void }) {
+// Pulses the found row until a tap on a phone, or the x in the bottom bar or Escape on desktop.
+export function Flash({ target, label, onDone }: { target: string; label: string; onDone: () => void }) {
   const [el, setEl] = useState<HTMLElement | null>(null);
   const coarse = matchMedia("(pointer: coarse)").matches;
 
@@ -98,8 +98,6 @@ export function Flash({ target, onDone }: { target: string; onDone: () => void }
     if (!el) return;
     el.scrollIntoView({ block: "center", behavior: "smooth" });
     el.setAttribute("data-flash", "");
-    const position = el.style.position;
-    if (getComputedStyle(el).position === "static") el.style.position = "relative";
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && onDone();
     const onTouch = () => onDone();
     const wait = setTimeout(() => coarse && window.addEventListener("pointerdown", onTouch, { once: true }), 400);
@@ -107,26 +105,18 @@ export function Flash({ target, onDone }: { target: string; onDone: () => void }
     return () => {
       clearTimeout(wait);
       el.removeAttribute("data-flash");
-      el.style.position = position;
       window.removeEventListener("keydown", onKey);
       window.removeEventListener("pointerdown", onTouch);
     };
   }, [el]);
 
   if (!el || coarse) return null;
-  return createPortal(
-    <span
-      role="button"
-      tabIndex={0}
-      aria-label="Stop highlighting"
-      onClick={(e) => {
-        e.stopPropagation();
-        onDone();
-      }}
-      className="absolute right-1 top-1 z-40 flex size-5 cursor-pointer items-center justify-center rounded-full bg-accent text-[11px] font-semibold leading-none text-white shadow"
-    >
-      x
-    </span>,
-    el,
+  return (
+    <div className="fixed bottom-6 left-1/2 z-50 flex -translate-x-1/2 items-center gap-3 border border-line bg-panel py-1.5 pl-3 pr-1.5 text-[13px] shadow-2xl shadow-black/30">
+      <span className="font-medium">{label}</span>
+      <button type="button" aria-label="Stop highlighting" onClick={onDone} className="flex size-6 items-center justify-center text-muted hover:bg-raised hover:text-fg">
+        x
+      </button>
+    </div>
   );
 }

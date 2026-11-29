@@ -17,7 +17,13 @@ import { EditButton } from "./EditCharacter";
 import { armorClass } from "../model/items";
 import { CharacterFace } from "./Avatar";
 
-export function Header({ c, s, send, editable }: { c: Character; s: SheetState; send: Send; editable: boolean }) {
+export function Header({ c, s, send, editable, search }: {
+  c: Character;
+  s: SheetState;
+  send: Send;
+  editable: boolean;
+  search?: ReactNode;
+}) {
   const d20 = useD20();
   const initMods = useMods("initiative", "dex");
   const [rest, setRest] = useState<"short" | "long" | null>(null);
@@ -47,9 +53,12 @@ export function Header({ c, s, send, editable }: { c: Character; s: SheetState; 
           )}
           <SyncDot />
         </div>
-        <div className="flex shrink-0 flex-col gap-2 sm:flex-row">
-          <Btn find="stat:shortRest" onClick={() => setRest("short")}>Short rest</Btn>
-          <Btn find="stat:longRest" onClick={() => setRest("long")}>Long rest</Btn>
+        <div className="flex shrink-0 flex-col items-stretch gap-2">
+          <div className="flex flex-col gap-2 sm:flex-row">
+            <Btn find="stat:shortRest" onClick={() => setRest("short")}>Short rest</Btn>
+            <Btn find="stat:longRest" onClick={() => setRest("long")}>Long rest</Btn>
+          </div>
+          {search}
         </div>
       </div>
 
