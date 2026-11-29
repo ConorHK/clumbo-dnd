@@ -1,4 +1,4 @@
-import type { Ability, Character, Feature, Skill } from "./types";
+import type { Ability, Character, Feature, Skill, Spell } from "./types";
 
 export const ABILITIES: { id: Ability; name: string }[] = [
   { id: "str", name: "Strength" },
@@ -77,6 +77,22 @@ export function skillBonus(c: Character, s: (typeof SKILLS)[number]) {
 }
 
 export const initiative = (c: Character) => abilityMod(c, "dex") + c.initBonus;
+
+// The dice a damage spell rolls: cantrips gain a die at levels 5, 11 and 17, and slots above the spell's level add their listed dice.
+export function spellDamage(c: Character, sp: Spell, slot: number | null) {
+  const m = sp.damage?.trim().match(/^(\d+)d(\d+)\s*([+-]\s*\d+)?\s*([a-z]+)?/i);
+  if (!m) return null;
+  let count = Number(m[1]);
+  const sides = Number(m[2]);
+  // Several-beam cantrips like Eldritch Blast add beams, not dice.
+  if (sp.level === 0 && count === 1 && !/\bbeams\b/i.test(`${sp.description} ${sp.higherLevel ?? ""}`)) {
+    count *= 1 + Number(c.level >= 5) + Number(c.level >= 11) + Number(c.level >= 17);
+  }
+  const up = sp.higherLevel?.match(/increases by (\d+)d(\d+) for each (?:spell )?slot level above (\d+)/i);
+  if (up && slot && Number(up[2]) === sides && slot > Number(up[3])) count += Number(up[1]) * (slot - Number(up[3]));
+  const flat = m[3]?.replace(/\s/g, "") ?? "";
+  return { expr: `${count}d${sides}${flat}`, type: (m[4] ?? "").toLowerCase() };
+}
 
 export function passive(c: Character, id: Skill) {
   const s = SKILLS.find((x) => x.id === id)!;

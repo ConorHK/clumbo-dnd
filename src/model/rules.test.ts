@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test";
-import { SKILLS, attacksPerAction, saveBonus, skillBonus } from "./rules";
+import { SKILLS, attacksPerAction, saveBonus, skillBonus, spellDamage } from "./rules";
 import { resourcesOf } from "./resources";
-import type { Character } from "./types";
+import type { Character, Spell } from "./types";
 
 test("features with uses per rest become trackable", () => {
   const f = (name: string, text: string) => ({ name, source: "Paladin", text });
@@ -58,4 +58,18 @@ test("Jack of All Trades and Thaumaturge raise skills", () => {
     features: [{ name: "Thaumaturge", source: "Cleric", text: "" }],
   } as unknown as Character;
   expect(["arcana", "religion", "history"].map((s) => skillBonus(cleric, skill(s)))).toEqual([6, 3, -1]);
+});
+
+test("spell damage scales with character level and slot", () => {
+  const c = { level: 6 } as Character;
+  const spell = (over: Partial<Spell>) => ({ id: "x", name: "X", level: 0, description: "", ...over }) as Spell;
+  expect(spellDamage(c, spell({ damage: "1d10 fire" }), null)).toEqual({ expr: "2d10", type: "fire" });
+  expect(spellDamage({ level: 17 } as Character, spell({ damage: "1d10 fire" }), null)?.expr).toBe("4d10");
+  expect(spellDamage(c, spell({ damage: "2d10" }), null)?.expr).toBe("2d10");
+  expect(spellDamage(c, spell({ damage: "1d10 force", description: "At level 5 the spell creates two beams." }), null)?.expr).toBe("1d10");
+  expect(spellDamage(c, spell({ damage: "1d8 cold", description: "A frigid beam of light." }), null)?.expr).toBe("2d8");
+  const fireball = spell({ level: 3, damage: "8d6 fire", higherLevel: "The damage increases by 1d6 for each spell slot level above 3." });
+  expect(spellDamage(c, fireball, 3)?.expr).toBe("8d6");
+  expect(spellDamage(c, fireball, 5)?.expr).toBe("10d6");
+  expect(spellDamage(c, spell({ level: 1, damage: "+1d6 force" }), 1)).toBeNull();
 });

@@ -1,13 +1,15 @@
 import { useState } from "react";
 import type { Character, Spell } from "../model/types";
 import type { SheetState } from "../model/reduce";
-import { abilityName, sign, spellAttack, spellDc } from "../model/rules";
+import { abilityName, mainDie, sign, spellAttack, spellDamage, spellDc } from "../model/rules";
 import { resourcesOf } from "../model/resources";
 import { spellsFor } from "../model/content";
 import { useCampaignPacks } from "./packs";
 import type { Send } from "./App";
 import { Badge, Btn, Card, Pips, Sheet } from "./kit";
 import { Term } from "./tips";
+import { Die } from "./dice";
+import { useD20, useDamage, useMods } from "./roller";
 
 const levelName = (l: number) => (l === 0 ? "Cantrips" : `Level ${l}`);
 
@@ -21,6 +23,14 @@ export const isReady = (sp: Spell, s: SheetState, c: Character) =>
 const preparedCount = (s: SheetState, c: Character) =>
   s.spells.filter((sp) => sp.level > 0 && !sp.alwaysPrepared && isReady(sp, s, c)).length;
 
+// The character's own limit, or the class table's prepared spells at this level when none was saved.
+function usePreparedMax(c: Character) {
+  const packs = useCampaignPacks(c.id) ?? [];
+  if (c.preparedMax !== undefined) return c.preparedMax;
+  const cls = packs.flatMap((p) => p.classes ?? []).find((x) => x.name.toLowerCase() === c.className.toLowerCase());
+  return cls?.levels.find((l) => l.level === c.level)?.prepared;
+}
+
 export function Spells({ c, s, send }: { c: Character; s: SheetState; send: Send }) {
   const [managing, setManaging] = useState(false);
   const [adding, setAdding] = useState(false);
@@ -28,7 +38,8 @@ export function Spells({ c, s, send }: { c: Character; s: SheetState; send: Send
   const levels = [...new Set(shown.map((x) => x.level))].sort((a, b) => a - b);
   const count = preparedCount(s, c);
   const daily = preparesDaily(c);
-  const full = c.preparedMax !== undefined && count >= c.preparedMax;
+  const max = usePreparedMax(c);
+  const full = max !== undefined && count >= max;
 
   return (
     <div className="flex flex-col gap-4">
@@ -47,7 +58,7 @@ export function Spells({ c, s, send }: { c: Character; s: SheetState; send: Send
       >
         <div className="flex items-baseline gap-2 px-3 py-2.5">
           <span className="text-xl font-semibold tabular-nums">{count}</span>
-          {c.preparedMax !== undefined && <span className="text-[13px] text-muted">of {c.preparedMax} prepared</span>}
+          {max !== undefined && <span className={`text-[13px] ${count > max ? "text-danger" : "text-muted"}`}>of {max} prepared</span>}
           {managing && (
             <span className="ml-auto text-[11px] text-faint">
               {daily ? "Tick the spells you want ready today." : "Remove a spell to make room for a new one."}
@@ -87,7 +98,7 @@ export function Spells({ c, s, send }: { c: Character; s: SheetState; send: Send
           </Card>
         );
       })}
-      {adding && <SpellPicker c={c} s={s} send={send} full={full} onClose={() => setAdding(false)} />}
+      {adding && <SpellPicker c={c} s={s} send={send} full={full} max={max} onClose={() => setAdding(false)} />}
     </div>
   );
 }
@@ -148,11 +159,12 @@ function SpellDetails({ sp }: { sp: Spell }) {
   );
 }
 
-function SpellPicker({ c, s, send, full, onClose }: {
+function SpellPicker({ c, s, send, full, max, onClose }: {
   c: Character;
   s: SheetState;
   send: Send;
   full: boolean;
+  max?: number;
   onClose: () => void;
 }) {
   const packs = useCampaignPacks(c.id);
@@ -198,7 +210,7 @@ function SpellPicker({ c, s, send, full, onClose }: {
           ))}
         </div>
         {!daily && full && (
-          <p className="text-[11px] text-faint">You have {c.preparedMax} spells, your limit. Remove one under Change to add another.</p>
+          <p className="text-[11px] text-faint">You have {max} spells, your limit. Remove one under Change to add another.</p>
         )}
         <label className="flex items-center gap-2 text-[12px] text-muted">
           <input type="checkbox" checked={allClasses} onChange={(e) => setAllClasses(e.target.checked)} />
@@ -251,11 +263,13 @@ export function SpellRow({ c, s, sp, send }: { c: Character; s: SheetState; sp: 
   const slot = sp.level > 0 ? firstFreeSlot(c, s, sp.level) : null;
   const free = sp.freeCast ? resourcesOf(c).find((r) => r.id === sp.freeCast) : undefined;
   const freeLeft = free ? free.max - (s.resUsed[free.id] ?? 0) : 0;
-  const hit = sp.attack
-    ? `${sign(spellAttack(c) ?? 0)} to hit`
-    : sp.save
-      ? `DC ${spellDc(c)} ${abilityName(sp.save)} save`
-      : null;
+  const d20 = useD20();
+  const rollDamage = useDamage();
+  const attackMods = useMods("attack");
+  const save = sp.save ? `Difficulty ${spellDc(c)} ${abilityName(sp.save)} save` : null;
+  const dmg = spellDamage(c, sp, sp.level === 0 ? null : (slot ?? sp.level));
+  // Rider damage like Hunter's Mark's +1d6 is added to weapon hits instead.
+  const rider = !dmg && sp.damage?.trim().startsWith("+") ? sp.damage : null;
 
   return (
     <div data-find={`spell:${sp.id}`} className="px-3 py-2.5">
@@ -277,10 +291,23 @@ export function SpellRow({ c, s, sp, send }: { c: Character; s: SheetState; sp: 
           </div>
           <div className="truncate text-[11px] text-faint">
             {sp.castingTime} / {sp.range}
-            {hit && ` / ${hit}`}
-            {sp.damage && ` / ${sp.damage}`}
+            {save && ` / ${save}`}
+            {dmg?.type && ` / ${dmg.type}`}
+            {rider && ` / ${rider}`}
           </div>
         </button>
+        {sp.attack && (
+          <Btn className="w-16 shrink-0 tabular-nums" title={`${sp.name} to hit`} onClick={() => d20(`${sp.name} to hit`, spellAttack(c) ?? 0, "attack")}>
+            <Die className="size-3.5 text-accent" />
+            {sign((spellAttack(c) ?? 0) + attackMods.flat)}
+          </Btn>
+        )}
+        {dmg && (
+          <Btn className="min-w-20 shrink-0 whitespace-nowrap tabular-nums" title={`${sp.name} damage`} onClick={() => rollDamage(`${sp.name} damage`, dmg.expr, dmg.type)}>
+            <Die sides={mainDie(dmg.expr)} className="size-3.5 text-accent" />
+            {dmg.expr}
+          </Btn>
+        )}
         {free && freeLeft > 0 && (
           <Btn variant="ghost" onClick={() => send({ t: "cast", spellId: sp.id, slot: null, free: free.id })}>
             Free {freeLeft}/{free.max}
