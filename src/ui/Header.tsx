@@ -1,6 +1,6 @@
 import { useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { syncStore } from "../model/sync";
-import { applyTheme, loadTheme, nextTheme } from "./theme";
+import { TextSizeButton, ThemeButton } from "./Display";
 import type { Character } from "../model/types";
 import type { SheetState } from "../model/reduce";
 import { abilityMod, initiative, profBonus, roll, sign, spellAttack, spellDc } from "../model/rules";
@@ -158,11 +158,8 @@ const syncLook = {
   signedOut: { dot: "bg-danger", label: "Signed out, saved on device" },
 };
 
-const themeLabel = { system: "Auto theme", light: "Light", dark: "Dark" };
-
 function SyncDot() {
   const status = useSyncExternalStore(syncStore.subscribe, syncStore.get);
-  const [theme, setTheme] = useState(loadTheme);
   const look = syncLook[status];
   return (
     <div className="mt-1 flex items-center gap-3 text-[11px] text-faint">
@@ -170,17 +167,8 @@ function SyncDot() {
         <span className={`size-1.5 rounded-full ${look.dot}`} />
         {look.label}
       </span>
-      <button
-        type="button"
-        className="hover:text-fg"
-        onClick={() => {
-          const t = nextTheme(theme);
-          applyTheme(t);
-          setTheme(t);
-        }}
-      >
-        {themeLabel[theme]}
-      </button>
+      <ThemeButton />
+      <TextSizeButton />
     </div>
   );
 }
