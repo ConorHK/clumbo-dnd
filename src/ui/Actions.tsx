@@ -6,7 +6,7 @@ import { critExpr, ridersFor, type Rider } from "../model/riders";
 import type { Send } from "./App";
 import { Btn, Card, Sheet } from "./kit";
 import { Die } from "./dice";
-import { Term } from "./tips";
+import { Term, useTip } from "./tips";
 import { useRoll, useShowRoll, useToast } from "./toast";
 import { sumRoll, useAppRolls } from "./dicePref";
 import { liveAttack, weaponAttacks } from "../model/items";
@@ -21,6 +21,7 @@ export function Actions({ c, s, send }: { c: Character; s: SheetState; send: Sen
   const toast = useToast();
   const appRolls = useAppRolls();
   const perAction = attacksPerAction(c);
+  const tip = useTip();
   const riders = ridersFor(c, s);
   const [rolling, setRolling] = useState<{ name: string; damage: string; type: string } | null>(null);
   const [viewing, setViewing] = useState<Item | null>(null);
@@ -95,9 +96,18 @@ export function Actions({ c, s, send }: { c: Character; s: SheetState; send: Sen
           </span>
         }
       >
-        {perAction > 1 && (
+        {perAction.feature && (
           <p className="border-b border-line bg-accent/10 px-3 py-2 text-[13px]">
-            Make {perAction} attacks when you take the <Term k="Attack action">Attack action</Term>.
+            <button
+              type="button"
+              className="cursor-help font-semibold underline decoration-faint decoration-dotted underline-offset-2"
+              onPointerDown={(e) => e.stopPropagation()}
+              onClick={(e) => tip(e.currentTarget, perAction.feature!.name, perAction.feature!.text)}
+            >
+              {perAction.feature.name}
+            </button>
+            {perAction.feature.source && <span className="text-muted"> ({perAction.feature.source})</span>}: Make {perAction.count} attacks when
+            you take the <Term k="Attack action">Attack action</Term>.
           </p>
         )}
         <div className="divide-y divide-line">

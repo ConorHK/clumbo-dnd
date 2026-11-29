@@ -23,10 +23,10 @@ test("features with uses per rest become trackable", () => {
 
 test("Extra Attack sets attacks per action", () => {
   const withFeatures = (...names: string[]) => ({ features: names.map((name) => ({ name, source: "", text: "" })) }) as unknown as Character;
-  expect(attacksPerAction(withFeatures())).toBe(1);
-  expect(attacksPerAction(withFeatures("Extra Attack"))).toBe(2);
-  expect(attacksPerAction(withFeatures("Extra Attack", "Two Extra Attacks"))).toBe(3);
-  expect(attacksPerAction(withFeatures("Extra Attack (3)"))).toBe(4);
+  expect(attacksPerAction(withFeatures()).count).toBe(1);
+  expect(attacksPerAction(withFeatures("Extra Attack")).count).toBe(2);
+  expect(attacksPerAction(withFeatures("Extra Attack", "Two Extra Attacks")).count).toBe(3);
+  expect(attacksPerAction(withFeatures("Extra Attack (3)")).count).toBe(4);
 });
 
 test("Aura of Protection adds the Charisma modifier to every save", () => {

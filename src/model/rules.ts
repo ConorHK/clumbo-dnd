@@ -1,4 +1,4 @@
-import type { Ability, Character, Skill } from "./types";
+import type { Ability, Character, Feature, Skill } from "./types";
 
 export const ABILITIES: { id: Ability; name: string }[] = [
   { id: "str", name: "Strength" },
@@ -39,12 +39,17 @@ export const profBonus = (level: number) => 2 + Math.floor((level - 1) / 4);
 export const abilityMod = (c: Character, a: Ability) => mod(c.abilities[a]);
 
 // Extra Attack lets one Attack action hold several attacks; fighters get more at levels 11 and 20.
-export function attacksPerAction(c: Character) {
-  const names = c.features.map((f) => f.name.toLowerCase());
-  if (names.some((n) => /three extra attacks|extra attack \(3\)/.test(n))) return 4;
-  if (names.some((n) => /two extra attacks|extra attack \(2\)/.test(n))) return 3;
-  if (names.some((n) => /^extra attack\b|thirsting blade/.test(n))) return 2;
-  return 1;
+export function attacksPerAction(c: Character): { count: number; feature?: Feature } {
+  const tiers: [number, RegExp][] = [
+    [4, /three extra attacks|extra attack \(3\)/],
+    [3, /two extra attacks|extra attack \(2\)/],
+    [2, /^extra attack\b|thirsting blade/],
+  ];
+  for (const [count, re] of tiers) {
+    const feature = c.features.find((f) => re.test(f.name.toLowerCase()));
+    if (feature) return { count, feature };
+  }
+  return { count: 1 };
 }
 
 // Paladin Aura of Protection adds the Charisma modifier, at least +1, to every save.
