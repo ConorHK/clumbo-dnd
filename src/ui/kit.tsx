@@ -141,23 +141,27 @@ export function Confirm({ title, text, action, onConfirm, onClose }: {
   );
 }
 
-export function Sheet({ open, onClose, title, children, wide }: {
+export function Sheet({ open, onClose, title, children, wide, right }: {
   open: boolean;
   onClose: () => void;
   title: string;
   children: ReactNode;
   wide?: boolean;
+  right?: ReactNode;
 }) {
   if (!open) return null;
   return (
     <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/60 sm:items-center" onClick={onClose}>
       <div
-        className={`w-full border border-line bg-panel p-4 pb-[max(1rem,env(safe-area-inset-bottom))] ${
-          wide ? "max-h-[92vh] max-w-2xl overflow-y-auto" : "max-w-md"
+        className={`max-h-[92dvh] w-full overflow-y-auto border border-line bg-panel px-4 pb-[max(1rem,env(safe-area-inset-bottom))] ${
+          wide ? "max-w-2xl" : "max-w-md"
         }`}
         onClick={(e) => e.stopPropagation()}
       >
-        <h3 className="mb-3 text-sm font-semibold">{title}</h3>
+        <div className="sticky top-0 z-10 -mx-4 mb-3 flex items-center gap-3 bg-panel px-4 pb-2 pt-4">
+          <h3 className="min-w-0 flex-1 text-sm font-semibold">{title}</h3>
+          {right}
+        </div>
         {children}
       </div>
     </div>

@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { armorClass, baseOf, liveAttack, pinAttacks } from "./items";
+import { armorClass, baseOf, liveAttack, matchItem, pinAttacks } from "./items";
 import type { Character, Item, ItemTemplate } from "./types";
 
 const sword: ItemTemplate = { name: "Sword of Infidelity", kind: "weapon", weapon: { damage: "1d8", damageType: "slashing", versatile: "1d10" } };
@@ -40,6 +40,15 @@ test("a sheet Armor Class already counts the shield", () => {
   const shield = { id: "s", name: "Shield", qty: 1, kind: "shield", equipped: true } as Item;
   expect(armorClass(c, [shield]).total).toBe(19);
   expect(armorClass({ ...c, acFromSheet: false }, [shield]).total).toBe(21);
+});
+
+test("hand-typed item names find their rules item despite typos", () => {
+  const mantle: ItemTemplate = { name: "Nature's Mantle", kind: "gear" };
+  const boots: ItemTemplate = { name: "Boots of Elvenkind", kind: "gear" };
+  expect(matchItem("Cloak of Natures Mantel", [boots, mantle])).toBe(mantle);
+  expect(matchItem("boots of elvenkind", [boots, mantle])).toBe(boots);
+  expect(matchItem("Rope", [boots, mantle])).toBeUndefined();
+  expect(matchItem("Elixir of Health", [boots, mantle])).toBeUndefined();
 });
 
 test("a chosen base wins over the guess", () => {

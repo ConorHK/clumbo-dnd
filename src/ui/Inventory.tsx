@@ -4,12 +4,13 @@ import type { SheetState } from "../model/reduce";
 import type { Ability, ArmorType, Item, ItemTemplate, Skill } from "../model/types";
 import { ABILITIES, SKILLS } from "../model/rules";
 import { db, uid } from "../model/db";
-import { CATEGORIES, baseItems, baseOf, categoryOf, itemSummary, itemTags, searchCatalog, type CatalogMatch } from "../model/items";
+import { CATEGORIES, ITEM_CATALOG, baseItems, baseOf, categoryOf, itemSummary, itemTags, matchItem, searchCatalog, type CatalogMatch } from "../model/items";
 import type { EffectDef, Tag } from "../model/effects";
 import type { Send } from "./App";
 import { Badge, Btn, Card, Sheet } from "./kit";
 import { Choose, type Choice } from "./Effects";
 import { Term } from "./tips";
+import { useCampaignPacks } from "./packs";
 
 
 export function Gold({ gold, onChange }: { gold: number; onChange: (delta: number) => void }) {
@@ -62,12 +63,47 @@ export function Gold({ gold, onChange }: { gold: number; onChange: (delta: numbe
   );
 }
 
-export function Inventory({ s, send }: { s: SheetState; send: Send }) {
+// Rules items the character's packs know, with the pack each came from.
+export function usePackItems(charId?: string, campaignId?: string) {
+  const packs = useCampaignPacks(charId, campaignId) ?? [];
+  const from = new Map<ItemTemplate, string>();
+  for (const p of packs) for (const t of p.items ?? []) from.set(t, p.name);
+  return { items: [...from.keys()], from };
+}
+
+// Copies a rules item's details onto an item the player typed by hand, keeping their name and count.
+export function withDetails(i: Item, t: ItemTemplate): Item {
+  const next: Item = { ...i };
+  if (!i.description && t.description) next.description = t.description;
+  if (t.effect && !i.effect) next.effect = { ...structuredClone(t.effect), name: i.name };
+  if (t.bonus && !i.bonus) next.bonus = t.bonus;
+  if (t.kind && t.kind !== "gear" && (!i.kind || i.kind === "gear")) {
+    next.kind = t.kind;
+    if (t.weapon) next.weapon = { ...t.weapon };
+    if (t.armor) next.armor = { ...t.armor };
+    if (t.base) next.base = t.base;
+  }
+  return next;
+}
+
+export function Inventory({ s, send, charId }: { s: SheetState; send: Send; charId?: string }) {
   const [name, setName] = useState("");
   const [editing, setEditing] = useState<Item | null>(null);
-  const [viewing, setViewing] = useState<Item | null>(null);
   const library = useLiveQuery(() => db.library.toArray(), []) ?? [];
-  const matches = searchCatalog(name, library);
+  const pack = usePackItems(charId);
+  const matches = searchCatalog(name, library, pack.items);
+  // An item gets a suggestion when a rules item would give it a missing type or missing details.
+  const suggestFor = (i: Item) => {
+    const t = matchItem(i.name, [...pack.items, ...ITEM_CATALOG]);
+    if (!t) return undefined;
+    const kind = !!t.kind && t.kind !== "gear" && (!i.kind || i.kind === "gear");
+    const text = !i.description && !i.effect && !!(t.description || t.effect);
+    return kind || text ? { t, from: pack.from.get(t) ?? "the basic rules" } : undefined;
+  };
+  const fixable = s.items.map((i) => ({ i, sug: suggestFor(i) })).filter((x) => !!x.sug);
+  const fixAll = () => {
+    for (const { i, sug } of fixable) send({ t: "itemUpdate", item: withDetails(i, sug!.t) });
+  };
 
   const add = (m: CatalogMatch) => {
     const srd = !m.libraryId && (m.template.kind === "weapon" || m.template.kind === "armor");
@@ -88,6 +124,24 @@ export function Inventory({ s, send }: { s: SheetState; send: Send }) {
 
   return (
     <div className="flex flex-col gap-4">
+      {fixable.length > 0 && (
+        <div className="flex flex-col gap-2 border border-accent/40 bg-accent/10 px-3 py-2">
+          <p className="text-[13px]">
+            {fixable.length === 1 ? "This item matches the rules but is missing details:" : "These items match the rules but are missing details:"}
+          </p>
+          <ul className="text-[12px] text-muted">
+            {fixable.map(({ i, sug }) => (
+              <li key={i.id}>
+                {i.name}
+                {sug!.t.name.toLowerCase() !== i.name.toLowerCase() && ` (${sug!.t.name})`}, from {sug!.from}
+              </li>
+            ))}
+          </ul>
+          <Btn variant="accent" className="self-start" onClick={fixAll}>
+            {fixable.length === 1 ? "Fill it in" : `Fill in all ${fixable.length}`}
+          </Btn>
+        </div>
+      )}
       <Card title="Add equipment" right={<span data-find="stat:gold"><Gold gold={s.gold} onChange={(delta) => send({ t: "gold", delta })} /></span>}>
         <div className="p-2">
           <div className="flex gap-2">
@@ -133,23 +187,20 @@ export function Inventory({ s, send }: { s: SheetState; send: Send }) {
           >
             <div className="divide-y divide-line">
               {items.map((i) => (
-                <ItemRow key={i.id} i={i} send={send} onOpen={() => setViewing(i)} />
+                <ItemRow
+                  key={i.id}
+                  i={i}
+                  send={send}
+                  onEdit={() => setEditing(i)}
+                  suggest={suggestFor(i)}
+                  onUse={(t) => send({ t: "itemUpdate", item: withDetails(i, t) })}
+                />
               ))}
             </div>
           </Card>
         );
       })}
 
-      {viewing && (
-        <ItemDetail
-          i={s.items.find((x) => x.id === viewing.id) ?? viewing}
-          onClose={() => setViewing(null)}
-          onEdit={() => {
-            setEditing(viewing);
-            setViewing(null);
-          }}
-        />
-      )}
       {editing && (
         <ItemEditor
           item={editing}
@@ -169,17 +220,25 @@ export function Inventory({ s, send }: { s: SheetState; send: Send }) {
   );
 }
 
-function ItemRow({ i, send, onOpen }: { i: Item; send: Send; onOpen: () => void }) {
+function ItemRow({ i, send, onEdit, suggest, onUse }: {
+  i: Item;
+  send: Send;
+  onEdit: () => void;
+  suggest?: { t: ItemTemplate; from: string };
+  onUse: (t: ItemTemplate) => void;
+}) {
   const tags = itemTags(i);
+  const [open, setOpen] = useState(false);
   return (
-    <div data-find={`item:${i.id}`} className={`flex items-center gap-2 px-3 py-2 ${i.qty === 0 ? "opacity-50" : ""}`}>
+    <div data-find={`item:${i.id}`} className="px-3 py-2">
+    <div className={`flex items-center gap-2 ${i.qty === 0 ? "opacity-50" : ""}`}>
       <button
         type="button"
         title={i.equipped ? "Unequip" : "Equip"}
         onClick={() => send({ t: "itemEquip", id: i.id, on: !i.equipped, name: i.name })}
         className={`size-4 shrink-0 border ${i.equipped ? "border-accent bg-accent" : "border-faint"}`}
       />
-      <button type="button" onClick={onOpen} className="min-w-0 flex-1 text-left">
+      <button type="button" onClick={() => setOpen(!open)} aria-expanded={open} className="min-w-0 flex-1 text-left">
         <ItemName i={i} />
         {tags.length > 0 && (
           <div className="mt-1 flex flex-wrap gap-1">
@@ -203,36 +262,47 @@ function ItemRow({ i, send, onOpen }: { i: Item; send: Send; onOpen: () => void 
         x
       </Btn>
     </div>
+    {open && (
+      <div className="pl-6">
+        <ItemInfo i={i} onEdit={onEdit} suggest={suggest} onUse={onUse} />
+      </div>
+    )}
+    </div>
   );
 }
 
-export function ItemDetail({ i, onEdit, onClose }: { i: Item; onEdit: () => void; onClose: () => void }) {
+// An item's details, shown under its row when the row is tapped, like spells.
+export function ItemInfo({ i, onEdit, suggest, onUse }: {
+  i: Item;
+  onEdit: () => void;
+  suggest?: { t: ItemTemplate; from: string };
+  onUse?: (t: ItemTemplate) => void;
+}) {
   const base = baseOf(i);
-  const tags = itemTags(i);
   return (
-    <Sheet open onClose={onClose} title={i.name}>
-      <div className="flex max-h-[60vh] flex-col gap-3 overflow-y-auto">
-        {base && <p className="text-[13px] text-muted">{base}</p>}
-        {tags.length > 0 && (
-          <div className="flex flex-wrap gap-1">
-            {tags.map((t) => (
-              <Pill key={t.text} tag={t} />
-            ))}
+    <div className="flex flex-col gap-2 pt-2">
+        {suggest && onUse && (
+          <div className="flex flex-col gap-2 border border-accent/40 bg-accent/10 px-3 py-2">
+            <p className="text-[13px]">
+              Is this <b className="font-semibold">{suggest.t.name}</b> from {suggest.from}?
+            </p>
+            {suggest.t.description && <p className="text-[12px] text-muted">{suggest.t.description}</p>}
+            <Btn variant="accent" className="self-start" onClick={() => onUse(suggest.t)}>
+              Use its details
+            </Btn>
           </div>
         )}
-        {i.description && <p className="whitespace-pre-wrap text-[13px]">{i.description}</p>}
+        {base && <p className="text-[12px] text-muted">{base}</p>}
+        {i.description ? (
+          <p className="whitespace-pre-wrap text-[13px]">{i.description}</p>
+        ) : (
+          !suggest && <p className="text-[12px] text-muted">No description. Tap Edit to add one.</p>
+        )}
         {i.notes && <p className="text-[12px] text-muted">{i.notes}</p>}
-        <p className="text-[12px] text-faint">Quantity {i.qty}</p>
-      </div>
-      <div className="mt-4 flex justify-end gap-2">
-        <Btn variant="ghost" onClick={onClose}>
-          Close
-        </Btn>
-        <Btn variant="accent" onClick={onEdit}>
+        <Btn className="h-7 self-start" onClick={onEdit}>
           Edit
         </Btn>
-      </div>
-    </Sheet>
+    </div>
   );
 }
 

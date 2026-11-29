@@ -178,7 +178,7 @@ function CharacterSheet({ c }: { c: Character }) {
       case "spells":
         return <Spells c={c} s={s} send={send} />;
       case "inventory":
-        return <Inventory s={s} send={send} />;
+        return <Inventory s={s} send={send} charId={c.id} />;
       case "features":
         return <Features c={c} s={s} send={send} editable={editable} />;
       case "skills":

@@ -10,7 +10,7 @@ import { Badge, Btn, Card, Confirm, Sheet, chipBtn } from "./kit";
 import { useToast } from "./toast";
 import { href } from "./route";
 import { EffectsBar } from "./Effects";
-import { Gold, ItemDetail, ItemEditor, ItemName, Pill } from "./Inventory";
+import { Gold, ItemEditor, ItemInfo, ItemName, Pill, usePackItems } from "./Inventory";
 import { SheetProvider } from "./roller";
 import { authStore, useAuth } from "../model/auth";
 import { inCampaign, isDm } from "../model/perm";
@@ -19,7 +19,6 @@ import { Expansions } from "./Expansions";
 import { CharacterFace } from "./Avatar";
 import { usePlayers, type Player } from "./players";
 import { EncountersCard } from "./Encounter";
-import { useEncounters } from "./encounters";
 
 function useSendTo() {
   const toast = useToast();
@@ -103,7 +102,6 @@ export function CampaignPage({ id }: { id: string }) {
           </a>
         )}
       </div>
-      <RunningCard campaign={campaign} characters={characters} />
       <PartyCard campaign={campaign} dm={dm} characters={characters} nameOf={nameOf} players={players} />
       <GroupInventory campaign={campaign} />
     </Page>
@@ -239,7 +237,7 @@ function GroupInventory({ campaign }: { campaign: Campaign }) {
   const sendTo = useSendTo();
   const [adding, setAdding] = useState(false);
   const [editing, setEditing] = useState<Item | null>(null);
-  const [viewing, setViewing] = useState<Item | null>(null);
+  const [openRow, setOpenRow] = useState<string | null>(null);
   const characters = (useLiveQuery(() => db.characters.bulkGet(campaign.members), [campaign.members]) ?? []).filter((c) => !c?.deleted);
   const members = characters.filter((c): c is Character => !!c);
 
@@ -267,8 +265,9 @@ function GroupInventory({ campaign }: { campaign: Campaign }) {
       <div className="divide-y divide-line">
         {party.items.length === 0 && <p className="px-3 py-2.5 text-[13px] text-muted">Empty</p>}
         {party.items.map((i) => (
-          <div key={i.id} className="flex items-center gap-2 px-3 py-2">
-            <button type="button" onClick={() => setViewing(i)} className="min-w-0 flex-1 text-left">
+          <div key={i.id} className="px-3 py-2">
+          <div className="flex items-center gap-2">
+            <button type="button" aria-expanded={openRow === i.id} onClick={() => setOpenRow(openRow === i.id ? null : i.id)} className="min-w-0 flex-1 text-left">
               <ItemName i={i} />
               {itemTags(i).length > 0 && (
                 <div className="mt-1 flex flex-wrap gap-1">
@@ -277,8 +276,8 @@ function GroupInventory({ campaign }: { campaign: Campaign }) {
                   ))}
                 </div>
               )}
-              {i.description && <div className="mt-0.5 truncate text-[11px] text-faint">{i.description}</div>}
-              {i.notes && <div className="mt-0.5 truncate text-[11px] text-faint">{i.notes}</div>}
+              {openRow !== i.id && i.description && <div className="mt-0.5 truncate text-[11px] text-faint">{i.description}</div>}
+              {openRow !== i.id && i.notes && <div className="mt-0.5 truncate text-[11px] text-faint">{i.notes}</div>}
             </button>
             <span className="w-8 text-center text-[13px] tabular-nums">x{i.qty}</span>
             {members.length > 0 && (
@@ -307,18 +306,10 @@ function GroupInventory({ campaign }: { campaign: Campaign }) {
               x
             </Btn>
           </div>
+          {openRow === i.id && <ItemInfo i={i} onEdit={() => setEditing(i)} />}
+          </div>
         ))}
       </div>
-      {viewing && (
-        <ItemDetail
-          i={viewing}
-          onClose={() => setViewing(null)}
-          onEdit={() => {
-            setEditing(viewing);
-            setViewing(null);
-          }}
-        />
-      )}
       {editing && (
         <ItemEditor
           item={editing}
@@ -350,7 +341,8 @@ export function ItemPicker({ campaignId, title, onPick, onClose }: {
   const [name, setName] = useState("");
   const library = useLiveQuery(() => db.library.toArray(), []) ?? [];
   const mine = library.filter((l) => !l.campaignId || l.campaignId === campaignId);
-  const matches: CatalogMatch[] = searchCatalog(name, mine);
+  const pack = usePackItems(undefined, campaignId);
+  const matches: CatalogMatch[] = searchCatalog(name, mine, pack.items);
   const pick = (m: CatalogMatch) => {
     onPick({ ...m.template, ...(m.libraryId && { libraryId: m.libraryId }) });
     setName("");
@@ -648,30 +640,5 @@ function Missing() {
       </a>
       <p className="text-[13px] text-muted">This campaign is deleted or not shared with you.</p>
     </Page>
-  );
-}
-
-// Players start their turn from their character sheet, so point them there.
-function RunningCard({ campaign, characters }: { campaign: Campaign; characters: Character[] }) {
-  const { user } = useAuth();
-  const { list } = useEncounters(campaign.id);
-  const running = (list?.encounters ?? []).filter((e) => !list?.dm || ("state" in e && e.state === "open"));
-  const mine = characters.filter((c) => c.owner === user?.id && campaign.members.includes(c.id));
-  if (!running.length || !mine.length) return null;
-  return (
-    <div className="flex flex-col gap-2 border border-accent/40 bg-accent/10 px-3 py-2.5">
-      {running.map((e) => (
-        <p key={e.id} className="text-[13px]">
-          <b className="font-semibold">{e.name}</b> is running. Open it from your character sheet.
-        </p>
-      ))}
-      <div className="flex flex-wrap gap-1.5">
-        {mine.map((c) => (
-          <a key={c.id} href={href.sheet(c.id)} className={chipBtn}>
-            {c.name}
-          </a>
-        ))}
-      </div>
-    </div>
   );
 }

@@ -119,15 +119,23 @@ function TurnPanel({ c, s, send, view, campaignId, onClose }: {
   const reactionSpells = ready.filter((sp) => isReaction(sp.castingTime));
   const bonusFeatures = c.features.filter((f) => /bonus action/i.test(f.text) && !c.spells.some((sp) => sp.name === f.name));
   const potions = s.items.filter((i) => /potion/i.test(i.name) && i.qty > 0);
+  const bonusItems = s.items.filter((i) => i.equipped && i.qty > 0 && /bonus action/i.test(i.description ?? ""));
   const set = (patch: Partial<Turn>) => setTurn((t) => ({ ...t, ...patch }));
   const chosen = ACTIONS.find((a) => a.name === turn.action);
 
   return (
-    <Sheet open wide onClose={onClose} title={view.name}>
-      <label className="-mt-9 mb-3 ml-auto flex w-fit cursor-pointer items-center gap-2 text-[12px] text-muted">
-        Turn helper
-        <Switch on={helper} label="Turn helper" onChange={setTurnHelper} />
-      </label>
+    <Sheet
+      open
+      wide
+      onClose={onClose}
+      title={view.name}
+      right={
+        <label className="flex shrink-0 cursor-pointer items-center gap-2 text-[12px] text-muted">
+          Turn helper
+          <Switch on={helper} label="Turn helper" onChange={setTurnHelper} />
+        </label>
+      }
+    >
 
       {!helper ? (
         <Enemies c={c} view={view} campaignId={campaignId} concentration={s.concentration} />
@@ -188,7 +196,7 @@ function TurnPanel({ c, s, send, view, campaignId, onClose }: {
 
           <Step n={3} title="Anything quick on the side?">
             <p className="text-[12px] text-muted">
-              {bonusSpells.length + bonusFeatures.length + potions.length > 0
+              {bonusSpells.length + bonusFeatures.length + bonusItems.length + potions.length > 0
                 ? "Pick at most one of these bonus actions:"
                 : "Bonus actions come from certain spells, features and items. You have none right now."}
             </p>
@@ -199,6 +207,9 @@ function TurnPanel({ c, s, send, view, campaignId, onClose }: {
             ))}
             {bonusFeatures.map((f) => (
               <Option key={f.name} name={f.name} text={f.text.length > 160 ? `${f.text.slice(0, 160)}...` : f.text} on={turn.bonus === f.name} onPick={() => set({ bonus: turn.bonus === f.name ? undefined : f.name })} />
+            ))}
+            {bonusItems.map((i) => (
+              <Option key={i.id} name={i.name} text={i.description} on={turn.bonus === i.id} onPick={() => set({ bonus: turn.bonus === i.id ? undefined : i.id })} />
             ))}
             {potions.length > 0 && (
               <Option name="Drink a potion" text={[...new Set(potions.map((p) => p.name))].join(", ")} on={turn.bonus === "potion"} onPick={() => set({ bonus: turn.bonus === "potion" ? undefined : "potion" })} />

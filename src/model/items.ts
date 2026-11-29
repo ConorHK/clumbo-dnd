@@ -146,15 +146,48 @@ export interface CatalogMatch {
   libraryId?: string;
 }
 
-export function searchCatalog(query: string, library: LibraryItem[]): CatalogMatch[] {
+export function searchCatalog(query: string, library: LibraryItem[], packItems: ItemTemplate[] = []): CatalogMatch[] {
   const q = query.trim().toLowerCase();
   if (q.length < 2) return [];
   const hit = (t: ItemTemplate) => t.name.toLowerCase().includes(q);
   const campaign = library
     .filter((l) => !l.deleted && hit(l))
     .map(({ id, updatedAt, deleted, ...template }) => ({ template, libraryId: id }));
-  const srd = ITEM_CATALOG.filter(hit).map((template) => ({ template }));
-  return [...campaign, ...srd].slice(0, 8);
+  const known = [...ITEM_CATALOG, ...packItems].filter(hit).map((template) => ({ template }));
+  return [...campaign, ...known].slice(0, 8);
+}
+
+// Lowercase letters only, without a leading "cloak of" style wrapper word.
+const squash = (s: string) =>
+  s
+    .toLowerCase()
+    .replace(/^(cloak|boots|ring|amulet|staff|wand|rod|hat|belt) of /, "")
+    .replace(/[^a-z]/g, "");
+
+function distance(a: string, b: string) {
+  const row = Array.from({ length: b.length + 1 }, (_, j) => j);
+  for (let i = 1; i <= a.length; i++) {
+    let prev = row[0]!;
+    row[0] = i;
+    for (let j = 1; j <= b.length; j++) {
+      const cur = row[j]!;
+      row[j] = Math.min(row[j]! + 1, row[j - 1]! + 1, prev + (a[i - 1] === b[j - 1] ? 0 : 1));
+      prev = cur;
+    }
+  }
+  return row[b.length]!;
+}
+
+// Finds the rules item a hand-typed name means, forgiving small typos like "Natures Mantel".
+export function matchItem(name: string, templates: ItemTemplate[]): ItemTemplate | undefined {
+  const n = squash(name);
+  if (n.length < 4) return undefined;
+  let best: { t: ItemTemplate; d: number } | undefined;
+  for (const t of templates) {
+    const d = distance(n, squash(t.name));
+    if (d <= Math.min(2, Math.floor(n.length / 6)) && (!best || d < best.d)) best = { t, d };
+  }
+  return best?.t;
 }
 
 const dexCap = { light: Infinity, medium: 2, heavy: 0 };

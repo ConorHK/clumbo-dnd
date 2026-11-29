@@ -130,6 +130,8 @@ export interface ContentPack {
   backgrounds?: BackgroundData[];
   feats?: FeatData[];
   monsters?: MonsterData[];
+  // Magic items and gear, matched to characters' items by name.
+  items?: ItemTemplate[];
 }
 
 const BUILT_IN = "/packs/srd-5.2.json";

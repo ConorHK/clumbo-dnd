@@ -12,7 +12,7 @@ import { sumParts, useAppRolls } from "./dicePref";
 import { liveAttack, weaponAttacks } from "../model/items";
 import { ModeTags, useD20, useMods } from "./roller";
 import { SpellRow, isReady } from "./Spells";
-import { ItemDetail, ItemEditor } from "./Inventory";
+import { ItemEditor, ItemInfo } from "./Inventory";
 
 export function Actions({ c, s, send }: { c: Character; s: SheetState; send: Send }) {
   const quick = s.spells.filter(
@@ -44,7 +44,7 @@ export function AttackCard({ c, s, send, readyOnly }: { c: Character; s: SheetSt
   const tip = useTip();
   const riders = ridersFor(c, s);
   const [rolling, setRolling] = useState<{ name: string; damage: string; type: string } | null>(null);
-  const [viewing, setViewing] = useState<Item | null>(null);
+  const [openRow, setOpenRow] = useState<string | null>(null);
   const [editing, setEditing] = useState<Item | null>(null);
   const live = riders.filter((r) => r.spellId && s.concentration === r.spellId);
   const offered = riders.filter((r) => !r.spellId || s.concentration === r.spellId);
@@ -126,8 +126,15 @@ export function AttackCard({ c, s, send, readyOnly }: { c: Character; s: SheetSt
         )}
         <div className="divide-y divide-line">
           {attacks.map(({ a, item, ready }) => (
-            <div key={a.name} data-find={`attack:${a.name}`} className="flex items-center gap-3 px-3 py-2.5">
-              <button type="button" disabled={!item} onClick={() => item && setViewing(item)} className={`min-w-0 flex-1 text-left ${ready ? "" : "opacity-50"}`}>
+            <div key={a.name} data-find={`attack:${a.name}`} className="px-3 py-2.5">
+            <div className="flex items-center gap-3">
+              <button
+                type="button"
+                disabled={!item}
+                aria-expanded={openRow === a.name}
+                onClick={() => setOpenRow(openRow === a.name ? null : a.name)}
+                className={`min-w-0 flex-1 text-left ${ready ? "" : "opacity-50"}`}
+              >
                 <div className="flex items-center gap-1.5">
                   <span className="truncate text-[13px] font-medium">{a.name}</span>
                   {ready && <ModeTags kind="attack" />}
@@ -162,19 +169,11 @@ export function AttackCard({ c, s, send, readyOnly }: { c: Character; s: SheetSt
                 )}
               </Btn>
             </div>
+            {openRow === a.name && item && <ItemInfo i={s.items.find((x) => x.id === item.id) ?? item} onEdit={() => setEditing(item)} />}
+            </div>
           ))}
         </div>
       </Card>
-      {viewing && (
-        <ItemDetail
-          i={s.items.find((x) => x.id === viewing.id) ?? viewing}
-          onClose={() => setViewing(null)}
-          onEdit={() => {
-            setEditing(viewing);
-            setViewing(null);
-          }}
-        />
-      )}
       {editing && (
         <ItemEditor
           item={editing}

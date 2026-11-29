@@ -10,14 +10,14 @@ export interface PackInfo {
   uploadedBy: string;
 }
 
-const LISTS = ["spells", "classes", "subclasses", "features", "species", "backgrounds", "feats", "monsters"] as const;
+const LISTS = ["spells", "classes", "subclasses", "features", "species", "backgrounds", "feats", "monsters", "items"] as const;
 const MAX_BYTES = 20_000_000;
 
-type Named = { id: string; name?: string; className?: string };
+type Named = { id?: string; name?: string; className?: string };
 
 // Two entries match on id, or on name; feature names repeat across subclasses, so features match on id only.
 const keys = (list: (typeof LISTS)[number], e: Named) => {
-  const out = [`id:${e.id}`];
+  const out = e.id ? [`id:${e.id}`] : [];
   if (list === "subclasses") out.push(`name:${e.className?.toLowerCase()}|${e.name?.toLowerCase()}`);
   else if (list !== "features" && e.name) out.push(`name:${e.name.toLowerCase()}`);
   return out;
@@ -33,7 +33,7 @@ export function dedupe(pack: ContentPack, others: ContentPack[]) {
     const kept = list.filter((e) => {
       const ks = keys(k, e);
       if (ks.some((x) => seen.has(x))) {
-        (skipped[k] ??= []).push(e.name ?? e.id);
+        (skipped[k] ??= []).push(e.name ?? e.id ?? "unnamed");
         return false;
       }
       for (const x of ks) seen.add(x);
@@ -66,6 +66,9 @@ export function packStore(db: Database, builtIn: () => Promise<ContentPack[]> = 
       if (!s || typeof s.id !== "string" || typeof s.name !== "string" || typeof s.level !== "number") {
         return "Every spell needs an id, a name and a level.";
       }
+    }
+    for (const i of p.items ?? []) {
+      if (!i || typeof i.name !== "string" || !i.name.trim()) return "Every item needs a name.";
     }
     for (const m of p.monsters ?? []) {
       if (!m || typeof m.id !== "string" || typeof m.name !== "string" || typeof m.hp !== "number" || typeof m.ac !== "number") {

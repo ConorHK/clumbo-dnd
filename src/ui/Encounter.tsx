@@ -208,7 +208,7 @@ export function EncounterPage({ campaignId, id }: { campaignId: string; id: stri
           onClose={() => setAdding(false)}
           onAdd={(m, count) => {
             save((e) => ({ ...e, enemies: [...e.enemies, ...enemiesFrom(m, count, e.enemies.map((x) => x.name))] }));
-            toast({ text: count === 1 ? `Added ${m.name || "an enemy"}` : `Added ${count} ${m.name}` });
+            toast({ text: count === 1 ? `Added ${m.name || "an enemy"}` : `Added ${m.name} x${count}` });
           }}
         />
       )}
@@ -646,7 +646,7 @@ function EnemyEditor({ e, onSave, onClose }: { e: Enemy; onSave: (e: Enemy) => v
         <BlocksEditor title="Bonus actions" list={m.bonusActions ?? []} onChange={(bonusActions) => setM({ bonusActions })} />
         <BlocksEditor title="Reactions" list={m.reactions ?? []} onChange={(reactions) => setM({ reactions })} />
       </div>
-      <div className="mt-4 flex justify-end gap-2">
+      <div className="sticky bottom-0 -mx-4 mt-4 flex justify-end gap-2 border-t border-line bg-panel px-4 py-3">
         <Btn variant="ghost" onClick={onClose}>
           Cancel
         </Btn>
