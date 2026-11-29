@@ -3,6 +3,7 @@ import type { Ability, Character } from "../model/types";
 import type { ClassData, ContentPack } from "../model/content";
 import { usePacks } from "../model/content";
 import { saveCharacter } from "../model/db";
+import { pinAttacks } from "../model/items";
 import { scheduleSync } from "../model/sync";
 import { ABILITIES, mod, roll, sign } from "../model/rules";
 import { applyLevel, averageHp, classFor, featuresAt, grantsAsi, subclassesFor } from "../model/progression";
@@ -67,7 +68,7 @@ function LevelUpSheet({ c, packs, cls, onClose }: { c: Character; packs: Content
 
   const confirm = async () => {
     if (!ready) return;
-    const next = applyLevel(c, packs, cls, { hp, subclass, asi: asiChoice, options: picks });
+    const next = applyLevel({ ...c, attacks: pinAttacks(c) }, packs, cls, { hp, subclass, asi: asiChoice, options: picks });
     await saveCharacter(next);
     scheduleSync();
     toast({

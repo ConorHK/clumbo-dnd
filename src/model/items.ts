@@ -173,8 +173,10 @@ export function armorClass(c: Character, items: Item[]) {
     total = c.ac;
     parts.push(`Sheet ${c.ac}`);
   }
+  // An imported sheet value already counts the shield.
+  const sheetOnly = !body && c.acFromSheet;
   for (const i of worn) {
-    if (i.kind === "shield") {
+    if (i.kind === "shield" && !sheetOnly) {
       const v = 2 + (i.bonus ?? 0);
       total += v;
       parts.push(`${i.name} +${v}`);
@@ -269,4 +271,47 @@ export function categoryOf(i: ItemTemplate): Category {
   if (i.kind === "armor" || i.kind === "shield") return "armor";
   if (i.bonus || i.effect) return "magic";
   return "gear";
+}
+
+const isUnarmed = (a: Attack) => !a.itemId && /^unarmed strike$/i.test(a.name);
+
+// The to-hit and damage bonus an attack gets from current stats alone.
+function statBonus(c: Character, items: Item[], a: Attack) {
+  const pb = profBonus(c.level);
+  const str = abilityMod(c, "str");
+  if (isUnarmed(a)) return { hit: str + pb, dmg: str };
+  const item = items.find((i) => i.id === a.itemId);
+  const w = item?.weapon;
+  if (!item || !w) return null;
+  const dex = abilityMod(c, "dex");
+  const mod = w.ranged ? dex : w.finesse ? Math.max(str, dex) : str;
+  const magic = item.bonus ?? 0;
+  return { hit: mod + pb + magic + (w.ranged ? (c.rangedAttackBonus ?? 0) : 0), dmg: mod + magic };
+}
+
+function splitDamage(damage: string) {
+  const m = damage.replace(/\s/g, "").match(/^(\d+d\d+)?([+-]?\d+)?$/);
+  if (!m || (!m[1] && !m[2])) return null;
+  return { dice: m[1] ?? "", flat: Number(m[2] ?? 0) };
+}
+
+// Records what each stored attack adds beyond its stats, so later stat changes flow through.
+export function pinAttacks(c: Character): Attack[] {
+  return c.attacks.map((a) => {
+    if (a.hitAdj !== undefined) return a;
+    const base = statBonus(c, c.items, a);
+    const dmg = splitDamage(a.damage);
+    if (!base || !dmg) return a;
+    return { ...a, hitAdj: a.bonus - base.hit, dmgAdj: dmg.flat - base.dmg };
+  });
+}
+
+export function liveAttack(c: Character, items: Item[], a: Attack): Attack {
+  if (a.hitAdj === undefined) return a;
+  const base = statBonus(c, items, a);
+  const dmg = splitDamage(a.damage);
+  if (!base || !dmg) return a;
+  const flat = base.dmg + (a.dmgAdj ?? 0);
+  const damage = dmg.dice ? `${dmg.dice}${flat ? sign(flat) : ""}` : String(Math.max(1, flat));
+  return { ...a, bonus: base.hit + a.hitAdj, damage };
 }

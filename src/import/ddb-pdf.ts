@@ -1,7 +1,7 @@
 import { getDocument } from "pdfjs-dist/legacy/build/pdf.mjs";
 import type { Ability, Attack, Character, Feature, Item, Resource, Skill, Spell } from "../model/types";
 import type { ContentPack } from "../model/content";
-import { ITEM_CATALOG } from "../model/items";
+import { ITEM_CATALOG, armorClass, pinAttacks } from "../model/items";
 import { ABILITIES, SKILLS, mod, profBonus } from "../model/rules";
 
 export interface ImportResult {
@@ -290,6 +290,37 @@ function parseProficiencies(text: string) {
   return out.filter((p) => p.items.length);
 }
 
+const escape = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+// Exact SRD name first, then the longest SRD name inside it, like Half Plate in Mithral Half Plate.
+function catalogMatch(name: string) {
+  const lower = name.toLowerCase();
+  const exact = ITEM_CATALOG.find((t) => t.name.toLowerCase() === lower);
+  if (exact) return exact;
+  return ITEM_CATALOG.filter((t) => t.kind !== "gear" && new RegExp(`\\b${escape(t.name.toLowerCase())}\\b`).test(lower)).sort(
+    (a, b) => b.name.length - a.name.length,
+  )[0];
+}
+
+// Equips the armor and shield that reproduce the sheet's Armor Class, then stores the unarmored value.
+function wearToMatch(c: Character) {
+  const sheet = c.ac;
+  const unarmored = 10 + mod(c.abilities.dex);
+  const bodies = [undefined, ...c.items.filter((i) => i.kind === "armor")];
+  const shields = [undefined, ...c.items.filter((i) => i.kind === "shield")];
+  for (const body of bodies) {
+    for (const shield of shields) {
+      if (!body && !shield) continue;
+      const worn = c.items.map((i) => ({ ...i, equipped: i === body || i === shield || (i.equipped && i.kind === "weapon") }));
+      if (armorClass({ ...c, ac: unarmored }, worn).total !== sheet) continue;
+      c.items = worn;
+      c.ac = unarmored;
+      return true;
+    }
+  }
+  return false;
+}
+
 function parseItems(fields: Map<string, Field>, all: Field[], warnings: string[]) {
   const rows: { name: string; qty: number; weight: string; page: number; attuned?: boolean }[] = [];
   for (const f of all) {
@@ -328,11 +359,12 @@ function parseItems(fields: Map<string, Field>, all: Field[], warnings: string[]
       item.weight = Math.round(each * 100) / 100;
     } else if (r.weight && r.weight !== "--") warnings.push(`Could not read the weight of ${r.name}.`);
     if (r.attuned) item.notes = "Attuned";
-    const tpl = ITEM_CATALOG.find((t) => t.name.toLowerCase() === r.name.toLowerCase());
+    const tpl = catalogMatch(r.name);
     if (tpl?.kind && tpl.kind !== "gear") {
       item.kind = tpl.kind;
       if (tpl.armor) item.armor = { ...tpl.armor };
       if (tpl.weapon) item.weapon = { ...tpl.weapon };
+      if (tpl.name.toLowerCase() !== r.name.toLowerCase()) item.base = tpl.name;
     }
     return item;
   });
@@ -508,6 +540,13 @@ export function parseFields(all: Field[]): ImportResult {
     proficiencies: parseProficiencies(get("ProficienciesLang")),
     backstory: parts.filter(Boolean).join("\n\n"),
   };
+  character.attacks = pinAttacks(character);
+  if (!wearToMatch(character)) {
+    character.acFromSheet = true;
+    if (items.some((i) => i.kind === "armor" || i.kind === "shield")) {
+      warnings.push(`Armor Class ${character.ac} kept from the sheet. Equip armor to work it out instead.`);
+    }
+  }
   if (subclass) character.subclass = subclass;
   if (get("BACKGROUND")) character.background = get("BACKGROUND");
   if (ability) character.spellcasting = ability;

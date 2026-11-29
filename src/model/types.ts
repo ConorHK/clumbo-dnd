@@ -107,6 +107,8 @@ export interface Attack {
   name: string;
   itemId?: string;
   bonus: number;
+  hitAdj?: number;
+  dmgAdj?: number;
   damage: string;
   type: string;
   range: string;
@@ -125,6 +127,7 @@ export interface Character {
   owner?: string;
   deleted?: boolean;
   rangedAttackBonus?: number;
+  acFromSheet?: boolean;
   preparedMax?: number;
   prepared?: string[];
   name: string;

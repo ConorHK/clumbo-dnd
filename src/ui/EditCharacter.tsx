@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from "react";
 import type { Ability, Character, Skill } from "../model/types";
 import { saveCharacter } from "../model/db";
+import { pinAttacks } from "../model/items";
 import { scheduleSync } from "../model/sync";
 import { ABILITIES, SKILLS, mod, sign } from "../model/rules";
 import { Btn, Sheet, chipBtn } from "./kit";
@@ -61,7 +62,7 @@ function EditSheet({ c, onClose }: { c: Character; onClose: () => void }) {
 
   const save = async () => {
     if (!d.name.trim()) return;
-    await saveCharacter({ ...d, name: d.name.trim(), rev: (c.rev ?? 0) + 1 });
+    await saveCharacter({ ...d, attacks: pinAttacks({ ...c, attacks: d.attacks }), name: d.name.trim(), rev: (c.rev ?? 0) + 1 });
     scheduleSync();
     toast({ text: `Saved ${d.name.trim()}` });
     onClose();

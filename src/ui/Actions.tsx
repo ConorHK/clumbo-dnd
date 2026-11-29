@@ -8,7 +8,7 @@ import { Btn, Card, Sheet } from "./kit";
 import { Die } from "./dice";
 import { Term } from "./tips";
 import { useRoll, useShowRoll } from "./toast";
-import { weaponAttacks } from "../model/items";
+import { liveAttack, weaponAttacks } from "../model/items";
 import { ModeTags, useD20, useMods } from "./roller";
 import { SpellRow, isReady } from "./Spells";
 
@@ -46,7 +46,7 @@ export function Actions({ c, s, send }: { c: Character; s: SheetState; send: Sen
     (x) => isReady(x, s, c) && (x.level === 0 || x.castingTime.includes("bonus") || x.castingTime.includes("reaction")),
   );
 
-  const attacks = [...c.attacks, ...weaponAttacks(c, s.items)]
+  const attacks = [...c.attacks.map((a) => liveAttack(c, s.items, a)), ...weaponAttacks(c, s.items)]
     .map((a) => {
       const item = a.itemId ? s.items.find((i) => i.id === a.itemId) : undefined;
       const ready = !a.itemId || (!!item?.equipped && item.qty > 0);
