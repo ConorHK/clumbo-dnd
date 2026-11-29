@@ -21,6 +21,24 @@ export function EditButton({ c }: { c: Character }) {
 const field = "h-9 w-full rounded-md border border-line bg-bg px-2 text-[14px] outline-none focus:border-accent";
 const num = (v: string, fallback: number) => (v.trim() === "" || Number.isNaN(Number(v)) ? fallback : Number(v));
 
+// Keeps the typed text so the box can be cleared mid-edit; only whole numbers reach the draft.
+function NumInput({ value, onChange, min = -99, max = 999 }: { value: number; onChange: (n: number) => void; min?: number; max?: number }) {
+  const [text, setText] = useState(String(value));
+  return (
+    <input
+      inputMode="numeric"
+      value={text}
+      onChange={(e) => {
+        const t = e.target.value.replace(/[^\d-]/g, "");
+        setText(t);
+        if (/^-?\d+$/.test(t)) onChange(Math.max(min, Math.min(max, Number(t))));
+      }}
+      onBlur={() => setText(String(value))}
+      className={field}
+    />
+  );
+}
+
 type Rank = "none" | "prof" | "expert";
 const nextRank: Record<Rank, Rank> = { none: "prof", prof: "expert", expert: "none" };
 const rankLabel: Record<Rank, string> = { none: "Untrained", prof: "Proficient", expert: "Expertise" };
@@ -77,12 +95,7 @@ function EditSheet({ c, onClose }: { c: Character; onClose: () => void }) {
           <div className="grid grid-cols-3 gap-2">
             {ABILITIES.map((a) => (
               <Field key={a.id} label={`${a.name} (${sign(mod(d.abilities[a.id]))})`}>
-                <input
-                  inputMode="numeric"
-                  value={d.abilities[a.id]}
-                  onChange={(e) => set({ abilities: { ...d.abilities, [a.id]: num(e.target.value, d.abilities[a.id]) } })}
-                  className={field}
-                />
+                <NumInput value={d.abilities[a.id]} min={1} max={30} onChange={(n) => set({ abilities: { ...d.abilities, [a.id]: n } })} />
               </Field>
             ))}
           </div>
@@ -91,19 +104,19 @@ function EditSheet({ c, onClose }: { c: Character; onClose: () => void }) {
         <Section title="Combat">
           <div className="grid grid-cols-2 gap-2">
             <Field label="Level">
-              <input inputMode="numeric" value={d.level} onChange={(e) => set({ level: Math.max(1, Math.min(20, num(e.target.value, d.level))) })} className={field} />
+              <NumInput value={d.level} min={1} max={20} onChange={(n) => set({ level: n })} />
             </Field>
             <Field label="Max hit points">
-              <input inputMode="numeric" value={d.maxHp} onChange={(e) => set({ maxHp: Math.max(1, num(e.target.value, d.maxHp)) })} className={field} />
+              <NumInput value={d.maxHp} min={1} onChange={(n) => set({ maxHp: n })} />
             </Field>
             <Field label="Armor Class without armor">
-              <input inputMode="numeric" value={d.ac} onChange={(e) => set({ ac: num(e.target.value, d.ac) })} className={field} />
+              <NumInput value={d.ac} onChange={(n) => set({ ac: n })} />
             </Field>
             <Field label="Speed in feet">
-              <input inputMode="numeric" value={d.speed} onChange={(e) => set({ speed: num(e.target.value, d.speed) })} className={field} />
+              <NumInput value={d.speed} min={0} onChange={(n) => set({ speed: n })} />
             </Field>
             <Field label="Extra initiative bonus">
-              <input inputMode="numeric" value={d.initBonus} onChange={(e) => set({ initBonus: num(e.target.value, d.initBonus) })} className={field} />
+              <NumInput value={d.initBonus} onChange={(n) => set({ initBonus: n })} />
             </Field>
             <Field label="Hit die">
               <select value={d.hitDie} onChange={(e) => set({ hitDie: Number(e.target.value) })} className={field}>
