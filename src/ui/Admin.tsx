@@ -23,6 +23,7 @@ export function Admin() {
   const { list: accounts, reload } = usePlayerList<Account>("/api/admin/users");
   const characters = useLiveQuery(() => liveCharacters(), []) ?? [];
   const campaigns = useLiveQuery(() => db.campaigns.toArray(), []) ?? [];
+  const live = campaigns.filter((c) => !c.deleted);
 
   if (!user?.admin) {
     return (
@@ -66,8 +67,8 @@ export function Admin() {
 
       <Card title="Campaigns">
         <div className="divide-y divide-line">
-          {campaigns.length === 0 && <p className="px-3 py-2.5 text-[13px] text-muted">No campaigns yet.</p>}
-          {campaigns.map((c) => (
+          {live.length === 0 && <p className="px-3 py-2.5 text-[13px] text-muted">No campaigns yet.</p>}
+          {live.map((c) => (
             <Row key={c.id} label={c.name} hint={`${c.members.length} in party`}>
               <PlayerSelect
                 players={players}
@@ -77,6 +78,17 @@ export function Admin() {
                   await saveCampaign({ ...c, dm } as Campaign);
                   scheduleSync();
                   toast({ text: dm ? `${nameOf(dm)} is now DM of ${c.name}` : `${c.name} has no DM` });
+                }}
+              />
+              <DeleteButton
+                name={c.name}
+                onDelete={async () => {
+                  await saveCampaign({ ...c, deleted: true });
+                  scheduleSync();
+                  toast({
+                    text: `Deleted ${c.name}`,
+                    undo: () => saveCampaign({ ...c, deleted: false }).then(() => scheduleSync()),
+                  });
                 }}
               />
             </Row>

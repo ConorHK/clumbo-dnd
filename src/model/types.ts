@@ -90,6 +90,7 @@ export interface Campaign {
   dm?: string;
   players?: string[];
   members: string[];
+  deleted?: boolean;
   updatedAt: number;
 }
 

@@ -7,7 +7,7 @@ export interface User {
 }
 
 const dmOf = (u: User, campaigns: Campaign[], charId: string) =>
-  campaigns.some((c) => c.dm === u.id && c.members.includes(charId));
+  campaigns.some((c) => !c.deleted && c.dm === u.id && c.members.includes(charId));
 
 export const canEditCharacter = (u: User, c: Character, campaigns: Campaign[]) =>
   u.admin || c.owner === u.id || dmOf(u, campaigns, c.id);
@@ -24,9 +24,8 @@ export const canEditLibrary = (u: User, item: LibraryItem, campaigns: Campaign[]
 };
 
 export const inCampaign = (u: User, c: Campaign, characters: Character[]) =>
-  isDm(u, c) ||
-  !!c.players?.includes(u.id) ||
-  characters.some((ch) => c.members.includes(ch.id) && ch.owner === u.id);
+  !c.deleted &&
+  (isDm(u, c) || !!c.players?.includes(u.id) || characters.some((ch) => c.members.includes(ch.id) && ch.owner === u.id));
 
 export function visibleTo(u: User, campaigns: Campaign[], characters: Character[]) {
   if (u.admin) return { campaigns: new Set(campaigns.map((c) => c.id)), characters: new Set(characters.map((c) => c.id)) };
@@ -38,7 +37,7 @@ export function visibleTo(u: User, campaigns: Campaign[], characters: Character[
 
 // Players may add only their own characters to a campaign they belong to.
 export function joinedMembers(u: User, cur: Campaign, next: Campaign, ownerOf: (id: string) => string | undefined) {
-  if (!cur.players?.includes(u.id)) return null;
+  if (cur.deleted || !cur.players?.includes(u.id)) return null;
   const added = next.members.filter((m) => !cur.members.includes(m));
   if (!added.length || added.some((m) => ownerOf(m) !== u.id)) return null;
   return [...cur.members, ...added];

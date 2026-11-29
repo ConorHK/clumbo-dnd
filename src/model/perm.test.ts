@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { inCampaign, joinedMembers, visibleTo, type User } from "./perm";
+import { canEditCharacter, inCampaign, joinedMembers, visibleTo, type User } from "./perm";
 import type { Campaign, Character } from "./types";
 
 const ann: User = { id: "ann", name: "Ann", admin: false };
@@ -28,6 +28,15 @@ test("players see their campaigns, its characters and their own", () => {
   expect([...v.campaigns]).toEqual(["c1"]);
   expect([...v.characters].sort()).toEqual(["a2", "x"]);
   expect(visibleTo({ ...ann, admin: true }, [camp, other], chars).campaigns.size).toBe(2);
+});
+
+test("deleted campaigns hide from players and stop DM rights", () => {
+  const gone = { ...camp, deleted: true };
+  const chars = [{ id: "x", owner: "bob" }] as Character[];
+  expect(inCampaign(ann, gone, chars)).toBe(false);
+  expect(visibleTo(ann, [gone], chars).campaigns.size).toBe(0);
+  expect(canEditCharacter({ id: "dee", name: "Dee", admin: false }, chars[0]!, [gone])).toBe(false);
+  expect(joinedMembers(ann, gone, { ...gone, members: ["x", "a1"] }, ownerOf)).toBeNull();
 });
 
 test("a join cannot remove members or change other fields", () => {

@@ -105,7 +105,10 @@ const write = db.transaction((u: User, req: SyncRequest, rejected: Rejected) => 
   for (const c of req.campaigns ?? []) {
     const cur = parse<Campaign>(getCampaign.get(c.id));
     let body = c;
-    let ok = cur ? isDm(u, cur) && (u.admin || c.dm === cur.dm) : u.admin || c.dm === u.id;
+    // Only admins delete campaigns or change their DM.
+    let ok = cur
+      ? isDm(u, cur) && (u.admin || (c.dm === cur.dm && !c.deleted && !cur.deleted))
+      : u.admin || (c.dm === u.id && !c.deleted);
     if (!ok && cur) {
       const members = joinedMembers(u, cur, c, (id) => parse<Character>(getChar.get(id))?.owner);
       if (members) {

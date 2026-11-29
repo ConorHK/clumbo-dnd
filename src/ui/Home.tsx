@@ -14,7 +14,7 @@ export function Home() {
   const { nameOf } = usePlayers();
   const mine = user ? campaigns.filter((c) => inCampaign(user, c, characters)) : [];
   const loose = characters.filter(
-    (c) => (user?.admin || c.owner === user?.id) && !campaigns.some((camp) => camp.members.includes(c.id)),
+    (c) => (user?.admin || c.owner === user?.id) && !campaigns.some((camp) => !camp.deleted && camp.members.includes(c.id)),
   );
 
   return (

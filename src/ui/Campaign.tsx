@@ -41,7 +41,7 @@ function useParty(campaignId: string) {
 }
 
 function useCampaign(id: string) {
-  return useLiveQuery(() => db.campaigns.get(id), [id]);
+  return useLiveQuery(() => db.campaigns.get(id).then((c) => c ?? null), [id]);
 }
 
 function Page({ children }: { children: ReactNode }) {
@@ -65,7 +65,8 @@ export function CampaignPage({ id }: { id: string }) {
   const { user } = useAuth();
   const characters = useLiveQuery(() => liveCharacters(), []) ?? [];
   const { list: players, nameOf } = usePlayers();
-  if (!campaign) return <Page>Loading campaign...</Page>;
+  if (campaign === undefined) return <Page>Loading campaign...</Page>;
+  if (!campaign) return <Missing />;
   const dm = !!user && isDm(user, campaign);
   const member = !!user && inCampaign(user, campaign, characters);
   if (!member) {
@@ -74,7 +75,9 @@ export function CampaignPage({ id }: { id: string }) {
         <a href={href.home} className="text-[12px] text-muted hover:text-fg">
           Home
         </a>
-        <p className="text-[13px] text-muted">You are not in {campaign.name}. Ask its DM to add you.</p>
+        <p className="text-[13px] text-muted">
+          {campaign.deleted ? `${campaign.name} was deleted.` : `You are not in ${campaign.name}. Ask its DM to add you.`}
+        </p>
       </Page>
     );
   }
@@ -383,7 +386,8 @@ function ItemPicker({ campaignId, title, onPick, onClose }: {
 export function DmPage({ id }: { id: string }) {
   const campaign = useCampaign(id);
   const { user } = useAuth();
-  if (!campaign) return <Page>Loading campaign...</Page>;
+  if (campaign === undefined) return <Page>Loading campaign...</Page>;
+  if (!campaign) return <Missing />;
   if (!user || !isDm(user, campaign)) {
     return (
       <Page>
@@ -597,5 +601,16 @@ export function CampaignList({ campaigns, characters, nameOf }: {
         </Btn>
       </div>
     </Card>
+  );
+}
+
+function Missing() {
+  return (
+    <Page>
+      <a href={href.home} className="text-[12px] text-muted hover:text-fg">
+        Home
+      </a>
+      <p className="text-[13px] text-muted">This campaign is deleted or not shared with you.</p>
+    </Page>
   );
 }
