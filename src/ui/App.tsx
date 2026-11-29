@@ -8,7 +8,7 @@ import { ToastHost, useToast } from "./toast";
 import { TipHost } from "./tips";
 import { SheetProvider } from "./roller";
 import { Header } from "./Header";
-import { Hp } from "./Hp";
+import { Hp, Inspiration } from "./Hp";
 import { Abilities, SavesSkills } from "./Abilities";
 import { Actions } from "./Actions";
 import { Spells } from "./Spells";
@@ -183,6 +183,7 @@ function CharacterSheet({ c }: { c: Character }) {
       <div className="mt-4 grid gap-4 lg:grid-cols-[360px_1fr] 2xl:grid-cols-[360px_360px_1fr]">
         <aside className="flex flex-col gap-4">
           <Hp c={c} s={s} send={send} />
+          <Inspiration s={s} send={send} />
           <Abilities c={c} />
           <div className="hidden lg:block 2xl:hidden">
             <SavesSkills c={c} />

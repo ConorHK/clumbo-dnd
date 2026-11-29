@@ -7,6 +7,7 @@ export const GLOSSARY: Record<string, string> = {
   "Spell Attack Bonus": "Add this to d20 rolls for spell attacks.",
   "Hit Points": "Your health. At 0 you fall unconscious and make death saves.",
   "Hit Dice": "Spend these on a short rest to heal. A long rest restores half.",
+  "Heroic Inspiration": "Spend it to reroll one die right after you roll it. The DM gives it for great play.",
   "Temp HP": "Extra HP that takes damage first. Does not stack: keep the higher amount.",
   "Death Saves": "At 0 HP, roll a d20 each turn. 10 or higher succeeds. Three successes: stable. Three failures: dead.",
   Abilities:

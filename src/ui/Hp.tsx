@@ -74,6 +74,28 @@ export function Hp({ c, s, send }: { c: Character; s: SheetState; send: Send }) 
   );
 }
 
+export function Inspiration({ s, send }: { s: SheetState; send: Send }) {
+  return (
+    <Card>
+      <div className="flex h-10 items-center justify-between px-3">
+        <span className="text-[11px] font-medium uppercase tracking-wider text-muted">
+          <Term k="Heroic Inspiration" />
+        </span>
+        <button
+          type="button"
+          role="switch"
+          aria-checked={s.inspiration}
+          aria-label="Heroic Inspiration"
+          onClick={() => send({ t: "inspiration", on: !s.inspiration })}
+          className={`relative h-5 w-9 rounded-full transition-colors ${s.inspiration ? "bg-accent" : "bg-raised ring-1 ring-line"}`}
+        >
+          <span className={`absolute top-0.5 size-4 rounded-full bg-white shadow transition-all ${s.inspiration ? "left-[18px]" : "left-0.5"}`} />
+        </button>
+      </div>
+    </Card>
+  );
+}
+
 function DeathSaves({ s, send }: { s: SheetState; send: Send }) {
   const row = (label: string, count: number, color: string, ok: boolean) => (
     <div className="flex items-center justify-between">

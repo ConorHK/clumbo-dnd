@@ -18,6 +18,7 @@ export interface SheetState {
   text: Record<TextField, string>;
   effects: ActiveEffect[];
   exhaustion: number;
+  inspiration: boolean;
 }
 
 export const initial = (c: Character): SheetState => ({
@@ -36,6 +37,7 @@ export const initial = (c: Character): SheetState => ({
   text: { backstory: c.backstory, notes: "" },
   effects: [],
   exhaustion: 0,
+  inspiration: false,
 });
 
 const clamp = (n: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, n));
@@ -150,6 +152,8 @@ export function apply(c: Character, s: SheetState, e: Ev): SheetState {
       return { ...s, effects: s.effects.filter((x) => x.id !== e.id) };
     case "exhaustion":
       return { ...s, exhaustion: clamp(e.level, 0, 6) };
+    case "inspiration":
+      return { ...s, inspiration: e.on };
   }
 }
 
@@ -213,5 +217,7 @@ export function describe(c: Character, e: Ev, s?: SheetState): string {
       return `${e.name} removed`;
     case "exhaustion":
       return e.level ? `Exhaustion level ${e.level}` : "Exhaustion cleared";
+    case "inspiration":
+      return e.on ? "Gained Heroic Inspiration" : "Used Heroic Inspiration";
   }
 }

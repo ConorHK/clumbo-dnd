@@ -179,6 +179,7 @@ export type Ev =
   | { t: "effectAdd"; effect: ActiveEffect }
   | { t: "effectRemove"; id: string; name: string }
   | { t: "exhaustion"; level: number }
+  | { t: "inspiration"; on: boolean }
   | { t: "prepare"; spellId: string; on: boolean }
   | { t: "learn"; spell: Spell }
   | { t: "forget"; spellId: string; name: string }
