@@ -6,7 +6,7 @@ import { ABILITIES, SKILLS, initiative, passive, profBonus, saveBonus, sign, ski
 import { armorClass } from "../model/items";
 import { SYNONYMS } from "../model/synonyms";
 import type { Campaign, Character } from "../model/types";
-import { Card } from "./kit";
+import { Card, SearchIcon } from "./kit";
 
 interface Stat {
   id: string;
@@ -75,15 +75,20 @@ export function PartyLookup({ campaign }: { campaign: Campaign }) {
   return (
     <Card title="Party lookup">
       <div className="flex flex-col gap-2 p-2">
-        <input
-          placeholder="Search a stat, like perception or armor"
-          value={q}
-          onChange={(e) => {
-            setQ(e.target.value);
-            setPicked(null);
-          }}
-          className="h-8 border border-line bg-bg px-2 text-[13px] outline-none focus:border-accent"
-        />
+        <div className="relative">
+          <SearchIcon className="size-4" />
+          <input
+            type="search"
+            aria-label="Search a stat"
+            title="Search a stat, like perception or armor"
+            value={q}
+            onChange={(e) => {
+              setQ(e.target.value);
+              setPicked(null);
+            }}
+            className="h-9 w-full border border-line bg-bg pl-9 pr-2 text-[13px] outline-none focus:border-accent"
+          />
+        </div>
         {q && !picked && (
           <div className="flex flex-wrap gap-1.5">
             {found.length === 0 && <span className="text-[12px] text-muted">No matching stats</span>}

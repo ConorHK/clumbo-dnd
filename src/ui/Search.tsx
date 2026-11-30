@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { search, type Entry } from "../model/search";
+import { SearchIcon } from "./kit";
 
 export function SheetSearch({ index, onPick }: { index: Entry[]; onPick: (e: Entry) => void }) {
   const [q, setQ] = useState("");
@@ -29,18 +30,7 @@ export function SheetSearch({ index, onPick }: { index: Entry[]; onPick: (e: Ent
 
   return (
     <div className="relative w-full">
-      <svg
-        viewBox="0 0 20 20"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="1.8"
-        strokeLinecap="round"
-        aria-hidden
-        className="pointer-events-none absolute left-3 top-1/2 size-[18px] -translate-y-1/2 text-muted"
-      >
-        <circle cx="8.5" cy="8.5" r="5.5" />
-        <path d="M12.5 12.5 17 17" />
-      </svg>
+      <SearchIcon className="size-[18px]" />
       <input
         ref={input}
         type="search"

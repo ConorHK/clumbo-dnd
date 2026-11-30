@@ -167,3 +167,21 @@ export function Sheet({ open, onClose, title, children, wide, right }: {
     </div>
   );
 }
+
+// Sits inside a relative wrapper, over the left padding of a search input.
+export function SearchIcon({ className = "" }: { className?: string }) {
+  return (
+    <svg
+      viewBox="0 0 20 20"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.8"
+      strokeLinecap="round"
+      aria-hidden
+      className={`pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted ${className}`}
+    >
+      <circle cx="8.5" cy="8.5" r="5.5" />
+      <path d="M12.5 12.5 17 17" />
+    </svg>
+  );
+}

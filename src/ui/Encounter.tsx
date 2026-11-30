@@ -11,7 +11,7 @@ import { isDm } from "../model/perm";
 import { Badge, Btn, Card, Confirm, Sheet, Switch } from "./kit";
 import { useRoll, useToast } from "./toast";
 import { href } from "./route";
-import { DmMember, ItemPicker, Page, useCampaign } from "./Campaign";
+import { DmParty, ItemPicker, Page, useCampaign } from "./Campaign";
 import { PartyLookup } from "./PartyLookup";
 import { ItemName } from "./Inventory";
 import { EnemyCard, StatusBadge } from "./EnemyCard";
@@ -205,13 +205,8 @@ export function EncounterPage({ campaignId, id }: { campaignId: string; id: stri
 
       {campaign.members.length > 0 && (
         <>
-          <h2 className="mt-2 text-[11px] font-medium uppercase tracking-wider text-muted">Party</h2>
+          <DmParty campaign={campaign} />
           <PartyLookup campaign={campaign} />
-          <div className="grid gap-4 md:grid-cols-2">
-            {campaign.members.map((m) => (
-              <DmMember key={m} id={m} campaignId={campaign.id} />
-            ))}
-          </div>
         </>
       )}
 

@@ -393,6 +393,7 @@ export function ItemPicker({ campaignId, title, onPick, onClose }: {
 export function DmPage({ id }: { id: string }) {
   const campaign = useCampaign(id);
   const { user } = useAuth();
+  const [tab, setTab] = useState<"play" | "settings">("play");
   if (campaign === undefined) return <Page>Loading campaign...</Page>;
   if (!campaign) return <Missing />;
   if (!user || !isDm(user, campaign)) {
@@ -411,30 +412,58 @@ export function DmPage({ id }: { id: string }) {
         {campaign.name}
       </a>
       <h1 className="text-xl font-semibold tracking-tight">DM dashboard</h1>
-      {campaign.members.length > 0 && <PartyLookup campaign={campaign} />}
-      {campaign.members.length === 0 && (
-        <Card>
-          <p className="px-3 py-2.5 text-[13px] text-muted">Add characters to the party on the campaign page first.</p>
-        </Card>
-      )}
-      <div className="grid gap-4 md:grid-cols-2">
-        {campaign.members.map((m) => (
-          <DmMember key={m} id={m} campaignId={campaign.id} />
+      <div className="flex border-b border-line">
+        {(["play", "settings"] as const).map((t) => (
+          <button
+            key={t}
+            type="button"
+            onClick={() => setTab(t)}
+            className={`-mb-px border-b-2 px-3 py-2 text-[13px] font-medium ${tab === t ? "border-accent text-fg" : "border-transparent text-muted hover:text-fg"}`}
+          >
+            {t === "play" ? "Running the game" : "Campaign settings"}
+          </button>
         ))}
       </div>
-      <EncountersCard campaign={campaign} />
-      <CampaignItems campaign={campaign} />
-      <Expansions campaign={campaign} />
-      <GroupInventory campaign={campaign} />
+      {tab === "play" ? (
+        <>
+          {campaign.members.length > 0 && <PartyLookup campaign={campaign} />}
+          {campaign.members.length === 0 ? (
+            <Card>
+              <p className="px-3 py-2.5 text-[13px] text-muted">Add characters to the party on the campaign page first.</p>
+            </Card>
+          ) : (
+            <DmParty campaign={campaign} />
+          )}
+          <EncountersCard campaign={campaign} />
+          <CampaignItems campaign={campaign} />
+          <GroupInventory campaign={campaign} />
+        </>
+      ) : (
+        <Expansions campaign={campaign} />
+      )}
     </Page>
   );
 }
 
-export function DmMember({ id, campaignId }: { id: string; campaignId: string }) {
+// The party as compact rows, the same shape as enemy rows in an encounter.
+export function DmParty({ campaign }: { campaign: Campaign }) {
+  return (
+    <Card title="Party">
+      <div className="divide-y divide-line">
+        {campaign.members.map((m) => (
+          <DmMember key={m} id={m} campaignId={campaign.id} />
+        ))}
+      </div>
+    </Card>
+  );
+}
+
+function DmMember({ id, campaignId }: { id: string; campaignId: string }) {
   const m = useMember(id);
   const sendTo = useSendTo();
   const [amount, setAmount] = useState("");
   const [giving, setGiving] = useState(false);
+  const [open, setOpen] = useState(false);
   if (!m) return null;
   const { c, s } = m;
   const send = (ev: Ev) => sendTo(c.id, ev, `${c.name}: ${describe(c, ev, s)}`);
@@ -444,50 +473,51 @@ export function DmMember({ id, campaignId }: { id: string; campaignId: string })
     send({ t, n });
     setAmount("");
   };
+  const conditions = s.effects.map((e) => e.def.name);
   return (
     <SheetProvider value={s}>
-      <Card
-        title={
-          <a href={href.sheet(c.id)} className="hover:text-fg">
-            {c.name}
-          </a>
-        }
-        right={
-          <span className="text-[11px] text-faint">
-            {c.className} {c.level} / AC {armorClass(c, s.items).total}
-          </span>
-        }
-      >
-        <div className="flex flex-col gap-3 p-3">
-          <div>
-            <div className="mb-1 flex items-baseline gap-1">
-              <span className="text-2xl font-semibold tabular-nums">{s.hp}</span>
-              <span className="text-[13px] text-faint">/ {c.maxHp} HP</span>
-              {s.temp > 0 && <span className="ml-2 text-[12px] text-accent">+{s.temp} temp</span>}
-            </div>
-            <HpBar s={s} c={c} />
-          </div>
-          <div className="flex gap-2">
-            <input
-              inputMode="numeric"
-              placeholder="Amount"
-              value={amount}
-              onChange={(e) => setAmount(e.target.value.replace(/\D/g, ""))}
-              className="h-8 w-20 border border-line bg-bg px-2 tabular-nums outline-none focus:border-accent"
-            />
-            <Btn variant="danger" disabled={!(n > 0)} onClick={() => hp("damage")}>
-              Damage
-            </Btn>
-            <Btn variant="ok" disabled={!(n > 0)} onClick={() => hp("heal")}>
-              Heal
-            </Btn>
-            <Btn className="ml-auto" onClick={() => setGiving(true)}>
-              Give item
-            </Btn>
-          </div>
-          <EffectsBar s={s} send={send} />
+      <div className={`px-3 py-2.5 ${open ? "bg-raised" : ""}`}>
+        <div className="flex items-center gap-2">
+          <button type="button" onClick={() => setOpen(!open)} aria-expanded={open} className="min-w-0 flex-1 text-left">
+            <span className="block truncate text-[14px] font-medium">{c.name}</span>
+            <span className="block truncate text-[12px] tabular-nums text-muted">
+              {s.hp}/{c.maxHp} hit points{s.temp > 0 && ` +${s.temp} temp`} / Armor Class {armorClass(c, s.items).total}
+              {conditions.length > 0 && ` / ${conditions.join(", ")}`}
+            </span>
+          </button>
+          <input
+            inputMode="numeric"
+            placeholder="Amount"
+            value={amount}
+            onChange={(e) => setAmount(e.target.value.replace(/\D/g, ""))}
+            onKeyDown={(e) => e.key === "Enter" && hp("damage")}
+            className="h-8 w-20 border border-line bg-bg px-2 text-[13px] tabular-nums outline-none focus:border-accent"
+          />
+          <Btn variant="danger" disabled={!(n > 0)} onClick={() => hp("damage")}>
+            Damage
+          </Btn>
+          <Btn variant="ok" disabled={!(n > 0)} onClick={() => hp("heal")} className="hidden sm:inline-flex">
+            Heal
+          </Btn>
         </div>
-      </Card>
+        <div className="mt-1.5">
+          <HpBar s={s} c={c} />
+        </div>
+        {open && (
+          <div className="mt-3 flex flex-col gap-3">
+            <div className="flex flex-wrap gap-2">
+              <a href={href.sheet(c.id)} className="inline-flex h-8 items-center border border-line bg-panel px-3 text-[13px] font-medium hover:border-faint">
+                Open sheet
+              </a>
+              <Btn onClick={() => setGiving(true)}>Give item</Btn>
+              <Btn variant="ok" disabled={!(n > 0)} onClick={() => hp("heal")} className="sm:hidden">
+                Heal
+              </Btn>
+            </div>
+            <EffectsBar s={s} send={send} />
+          </div>
+        )}
+      </div>
       {giving && (
         <ItemPicker
           campaignId={campaignId}
