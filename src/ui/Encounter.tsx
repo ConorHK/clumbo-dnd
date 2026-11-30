@@ -174,6 +174,7 @@ export function EncounterPage({ campaignId, id }: { campaignId: string; id: stri
         </Btn>
       </div>
       {enc.state === "draft" && <p className="text-[12px] text-muted">Players see this encounter after you start it.</p>}
+      {campaign.members.length > 0 && <PartyLookup campaign={campaign} />}
 
       <Card
         title="Enemies"
@@ -203,12 +204,7 @@ export function EncounterPage({ campaignId, id }: { campaignId: string; id: stri
         </div>
       </Card>
 
-      {campaign.members.length > 0 && (
-        <>
-          <DmParty campaign={campaign} />
-          <PartyLookup campaign={campaign} />
-        </>
-      )}
+      {campaign.members.length > 0 && <DmParty campaign={campaign} />}
 
       {adding && (
         <MonsterPicker
