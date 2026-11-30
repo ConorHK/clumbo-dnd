@@ -26,6 +26,7 @@ import { Create } from "./Create";
 import { Admin } from "./Admin";
 import { loadAuth, useAuth } from "../model/auth";
 import { canEditCharacter } from "../model/perm";
+import { celebrate, isFireSpell } from "./celebrate";
 
 export type Send = (ev: Ev) => void;
 
@@ -152,6 +153,7 @@ function CharacterSheet({ c }: { c: Character }) {
       scheduleSync();
       toast({ text: describe(c, ev, s), undo: () => undo(id).then(() => scheduleSync()) });
     });
+    if (ev.t === "cast" && isFireSpell(s.spells.find((sp) => sp.id === ev.spellId)?.name ?? "")) celebrate(campaign);
   };
 
   useEffect(() => {

@@ -6,6 +6,7 @@ import { importPdf, readPacks } from "./src/import/ddb-pdf";
 import { authConfigFromEnv, createAuth } from "./src/server/auth";
 import { packStore } from "./src/server/packs";
 import { encounterStore } from "./src/server/encounters";
+import { soundStore } from "./src/server/sounds";
 import type { ContentPack } from "./src/model/content";
 import { canEditCharacter, canEditLibrary, canEditParty, canSetOwner, isDm, joinedMembers, visibleTo, type User } from "./src/model/perm";
 
@@ -194,6 +195,10 @@ const builtInPacks = () =>
     return out;
   })());
 const packs = packStore(db, builtInPacks);
+const sounds = soundStore(db, {
+  campaign: (id) => parse<Campaign>(getCampaign.get(id)),
+  characters: () => allChars.all().map((r) => JSON.parse(r.body) as Character),
+});
 const encounters = encounterStore(db, {
   campaign: (id) => parse<Campaign>(getCampaign.get(id)),
   character: (id) => parse<Character>(getChar.get(id)),
@@ -217,7 +222,7 @@ async function api(req: Request, path: string, server: Server<undefined>) {
     if (res) return res;
   }
   if (path.startsWith("/api/encounters/") || path.startsWith("/api/campaigns/")) {
-    const res = await encounters.route(req, path, user);
+    const res = (await sounds.route(req, path, user)) ?? (await encounters.route(req, path, user));
     if (res) return res;
   }
   if (path === "/api/sync" && req.method === "POST") {

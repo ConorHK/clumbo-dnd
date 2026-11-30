@@ -93,6 +93,8 @@ export interface Campaign {
   members: string[];
   // Ids of uploaded rules packs the DM switched on for this campaign.
   packs?: string[];
+  // When the DM last uploaded the fire spell sound; missing means none.
+  soundAt?: number;
   deleted?: boolean;
   updatedAt: number;
 }

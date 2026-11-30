@@ -14,9 +14,10 @@ export function Home() {
   const campaigns = useLiveQuery(() => db.campaigns.toArray(), []) ?? [];
   const { nameOf } = usePlayers();
   const mine = user ? campaigns.filter((c) => inCampaign(user, c, characters)) : [];
-  const loose = characters.filter(
-    (c) => (user?.admin || c.owner === user?.id) && !campaigns.some((camp) => !camp.deleted && camp.members.includes(c.id)),
-  );
+  const campaignOf = (id: string) => campaigns.find((camp) => !camp.deleted && camp.members.includes(id));
+  const own = characters.filter((c) => !!user && c.owner === user.id);
+  // Admins also see characters nobody plays yet, so they can hand them out.
+  const loose = characters.filter((c) => user?.admin && c.owner !== user.id && !campaignOf(c.id));
 
   return (
     <div className="mx-auto flex max-w-2xl flex-col gap-4 px-4 pb-16 pt-[max(1.5rem,env(safe-area-inset-top))]">
@@ -35,6 +36,19 @@ export function Home() {
           </Btn>
         </div>
       </div>
+      <Card title="Your characters">
+        <div className="divide-y divide-line">
+          {own.length === 0 && <p className="px-3 py-2.5 text-[13px] text-muted">Empty</p>}
+          {own.map((c) => (
+            <a key={c.id} href={href.sheet(c.id)} className="block px-3 py-2.5 hover:bg-raised">
+              <span className="block truncate text-[14px] font-medium">{c.name}</span>
+              <span className="block truncate text-[12px] text-muted">
+                {c.race} {c.className} {c.level} / {campaignOf(c.id)?.name ?? "Not in a campaign"}
+              </span>
+            </a>
+          ))}
+        </div>
+      </Card>
       <CampaignList campaigns={mine} characters={characters} nameOf={nameOf} />
       {loose.length > 0 && (
         <Card title="Characters not in a campaign">
@@ -49,7 +63,7 @@ export function Home() {
               </a>
             ))}
           </div>
-          <p className="border-t border-line px-3 py-2 text-[12px] text-faint">Ask your DM to add these to a campaign.</p>
+          <p className="border-t border-line px-3 py-2 text-[12px] text-faint">Add these to a campaign from its Campaign settings tab.</p>
         </Card>
       )}
     </div>

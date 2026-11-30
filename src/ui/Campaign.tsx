@@ -1,4 +1,4 @@
-import { useMemo, useState, type ReactNode } from "react";
+import { useMemo, useRef, useState, type ReactNode } from "react";
 import { useLiveQuery } from "dexie-react-hooks";
 import { db, liveCharacters, liveEvents, push, saveCampaign, saveCharacter, saveLibraryItem, uid, undo } from "../model/db";
 import { scheduleSync } from "../model/sync";
@@ -20,6 +20,7 @@ import { CharacterFace } from "./Avatar";
 import { usePlayers, type Player } from "./players";
 import { EncountersCard } from "./Encounter";
 import { PartyLookup } from "./PartyLookup";
+import { celebrate } from "./celebrate";
 
 function useSendTo() {
   const toast = useToast();
@@ -439,9 +440,96 @@ export function DmPage({ id }: { id: string }) {
           <GroupInventory campaign={campaign} />
         </>
       ) : (
-        <Expansions campaign={campaign} />
+        <CampaignSettings campaign={campaign} />
       )}
     </Page>
+  );
+}
+
+function CampaignSettings({ campaign }: { campaign: Campaign }) {
+  const characters = useLiveQuery(() => liveCharacters(), []) ?? [];
+  const { list: players, nameOf } = usePlayers();
+  const [name, setName] = useState(campaign.name);
+  const toast = useToast();
+  const rename = async () => {
+    const n = name.trim();
+    if (!n || n === campaign.name) return;
+    await saveCampaign({ ...campaign, name: n });
+    scheduleSync();
+    toast({ text: `Renamed to ${n}` });
+  };
+  return (
+    <>
+      <Card title="Campaign name">
+        <div className="flex gap-2 p-2">
+          <input
+            aria-label="Campaign name"
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            onKeyDown={(e) => e.key === "Enter" && rename()}
+            className="h-8 min-w-0 flex-1 border border-line bg-bg px-2 text-[13px] outline-none focus:border-accent"
+          />
+          <Btn variant="accent" disabled={!name.trim() || name.trim() === campaign.name} onClick={rename}>
+            Save
+          </Btn>
+        </div>
+      </Card>
+      <PartyCard campaign={campaign} dm characters={characters} nameOf={nameOf} players={players} />
+      <FireSound campaign={campaign} />
+      <Expansions campaign={campaign} />
+    </>
+  );
+}
+
+function FireSound({ campaign }: { campaign: Campaign }) {
+  const input = useRef<HTMLInputElement>(null);
+  const [busy, setBusy] = useState(false);
+  const toast = useToast();
+  const url = `/api/campaigns/${encodeURIComponent(campaign.id)}/sound`;
+  const upload = async (file: File | undefined) => {
+    if (!file) return;
+    setBusy(true);
+    try {
+      const res = await fetch(url, { method: "PUT", headers: { "content-type": file.type || "audio/mpeg" }, body: file });
+      const body = await res.json().catch(() => ({ error: "Could not reach the server." }));
+      if (!res.ok) toast({ text: "Upload failed", detail: body.error });
+      else {
+        await saveCampaign({ ...campaign, soundAt: Date.now() });
+        scheduleSync();
+        toast({ text: "Sound saved" });
+      }
+    } finally {
+      setBusy(false);
+      if (input.current) input.current.value = "";
+    }
+  };
+  const remove = async () => {
+    await fetch(url, { method: "DELETE" });
+    const { soundAt, ...rest } = campaign;
+    await saveCampaign(rest);
+    scheduleSync();
+    toast({ text: "Sound removed" });
+  };
+  return (
+    <Card title="Fire spell celebration">
+      <div className="flex flex-col gap-2 p-3">
+        <p className="text-[13px] text-muted">
+          When someone casts Fire Bolt or Fireball, confetti bursts on their screen for 5 seconds{campaign.soundAt ? " and this sound plays" : ""}.
+        </p>
+        <input ref={input} type="file" accept="audio/*" className="hidden" onChange={(e) => upload(e.target.files?.[0])} />
+        <div className="flex flex-wrap gap-2">
+          <Btn disabled={busy} onClick={() => input.current?.click()}>
+            {busy ? "Uploading..." : campaign.soundAt ? "Replace sound" : "Add a sound"}
+          </Btn>
+          <Btn onClick={() => celebrate(campaign)}>Try it</Btn>
+          {campaign.soundAt && (
+            <Btn variant="ghost" className="text-danger" onClick={remove}>
+              Remove sound
+            </Btn>
+          )}
+        </div>
+      </div>
+    </Card>
   );
 }
 
@@ -630,7 +718,6 @@ export function CampaignList({ campaigns, characters, nameOf }: {
         )}
         {campaigns.map((c) => {
           const party = c.members.map((m) => characters.find((ch) => ch.id === m)).filter((ch): ch is Character => !!ch);
-          const mine = party.filter((ch) => !!me && ch.owner === me);
           return (
             <div key={c.id} className="px-3 py-3">
               <a href={me && c.dm === me ? href.dm(c.id) : href.campaign(c.id)} className="group block">
@@ -642,18 +729,6 @@ export function CampaignList({ campaigns, characters, nameOf }: {
                 </span>
                 <span className="block text-[12px] text-muted">DM: {nameOf(c.dm) ?? (c.dm ? "Loading..." : "None yet")}</span>
               </a>
-              {mine.length > 0 && (
-                <span className="mt-2 flex flex-wrap gap-1.5">
-                  {mine.map((ch) => (
-                    <a key={ch.id} href={href.sheet(ch.id)} className={`${chipBtn} inline-flex items-center gap-1.5 py-1`}>
-                      {ch.name}
-                      <span className="font-normal text-muted">
-                        {ch.className} {ch.level}
-                      </span>
-                    </a>
-                  ))}
-                </span>
-              )}
             </div>
           );
         })}
