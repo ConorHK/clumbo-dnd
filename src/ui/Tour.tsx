@@ -30,6 +30,8 @@ interface Step {
   doneWhenGone?: boolean;
   // Closes an open pop-up first, so the page behind it shows.
   closePopup?: boolean;
+  // The control a pointer taps when the reader presses Next, like the link to the next page.
+  tap?: (x: Ctx) => string | undefined;
 }
 
 const dm = (x: Ctx) => !!x.campaign;
@@ -45,18 +47,18 @@ const PLAY = "Playing your character";
 // The main path only; each page opens with an overview, then its parts top to bottom.
 const STEPS: Step[] = [
   { chapter: RUN, when: dm, at: home, target: "page", overview: true, title: "Your home page", text: "Your campaigns and characters, all in one place." },
-  { chapter: RUN, when: dm, at: home, target: "campaigns", title: "Open your campaign", text: "Tap your campaign to start." },
+  { chapter: RUN, when: dm, at: home, target: "campaigns", tap: (x) => `[data-tour="campaigns"] a[href="${dmPage(x)}"]`, title: "Open your campaign", text: "Tap your campaign to start." },
   { chapter: RUN, when: dm, at: dmPage, open: '[data-tour="tab-play"]', target: "page", overview: true, title: "The DM dashboard", text: "Everything you need to run the table." },
   { chapter: RUN, when: dm, at: dmPage, open: '[data-tour="tab-play"]', target: "party", title: "Your party", text: "Everyone's health at a glance. Enter damage here." },
-  { chapter: RUN, when: dm, at: dmPage, open: '[data-tour="tab-play"]', target: "encounters", title: "Build a fight", text: "Plan fights here. Name one, then tap New encounter." },
+  { chapter: RUN, when: dm, at: dmPage, open: '[data-tour="tab-play"]', target: "encounters", tap: (x) => (x.encounter ? `[data-tour="encounters"] a[href="${encounterPage(x)}"]` : undefined), title: "Build a fight", text: "Tap a fight to open it, or name a new one." },
   { chapter: RUN, when: fight, at: encounterPage, target: "page", overview: true, title: "Your encounter", text: "One fight: the monsters and the party facing them." },
   { chapter: RUN, when: fight, at: encounterPage, target: "enc-controls", title: "Start the fight", text: "Tap Start at the table once the monsters are in." },
-  { chapter: RUN, when: fight, at: encounterPage, closePopup: true, target: "enemies", title: "Add the monsters", text: "Add enemies opens the monster book." },
+  { chapter: RUN, when: fight, at: encounterPage, closePopup: true, target: "enemies", tap: () => '[data-tour="enemies"] header button', title: "Add the monsters", text: "Add enemies opens the monster book." },
   { chapter: RUN, when: fight, at: encounterPage, follows: true, open: '[data-tour="enemies"] header button', type: "goblin", target: "monster-search", title: "Search the book", text: "Type a name or a kind, like goblin or undead." },
   { chapter: RUN, when: fight, at: encounterPage, follows: true, open: '[data-tour="enemies"] header button', doneWhenGone: true, target: "monster-list", title: "Pick a monster", text: "Tap one to add it, then tap Done." },
   { chapter: RUN, when: fight, at: encounterPage, follows: true, closePopup: true, target: "enemy", title: "Your monster is in", text: "Tap it for its stats. Enter damage as players hit." },
   { chapter: PLAY, when: (x) => player(x) && !dm(x), at: home, target: "page", overview: true, title: "Your home page", text: "Your campaigns and characters, all in one place." },
-  { chapter: PLAY, when: player, at: home, target: "characters", title: "Open your character", text: "Tap your character to open the sheet." },
+  { chapter: PLAY, when: player, at: home, target: "characters", tap: (x) => `[data-tour="characters"] a[href="${sheet(x)}"]`, title: "Open your character", text: "Tap your character to open the sheet." },
   { chapter: PLAY, when: player, at: sheet, target: "page", overview: true, title: "Your character sheet", text: "Everything about your character, on one page." },
   { chapter: PLAY, when: player, at: sheet, target: "search", title: "Find anything", text: "Search any stat, spell or item." },
   { chapter: PLAY, when: player, at: sheet, target: "hp", title: "Your health", text: "Track damage and healing here." },
@@ -202,17 +204,25 @@ interface Box {
 
 const PAD = 6;
 
+// Waits out the page slide-in so the highlight lands where the control stops.
+const sliding = () =>
+  document.getAnimations().some((a) => a instanceof CSSAnimation && a.animationName === "page-in" && a.playState === "running");
+
 // Dims the page around one real control and lets taps reach it.
 export function TourHost() {
   const t = useSyncExternalStore(subscribe, () => state);
   const [box, setBox] = useState<Box | null>(null);
   const [paused, setPaused] = useState(false);
+  const [low, setLow] = useState(false);
+  const [ready, setReady] = useState(-1);
+  const [tapAt, setTapAt] = useState<{ x: number; y: number } | null>(null);
+  const [pressing, setPressing] = useState(false);
   const index = t && t.pos >= 0 ? stepAt(t) : -1;
   const step = STEPS[index];
 
   useEffect(() => {
     if (!t || !step) return;
-    setBox(null);
+    setTapAt(null);
     const want = step.at?.(t.ctx);
     if (want && location.hash !== want) location.hash = want;
     if (step.closePopup) document.querySelector<HTMLElement>("[data-modal]")?.click();
@@ -220,21 +230,29 @@ export function TourHost() {
     let seen = false;
     let stopTyping = () => {};
     let raf = 0;
+    let last = "";
+    let still = 0;
+    const behavior: ScrollBehavior = matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth";
     const tick = (now: number) => {
       const el = visible(step.target);
       if (!el) {
         if (seen && step.doneWhenGone) return move(1);
         if (step.open) document.querySelector<HTMLElement>(step.open)?.click();
         if (now - start > 2000) return skipMissing();
-      } else {
+      } else if (!sliding()) {
+        setReady(index);
+        const z = Number(document.documentElement.style.zoom) || 1;
+        const sel = step.tap?.(t.ctx);
+        const tr = sel ? document.querySelector(sel)?.getBoundingClientRect() : undefined;
+        const at = tr ? { x: (tr.left + Math.min(tr.width / 2, 80)) / z, y: (tr.top + tr.height / 2) / z } : null;
+        setTapAt((p) => (p && at && p.x === at.x && p.y === at.y ? p : at));
         if (want) sortPage(want);
         if (!seen) {
           seen = true;
-          if (step.overview) window.scrollTo({ top: 0 });
-          else el.scrollIntoView({ block: el.offsetHeight > window.innerHeight ? "start" : "center" });
+          if (step.overview) window.scrollTo({ top: 0, behavior });
+          else el.scrollIntoView({ block: el.offsetHeight > window.innerHeight ? "start" : "center", behavior });
           if (step.type) stopTyping = typeInto(el, step.type);
         }
-        const z = Number(document.documentElement.style.zoom) || 1;
         const vh = window.innerHeight / z;
         const r = el.getBoundingClientRect();
         // Tall targets, like a whole page, are framed to the part on screen.
@@ -242,6 +260,11 @@ export function TourHost() {
         const bottom = Math.min(r.bottom / z + PAD, vh - 4);
         const next = { top, left: r.left / z - PAD, width: r.width / z + PAD * 2, height: Math.max(0, bottom - top) };
         setBox((b) => (b && b.top === next.top && b.left === next.left && b.width === next.width && b.height === next.height ? b : next));
+        // The card picks its side once scrolling stops, so it never flips mid-scroll.
+        const key = `${next.top},${next.height}`;
+        still = key === last ? still + 1 : 0;
+        last = key;
+        if (still === 3) setLow(next.top + next.height / 2 > vh / 2);
         const popup = document.querySelector("[data-modal]");
         setPaused(!!popup && !popup.contains(el));
       }
@@ -271,14 +294,29 @@ export function TourHost() {
     return () => window.removeEventListener("hashchange", onHash);
   }, [t, step]);
 
+  useEffect(() => {
+    if (!t) setBox(null);
+  }, [t]);
+
   if (!t || !step || paused || !box) return null;
   const shown = t.order.filter((k) => fits(k, t));
   const n = shown.indexOf(index) + 1;
   const last = n === shown.length;
-  const z = Number(document.documentElement.style.zoom) || 1;
-  const vh = window.innerHeight / z;
-  const low = box.top + box.height / 2 > vh / 2;
   const block = "pointer-events-auto fixed";
+
+  // Plays a tap on the step's control, then really taps it so the app moves on.
+  const next = () => {
+    const sel = step.tap?.(t.ctx);
+    const el = sel ? document.querySelector<HTMLElement>(sel) : null;
+    if (!el) return last ? endTour() : move(1);
+    setPressing(true);
+    const pos = t.pos;
+    setTimeout(() => {
+      setPressing(false);
+      el.click();
+      setTimeout(() => state?.pos === pos && move(1), 150);
+    }, 450);
+  };
 
   // The dimming sits under notices so roll results show; the card sits above them.
   return (
@@ -289,11 +327,19 @@ export function TourHost() {
       <div className={block} style={{ top: box.top, left: 0, width: Math.max(0, box.left), height: box.height }} />
       <div className={block} style={{ top: box.top, left: box.left + box.width, right: 0, height: box.height }} />
       <div className="fixed border-2 border-accent transition-all duration-300" style={{ ...box, boxShadow: "0 0 0 9999px rgb(0 0 0 / 0.6)" }} />
+      {tapAt && ready === index && (
+        <div aria-hidden className="fixed" style={{ left: tapAt.x, top: tapAt.y }}>
+          <span className="tap-ring absolute -left-6 -top-6 size-12 rounded-full border-2 border-accent bg-accent/20" />
+          <svg viewBox="0 0 24 24" className={`absolute -left-1 -top-1 size-8 drop-shadow-lg ${pressing ? "tap-press" : "tap-bob"}`}>
+            <path d="M5 3v15l4-4 3 7 2.6-1.1-3-7H17z" fill="white" stroke="black" strokeWidth="1.5" strokeLinejoin="round" />
+          </svg>
+        </div>
+      )}
     </div>
       <div
         role="dialog"
         aria-label={step.title}
-        className={`${block} inset-x-0 z-[65] mx-auto w-[calc(100%-32px)] max-w-sm border border-line bg-panel p-4 shadow-2xl shadow-black/40`}
+        className={`${block} ${ready === index ? "" : "invisible"} inset-x-0 z-[65] mx-auto w-[calc(100%-32px)] max-w-sm border border-line bg-panel p-4 shadow-2xl shadow-black/40`}
         style={low ? { top: "max(1rem, env(safe-area-inset-top))" } : { bottom: "max(1rem, env(safe-area-inset-bottom))" }}
       >
         <div className="mb-1 flex items-center justify-between text-[11px] font-medium uppercase tracking-wider">
@@ -313,7 +359,7 @@ export function TourHost() {
               Back
             </Btn>
           )}
-          <Btn variant="accent" onClick={() => (last ? endTour() : move(1))}>
+          <Btn variant="accent" disabled={pressing} onClick={next}>
             {last ? "Finish" : "Next"}
           </Btn>
         </div>
