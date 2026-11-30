@@ -5,18 +5,11 @@ import type { Send } from "./App";
 import { Btn, Card, Switch } from "./kit";
 import { Term } from "./tips";
 import { AddCondition, EffectsBar } from "./Effects";
+import { HpEntry } from "./HpEntry";
 
 export function Hp({ c, s, send }: { c: Character; s: SheetState; send: Send }) {
-  const [value, setValue] = useState("");
-  const n = Number(value);
   const pct = Math.round((s.hp / c.maxHp) * 100);
   const tone = pct > 50 ? "bg-ok" : pct > 25 ? "bg-warn" : "bg-danger";
-
-  const act = (t: "damage" | "heal" | "temp") => {
-    if (!(n > 0)) return;
-    send({ t, n });
-    setValue("");
-  };
 
   return (
     <Card
@@ -48,28 +41,8 @@ export function Hp({ c, s, send }: { c: Character; s: SheetState; send: Send }) 
 
         {s.hp === 0 && <DeathSaves s={s} send={send} />}
 
-        <div className="mt-3 flex gap-2">
-          <input
-            inputMode="numeric"
-            placeholder="Amount"
-            value={value}
-            onChange={(e) => setValue(e.target.value.replace(/\D/g, ""))}
-            onKeyDown={(e) => {
-              if (e.key === "Enter") act(e.shiftKey ? "heal" : "damage");
-            }}
-            className="h-9 w-full min-w-0 border border-line bg-bg px-3 tabular-nums outline-none focus:border-accent"
-          />
-        </div>
-        <div className="mt-2 grid grid-cols-3 gap-2">
-          <Btn variant="danger" disabled={!(n > 0)} onClick={() => act("damage")}>
-            Damage
-          </Btn>
-          <Btn variant="ok" disabled={!(n > 0)} onClick={() => act("heal")}>
-            Heal
-          </Btn>
-          <Btn disabled={!(n > 0)} onClick={() => act("temp")}>
-            Temp HP
-          </Btn>
+        <div className="mt-3">
+          <HpEntry wide temp onApply={(t, n) => send({ t, n })} />
         </div>
       </div>
     </Card>

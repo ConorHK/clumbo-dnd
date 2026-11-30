@@ -12,6 +12,7 @@ import { href } from "./route";
 import { EffectsBar } from "./Effects";
 import { Gold, ItemEditor, ItemInfo, ItemName, Pill, usePackItems } from "./Inventory";
 import { SheetProvider } from "./roller";
+import { HpEntry } from "./HpEntry";
 import { authStore, useAuth } from "../model/auth";
 import { inCampaign, isDm } from "../model/perm";
 import { ImportButton } from "./Import";
@@ -621,18 +622,11 @@ export function DmParty({ campaign }: { campaign: Campaign }) {
 function DmMember({ id, campaignId }: { id: string; campaignId: string }) {
   const m = useMember(id);
   const sendTo = useSendTo();
-  const [amount, setAmount] = useState("");
   const [giving, setGiving] = useState(false);
   const [open, setOpen] = useState(false);
   if (!m) return null;
   const { c, s } = m;
   const send = (ev: Ev) => sendTo(c.id, ev, `${c.name}: ${describe(c, ev, s)}`);
-  const n = Number(amount);
-  const hp = (t: "damage" | "heal") => {
-    if (!(n > 0)) return;
-    send({ t, n });
-    setAmount("");
-  };
   const conditions = s.effects.map((e) => e.def.name);
   return (
     <SheetProvider value={s}>
@@ -645,20 +639,7 @@ function DmMember({ id, campaignId }: { id: string; campaignId: string }) {
               {conditions.length > 0 && ` / ${conditions.join(", ")}`}
             </span>
           </button>
-          <input
-            inputMode="numeric"
-            placeholder="Amount"
-            value={amount}
-            onChange={(e) => setAmount(e.target.value.replace(/\D/g, ""))}
-            onKeyDown={(e) => e.key === "Enter" && hp("damage")}
-            className="h-8 w-20 border border-line bg-bg px-2 text-[13px] tabular-nums outline-none focus:border-accent"
-          />
-          <Btn variant="danger" disabled={!(n > 0)} onClick={() => hp("damage")}>
-            Damage
-          </Btn>
-          <Btn variant="ok" disabled={!(n > 0)} onClick={() => hp("heal")} className="hidden sm:inline-flex">
-            Heal
-          </Btn>
+          <HpEntry onApply={(t, n) => t !== "temp" && send({ t, n })} />
         </div>
         <div className="mt-1.5">
           <HpBar s={s} c={c} />
@@ -670,9 +651,6 @@ function DmMember({ id, campaignId }: { id: string; campaignId: string }) {
                 Open sheet
               </a>
               <Btn onClick={() => setGiving(true)}>Give item</Btn>
-              <Btn variant="ok" disabled={!(n > 0)} onClick={() => hp("heal")} className="sm:hidden">
-                Heal
-              </Btn>
             </div>
             <EffectsBar s={s} send={send} />
           </div>

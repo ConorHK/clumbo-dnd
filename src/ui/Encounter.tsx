@@ -16,6 +16,7 @@ import { PartyLookup } from "./PartyLookup";
 import { ItemName } from "./Inventory";
 import { EnemyCard, StatusBadge } from "./EnemyCard";
 import { deleteEncounter, updateEncounter, useEncounters } from "./encounters";
+import { HpEntry } from "./HpEntry";
 
 const STATES = { draft: "Not started", open: "Running", done: "Ended" } as const;
 const CONDITIONS = CATALOG.filter((d) => d.group === "condition").map((d) => d.name);
@@ -276,21 +277,17 @@ function EnemyRow({ e, campaignId, onChange, onCopy, onRemove }: {
   onRemove: () => void;
 }) {
   const [open, setOpen] = useState(false);
-  const [amount, setAmount] = useState("");
   const [editing, setEditing] = useState(false);
   const [looting, setLooting] = useState(false);
   const toast = useToast();
   const max = e.stats.hp;
-  const n = Number(amount);
   const pct = Math.max(0, Math.min(100, Math.round((e.hp / max) * 100)));
   const status = statusOf(e.hp, max);
 
-  const hit = (sign: 1 | -1) => {
-    if (!(n > 0)) return;
+  const hit = (sign: 1 | -1, n: number) => {
     const before = e.hp;
     const after = Math.max(0, Math.min(max, e.hp - sign * n));
     onChange((x) => ({ ...x, hp: after }));
-    setAmount("");
     toast({
       text: sign > 0 ? `${e.name} took ${n} damage` : `${e.name} healed ${n}`,
       detail: after === 0 ? "Defeated. Players can loot it now." : `${after}/${max} hit points`,
@@ -312,20 +309,7 @@ function EnemyRow({ e, campaignId, onChange, onCopy, onRemove }: {
             {e.conditions.length > 0 && ` / ${e.conditions.join(", ")}`}
           </span>
         </button>
-        <input
-          inputMode="numeric"
-          placeholder="Amount"
-          value={amount}
-          onChange={(ev) => setAmount(ev.target.value.replace(/\D/g, ""))}
-          onKeyDown={(ev) => ev.key === "Enter" && hit(1)}
-          className={`${input} w-20 tabular-nums`}
-        />
-        <Btn variant="danger" disabled={!(n > 0)} onClick={() => hit(1)}>
-          Damage
-        </Btn>
-        <Btn variant="ok" disabled={!(n > 0)} onClick={() => hit(-1)} className="hidden sm:inline-flex">
-          Heal
-        </Btn>
+        <HpEntry onApply={(kind, n) => hit(kind === "damage" ? 1 : -1, n)} />
       </div>
       <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-raised">
         <div className={`h-full transition-all ${pct > 50 ? "bg-ok" : pct > 25 ? "bg-warn" : "bg-danger"}`} style={{ width: `${pct}%` }} />
@@ -335,9 +319,6 @@ function EnemyRow({ e, campaignId, onChange, onCopy, onRemove }: {
         <div className="mt-3 flex flex-col gap-3">
           <div className="flex flex-wrap gap-2">
             <Btn onClick={() => setEditing(true)}>Edit</Btn>
-            <Btn variant="ok" disabled={!(n > 0)} onClick={() => hit(-1)} className="sm:hidden">
-              Heal
-            </Btn>
             <Btn onClick={onCopy}>Add another</Btn>
             <Btn variant="ghost" className="ml-auto text-danger" onClick={onRemove}>
               Remove
