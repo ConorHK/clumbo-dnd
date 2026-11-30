@@ -57,3 +57,11 @@ export async function signOut() {
   await setMeta("user", null);
   set({ status: "signedOut", user: null });
 }
+
+export async function markWelcomed() {
+  if (!state.user) return;
+  const user = { ...state.user, welcomed: true };
+  set({ user });
+  await setMeta("user", user);
+  await fetch("/api/auth/welcomed", { method: "POST" }).catch(() => {});
+}

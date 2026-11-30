@@ -40,6 +40,9 @@ export function createAuth(db: Database, cfg: AuthConfig) {
     create table if not exists sessions (token text primary key, user_id text not null, created integer not null);
     create table if not exists logins (state text primary key, verifier text not null, return_to text not null, created integer not null);
   `);
+  if (!db.query<{ name: string }, []>("pragma table_info(users)").all().some((c) => c.name === "welcomed")) {
+    db.exec("alter table users add column welcomed integer not null default 0");
+  }
 
   const mode = cfg.issuer && cfg.clientId ? "oidc" : cfg.dev ? "dev" : "none";
   let discovered: Promise<oidc.Configuration> | null = null;
@@ -50,8 +53,8 @@ export function createAuth(db: Database, cfg: AuthConfig) {
     return discovered;
   };
 
-  const userBySession = db.query<{ id: string; name: string; admin: number }, [string]>(
-    "select users.id, users.name, users.admin from sessions join users on users.id = sessions.user_id where sessions.token = ?",
+  const userBySession = db.query<{ id: string; name: string; admin: number; welcomed: number }, [string]>(
+    "select users.id, users.name, users.admin, users.welcomed from sessions join users on users.id = sessions.user_id where sessions.token = ?",
   );
   const userBySubject = db.query<{ id: string }, [string]>("select id from users where subject = ?");
   const countUsers = db.query<{ n: number }, []>("select count(*) as n from users");
@@ -63,6 +66,7 @@ export function createAuth(db: Database, cfg: AuthConfig) {
     "select id, name, email, admin, created from users order by created",
   );
   const setName = db.query("update users set name = $name where id = $id");
+  const setWelcomed = db.query("update users set welcomed = 1 where id = ?");
   const setAdmin = db.query("update users set admin = $admin where id = $id");
   const countAdmins = db.query<{ n: number }, []>("select count(*) as n from users where admin = 1");
   const insertSession = db.query("insert into sessions (token, user_id, created) values ($token, $userId, $created)");
@@ -84,7 +88,7 @@ export function createAuth(db: Database, cfg: AuthConfig) {
   function userOf(req: Request): User | null {
     const t = cookieOf(req);
     const row = t ? userBySession.get(t) : null;
-    return row ? { id: row.id, name: row.name, admin: !!row.admin } : null;
+    return row ? { id: row.id, name: row.name, admin: !!row.admin, welcomed: !!row.welcomed } : null;
   }
 
   // The first account on a fresh server becomes the admin.
@@ -161,6 +165,12 @@ export function createAuth(db: Database, cfg: AuthConfig) {
       if (!name) return new Response("Enter a name.", { status: 400 });
       const userId = upsertUser(`dev|${name.toLowerCase()}`, name);
       return startSession(req, userId, `${origin(req)}${safeReturn(String(form.get("return") ?? "/"))}`);
+    }
+    if (path === "/api/auth/welcomed" && req.method === "POST") {
+      const user = userOf(req);
+      if (!user) return Response.json({ error: "Sign in first." }, { status: 401 });
+      setWelcomed.run(user.id);
+      return Response.json({ ok: true });
     }
     if (path === "/api/auth/logout" && req.method === "POST") {
       const t = cookieOf(req);

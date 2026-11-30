@@ -7,6 +7,7 @@ import { href } from "./route";
 import { usePlayers } from "./players";
 import { CampaignList } from "./Campaign";
 import { SettingsButton } from "./Display";
+import { Welcome } from "./Welcome";
 
 export function Home() {
   const { user } = useAuth();
@@ -18,6 +19,8 @@ export function Home() {
   const own = characters.filter((c) => !!user && c.owner === user.id);
   // Admins also see characters nobody plays yet, so they can hand them out.
   const loose = characters.filter((c) => user?.admin && c.owner !== user.id && !campaignOf(c.id));
+  const runs = mine.some((c) => c.dm === user?.id);
+  const welcome = !!user && !user.welcomed && (runs || own.length > 0);
 
   return (
     <div className="mx-auto flex max-w-2xl flex-col gap-4 px-4 pb-16 pt-[max(1.5rem,env(safe-area-inset-top))]">
@@ -36,6 +39,7 @@ export function Home() {
           </Btn>
         </div>
       </div>
+      {welcome && <Welcome dm={runs} player={own.length > 0} />}
       <CampaignList campaigns={mine} characters={characters} nameOf={nameOf} />
       <Card title="Your characters">
         <div className="divide-y divide-line">

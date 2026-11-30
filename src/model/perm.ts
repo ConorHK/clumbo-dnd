@@ -4,6 +4,7 @@ export interface User {
   id: string;
   name: string;
   admin: boolean;
+  welcomed?: boolean;
 }
 
 const dmOf = (u: User, campaigns: Campaign[], charId: string) =>
