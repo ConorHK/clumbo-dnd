@@ -635,7 +635,7 @@ function DmMember({ id, campaignId }: { id: string; campaignId: string }) {
   const conditions = s.effects.map((e) => e.def.name);
   return (
     <SheetProvider value={s}>
-      <div className={`px-3 py-2.5 ${open ? "bg-raised" : ""}`}>
+      <div className={`px-3 py-2.5 ${open ? "bg-accent/5" : ""}`}>
         <div className="flex items-center gap-2">
           <button type="button" onClick={() => setOpen(!open)} aria-expanded={open} className="min-w-0 flex-1 text-left">
             <span className="block truncate text-[14px] font-medium">{c.name}</span>
@@ -665,7 +665,7 @@ function DmMember({ id, campaignId }: { id: string; campaignId: string }) {
         {open && (
           <div className="mt-3 flex flex-col gap-3">
             <div className="flex flex-wrap gap-2">
-              <a href={href.sheet(c.id)} className="inline-flex h-8 items-center border border-line bg-panel px-3 text-[13px] font-medium hover:border-faint">
+              <a href={href.sheet(c.id)} className="inline-flex h-8 items-center border border-line bg-raised px-3 text-[13px] font-medium hover:border-faint">
                 Open sheet
               </a>
               <Btn onClick={() => setGiving(true)}>Give item</Btn>

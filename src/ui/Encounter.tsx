@@ -5,7 +5,7 @@ import { useMonsters } from "../model/content";
 import { mod, sign } from "../model/rules";
 import { CATALOG } from "../model/effects";
 import { uid } from "../model/db";
-import { blankMonster, enemiesFrom, playerView, statusOf, type Encounter, type Enemy, type Shown } from "../model/encounter";
+import { blankMonster, enemiesFrom, playerView, shownOf, statusOf, type Encounter, type Enemy, type Shown } from "../model/encounter";
 import { useAuth } from "../model/auth";
 import { isDm } from "../model/perm";
 import { Badge, Btn, Card, Confirm, Sheet, Switch } from "./kit";
@@ -205,6 +205,20 @@ export function EncounterPage({ campaignId, id }: { campaignId: string; id: stri
         </div>
       </Card>
 
+      <Card title="Players see">
+        <div className="divide-y divide-line">
+          {SHOWN.map((s) => (
+            <ShowRow
+              key={s.key}
+              label={s.label}
+              hint={s.hint}
+              on={shownOf(enc)[s.key]}
+              onChange={(on) => save((e) => ({ ...e, shown: { ...shownOf(e), [s.key]: on } }))}
+            />
+          ))}
+        </div>
+      </Card>
+
       {campaign.members.length > 0 && <DmParty campaign={campaign} />}
 
       {adding && (
@@ -249,9 +263,9 @@ export function EncounterPage({ campaignId, id }: { campaignId: string; id: stri
 }
 
 const SHOWN: { key: keyof Shown; label: string; hint: string }[] = [
-  { key: "status", label: "Health", hint: "Healthy, Bloodied or Near death" },
-  { key: "type", label: "Size and type", hint: "Like Small fey" },
-  { key: "weaknesses", label: "Weaknesses", hint: "Resistances, immunities and vulnerabilities" },
+  { key: "status", label: "Enemy health", hint: "Healthy, Bloodied or Near death" },
+  { key: "type", label: "Enemy size and type", hint: "Like Small fey" },
+  { key: "weaknesses", label: "Enemy weaknesses", hint: "Resistances, immunities and vulnerabilities" },
 ];
 
 function EnemyRow({ e, campaignId, onChange, onCopy, onRemove }: {
@@ -285,7 +299,7 @@ function EnemyRow({ e, campaignId, onChange, onCopy, onRemove }: {
   };
 
   return (
-    <div className={`px-3 py-2.5 ${open ? "bg-raised" : ""}`}>
+    <div className={`px-3 py-2.5 ${open ? "bg-accent/5" : ""}`}>
       <div className="flex items-center gap-2">
         <button type="button" onClick={() => setOpen(!open)} className="min-w-0 flex-1 text-left">
           <span className="flex items-center gap-1.5">
@@ -334,15 +348,6 @@ function EnemyRow({ e, campaignId, onChange, onCopy, onRemove }: {
             <h4 className="border-b border-line px-2.5 py-1.5 text-[11px] font-medium uppercase tracking-wider text-muted">Players see</h4>
             <div className="divide-y divide-line">
               <ShowRow label="This enemy" hint="Turn off to hide it until it appears" on={!e.hidden} onChange={(on) => onChange((x) => ({ ...x, hidden: !on }))} />
-              {SHOWN.map((s) => (
-                <ShowRow
-                  key={s.key}
-                  label={s.label}
-                  hint={s.hint}
-                  on={e.shown[s.key]}
-                  onChange={(on) => onChange((x) => ({ ...x, shown: { ...x.shown, [s.key]: on } }))}
-                />
-              ))}
             </div>
           </section>
 

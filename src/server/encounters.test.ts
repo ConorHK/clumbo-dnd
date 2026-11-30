@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test";
 import { Database } from "bun:sqlite";
 import { encounterStore } from "./encounters";
-import { blankMonster, enemiesFrom, statusOf, type Encounter } from "../model/encounter";
+import { blankMonster, enemiesFrom, playerView, statusOf, type Encounter } from "../model/encounter";
 import type { Campaign, Character } from "../model/types";
 import { sample } from "../model/sample";
 
@@ -95,4 +95,12 @@ test("loot comes off a defeated enemy once", async () => {
 
 test("status follows the share of hit points left", () => {
   expect([20, 10, 5, 0].map((hp) => statusOf(hp, 20))).toEqual(["Healthy", "Bloodied", "Near death", "Defeated"]);
+});
+
+test("one setting decides what players see about every enemy", () => {
+  const [x, y] = enemiesFrom(orc, 2, []);
+  const base: Encounter = { ...enc, enemies: [x!, y!] };
+  const seen = (e: Encounter) => playerView(e, []).enemies.map((v) => [!!v.status, !!v.type]);
+  expect(seen(base)).toEqual([[true, true], [true, true]]);
+  expect(seen({ ...base, shown: { status: false, type: false, weaknesses: false } })).toEqual([[false, false], [false, false]]);
 });

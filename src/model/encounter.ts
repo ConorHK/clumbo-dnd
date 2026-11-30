@@ -19,7 +19,8 @@ export interface Enemy {
   description?: string;
   // DM-only notes.
   notes?: string;
-  shown: Shown;
+  // Older encounters kept this per enemy; the encounter-wide setting wins.
+  shown?: Shown;
   // Hidden enemies stay off the player view until the DM reveals them.
   hidden?: boolean;
   loot: Item[];
@@ -39,6 +40,8 @@ export interface Encounter {
   state: "draft" | "open" | "done";
   enemies: Enemy[];
   updatedAt: number;
+  // What players see about every enemy.
+  shown?: Shown;
   // Written by players through the act route; a DM save keeps the server copy.
   marks: Mark[];
 }
@@ -76,6 +79,8 @@ export interface EncounterView {
 
 export const DEFAULT_SHOWN: Shown = { status: true, type: true, weaknesses: false };
 
+export const shownOf = (e: Encounter, x?: Enemy): Shown => e.shown ?? x?.shown ?? e.enemies.find((y) => y.shown)?.shown ?? DEFAULT_SHOWN;
+
 export function statusOf(hp: number, max: number): Status {
   if (hp <= 0) return "Defeated";
   if (hp <= max / 4) return "Near death";
@@ -108,11 +113,12 @@ export function playerView(e: Encounter, myChars: string[]): EncounterView {
       const defeated = status === "Defeated";
       const mark = e.marks.find((m) => m.enemyId === x.id && myChars.includes(m.charId));
       const v: EnemyView = { id: x.id, name: x.name, defeated, conditions: x.conditions };
-      if (x.shown.status || defeated) v.status = status;
-      if (x.shown.type) v.type = `${x.stats.size} ${x.stats.type}`;
+      const shown = shownOf(e, x);
+      if (shown.status || defeated) v.status = status;
+      if (shown.type) v.type = `${x.stats.size} ${x.stats.type}`;
       if (x.description) v.description = x.description;
-      if (x.shown.weaknesses || mark) v.weaknesses = weaknessesOf(x.stats);
-      if (mark && !x.shown.weaknesses) v.revealedBy = mark.feature;
+      if (shown.weaknesses || mark) v.weaknesses = weaknessesOf(x.stats);
+      if (mark && !shown.weaknesses) v.revealedBy = mark.feature;
       if (defeated) {
         v.loot = x.loot;
         v.gold = x.gold;
@@ -137,7 +143,6 @@ export function enemiesFrom(m: MonsterData, count: number, taken: string[]): Ene
       stats: structuredClone(m),
       hp: m.hp,
       conditions: [],
-      shown: { ...DEFAULT_SHOWN },
       loot: [],
       gold: 0,
     });
