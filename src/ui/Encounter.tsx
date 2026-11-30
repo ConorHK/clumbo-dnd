@@ -205,7 +205,7 @@ export function EncounterPage({ campaignId, id }: { campaignId: string; id: stri
         </div>
       </Card>
 
-      <Card title="Players see">
+      <Card title="Players see" tour="players-see">
         <div className="divide-y divide-line">
           {SHOWN.map((s) => (
             <ShowRow
@@ -299,7 +299,7 @@ function EnemyRow({ e, campaignId, onChange, onCopy, onRemove }: {
   };
 
   return (
-    <div className={`px-3 py-2.5 ${open ? "bg-accent/5" : ""}`}>
+    <div data-tour="enemy" className={`px-3 py-2.5 ${open ? "bg-accent/5" : ""}`}>
       <div className="flex items-center gap-2">
         <button type="button" onClick={() => setOpen(!open)} className="min-w-0 flex-1 text-left">
           <span className="flex items-center gap-1.5">

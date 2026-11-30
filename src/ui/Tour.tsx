@@ -9,10 +9,10 @@ interface Ctx {
   campaign?: string;
   character?: string;
   encounter?: string;
-  inCampaign?: boolean;
 }
 
 interface Step {
+  chapter: string;
   target: string;
   title: string;
   text: string;
@@ -27,34 +27,46 @@ const dmPage = (x: Ctx) => href.dm(x.campaign!);
 const sheet = (x: Ctx) => href.sheet(x.character!);
 const encounterPage = (x: Ctx) => href.encounter(x.campaign!, x.encounter!);
 
+const fight = (x: Ctx) => dm(x) && !!x.encounter;
+const PREP = "Before the session";
+const RUN = "Running the fight";
+const AFTER = "Between sessions";
+const READY = "Getting ready";
+const TALK = "Exploring";
+const FIGHT = "In a fight";
+const REST = "After the fight";
+
+// Each part follows one session in order, so every step leads into the next.
 const STEPS: Step[] = [
-  { when: dm, at: () => href.home, target: "campaigns", title: "Your campaigns", text: "Tap a campaign to open its DM dashboard." },
-  { when: dm, at: dmPage, open: "tab-play", target: "party", title: "Your party", text: "Tap a character to check hit points and stats." },
-  { when: dm, at: dmPage, open: "tab-play", target: "lookup", title: "Party lookup", text: "Search one stat across everyone. Try perception." },
-  { when: dm, at: dmPage, open: "tab-play", target: "encounters", title: "Encounters", text: "Plan your fights here before the session." },
-  { when: dm, at: dmPage, open: "tab-play", target: "new-encounter", title: "Build a fight", text: "Type a name, then tap New encounter." },
-  { when: (x) => dm(x) && !!x.encounter, at: encounterPage, target: "enemies", title: "Add enemies", text: "Tap Add enemies to pick monsters from the book." },
-  { when: (x) => dm(x) && !!x.encounter, at: encounterPage, target: "enc-controls", title: "Start the fight", text: "Start it and players see it on their sheets." },
-  { when: dm, at: dmPage, open: "tab-settings", target: "members", title: "Campaign settings", text: "Add characters and pick who plays each one." },
-  { when: dm, at: dmPage, open: "tab-settings", target: "effects", title: "Spell effects", text: "Play a sound and confetti when someone casts a spell." },
-  { when: dm, at: dmPage, open: "tab-settings", target: "expansions", title: "Expansions", text: "Turn on extra books for more spells and items." },
-  { when: player, at: () => href.home, target: "characters", title: "Your characters", text: "Tap a character to open the sheet." },
-  { when: player, at: sheet, target: "search", title: "Search", text: "Find any stat, spell or item. Try it." },
-  { when: player, at: sheet, target: "stats", title: "Key numbers", text: "Armor Class, speed and more. Tap Initiative to roll." },
-  { when: player, at: sheet, target: "hp", title: "Hit points", text: "Enter damage or healing here." },
-  { when: player, at: sheet, target: "abilities", title: "Abilities", text: "Tap an ability to roll a check." },
-  { when: player, at: sheet, open: "sheet-tab-skills", target: "skills", title: "Skills", text: "Tap a skill to roll it." },
-  { when: player, at: sheet, open: "sheet-tab-actions", target: "attacks", title: "Attacks", text: "Tap the buttons to roll to hit and damage." },
-  { when: player, at: sheet, target: "tabs", title: "More pages", text: "Spells, items and features live in these tabs." },
-  { when: player, at: sheet, target: "rest", title: "Rests", text: "Rest to get hit points and spell slots back." },
-  { when: (x) => player(x) && !!x.inCampaign, at: sheet, target: "campaign", title: "Campaign", text: "Go back to your campaign and party." },
-  { at: () => href.home, target: "settings", title: "Settings", text: "Change dice, text size and theme here." },
+  { chapter: PREP, when: dm, at: () => href.home, target: "campaigns", title: "Open your campaign", text: "Tap your campaign to start getting ready." },
+  { chapter: PREP, when: dm, at: dmPage, open: "tab-play", target: "party", title: "Check on the party", text: "See who is still hurt from last time." },
+  { chapter: PREP, when: dm, at: dmPage, open: "tab-play", target: "new-encounter", title: "Build tonight's fight", text: "Name it, then tap New encounter." },
+  { chapter: PREP, when: fight, at: encounterPage, target: "enemies", title: "Add the monsters", text: "Tap Add enemies and search the book, like goblin." },
+  { chapter: PREP, when: fight, at: encounterPage, target: "players-see", title: "Decide what players learn", text: "Hide enemy health or type to keep them guessing." },
+  { chapter: RUN, when: fight, at: encounterPage, target: "enc-controls", title: "Start the fight", text: "At the table, tap Start. Players get a banner." },
+  { chapter: RUN, when: fight, at: encounterPage, target: "enemy", title: "Players land a hit", text: "Enter the damage on that enemy." },
+  { chapter: RUN, when: fight, at: encounterPage, target: "party", title: "Monsters hit back", text: "Enter the damage on that character here." },
+  { chapter: RUN, when: fight, at: encounterPage, target: "lookup", title: "Need a party stat?", text: "Search everyone at once, like perception." },
+  { chapter: AFTER, when: dm, at: dmPage, open: "tab-settings", target: "members", title: "A new player joins", text: "Add their character and pick who plays it." },
+  { chapter: AFTER, when: dm, at: dmPage, open: "tab-settings", target: "expansions", title: "Using more books?", text: "Turn them on for extra spells and items." },
+  { chapter: READY, when: player, at: () => href.home, target: "characters", title: "Open your character", text: "Tap your character to get ready." },
+  { chapter: TALK, when: player, at: sheet, open: "sheet-tab-skills", target: "skills", title: "The DM asks for a check", text: "Tap the skill they name to roll it." },
+  { chapter: TALK, when: player, at: sheet, target: "search", title: "Can't find something?", text: "Search for any stat, spell or item." },
+  { chapter: FIGHT, when: player, at: sheet, target: "stats", title: "A fight starts", text: "Tap Initiative to roll for your place in line." },
+  { chapter: FIGHT, when: player, at: sheet, open: "sheet-tab-actions", target: "attacks", title: "Your turn", text: "Tap to hit. If it hits, tap damage." },
+  { chapter: FIGHT, when: player, at: sheet, target: "tabs", title: "Cast a spell or use an item", text: "Spells and items have their own tabs." },
+  { chapter: FIGHT, when: player, at: sheet, target: "hp", title: "You get hit", text: "Enter the damage here. Heal the same way." },
+  { chapter: REST, when: player, at: sheet, target: "rest", title: "Catch your breath", text: "Rest to heal and get spell slots back." },
+  { chapter: REST, when: player, at: sheet, target: "settings", title: "Rolling real dice?", text: "Switch that on in Settings." },
+  { chapter: AFTER, when: (x) => !player(x), at: () => href.home, target: "settings", title: "Rolling real dice?", text: "Switch that on in Settings." },
 ];
 
 interface State {
   ctx: Ctx;
   i: number;
   dir: 1 | -1;
+  // Steps whose control is not on the page, like an enemy row in an empty fight.
+  missing: number[];
 }
 
 let state: State | null = null;
@@ -68,12 +80,18 @@ const subscribe = (f: () => void) => {
   return () => listeners.delete(f);
 };
 
-const fits = (i: number, ctx: Ctx) => STEPS[i]!.when?.(ctx) ?? true;
+const fits = (i: number, s: State) => !s.missing.includes(i) && (STEPS[i]!.when?.(s.ctx) ?? true);
+
+function skipMissing() {
+  if (!state) return;
+  set({ ...state, missing: [...state.missing, state.i] });
+  move(state.dir);
+}
 
 function move(dir: 1 | -1) {
   if (!state) return;
   let j = state.i + dir;
-  while (j >= 0 && j < STEPS.length && !fits(j, state.ctx)) j += dir;
+  while (j >= 0 && j < STEPS.length && !fits(j, state)) j += dir;
   if (j >= STEPS.length) return endTour();
   if (j >= 0) set({ ...state, i: j, dir });
 }
@@ -105,14 +123,14 @@ async function begin(userId: string) {
   const runs = campaigns.find((c) => c.dm === userId);
   const inCamp = (id: string) => campaigns.some((c) => c.members.includes(id));
   const mine = own.find((c) => inCamp(c.id)) ?? own[0];
-  const ctx: Ctx = { campaign: runs?.id, character: mine?.id, inCampaign: !!mine && inCamp(mine.id) };
+  const ctx: Ctx = { campaign: runs?.id, character: mine?.id };
   if (runs) {
     const list = await fetch(`/api/campaigns/${encodeURIComponent(runs.id)}/encounters`)
       .then((r) => (r.ok ? (r.json() as Promise<{ encounters: Encounter[] }>) : null))
       .catch(() => null);
     ctx.encounter = list?.encounters.sort((a, b) => b.updatedAt - a.updatedAt)[0]?.id;
   }
-  set({ ctx, i: -1, dir: 1 });
+  set({ ctx, i: -1, dir: 1, missing: [] });
   move(1);
 }
 
@@ -147,7 +165,7 @@ export function TourHost() {
       const el = visible(step.target);
       if (!el) {
         if (step.open) document.querySelector<HTMLElement>(`[data-tour="${step.open}"]`)?.click();
-        if (now - start > 3000) return move(t.dir);
+        if (now - start > 2000) return skipMissing();
       } else {
         if (!scrolled) {
           el.scrollIntoView({ block: "center" });
@@ -174,7 +192,7 @@ export function TourHost() {
         set({ ...t, ctx: { ...t.ctx, encounter: decodeURIComponent(m[2]!) } });
         return move(1);
       }
-      const nextAt = STEPS.slice(t.i + 1).find((_, k) => fits(t.i + 1 + k, t.ctx))?.at?.(t.ctx);
+      const nextAt = STEPS.slice(t.i + 1).find((_, k) => fits(t.i + 1 + k, t))?.at?.(t.ctx);
       if (nextAt && location.hash === nextAt && step?.at?.(t.ctx) !== nextAt) move(1);
     };
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && endTour();
@@ -187,7 +205,7 @@ export function TourHost() {
   }, [t, step]);
 
   if (!t || !step || paused || !box) return null;
-  const shown = STEPS.map((_, k) => k).filter((k) => fits(k, t.ctx));
+  const shown = STEPS.map((_, k) => k).filter((k) => fits(k, t));
   const n = shown.indexOf(t.i) + 1;
   const last = n === shown.length;
   const z = Number(document.documentElement.style.zoom) || 1;
@@ -209,17 +227,18 @@ export function TourHost() {
         className={`${block} inset-x-0 mx-auto w-[calc(100%-32px)] max-w-sm border border-line bg-panel p-4 shadow-2xl shadow-black/40`}
         style={low ? { top: "max(1rem, env(safe-area-inset-top))" } : { bottom: "max(1rem, env(safe-area-inset-bottom))" }}
       >
-        <div className="mb-1 flex items-center justify-between text-[11px] font-medium uppercase tracking-wider text-muted">
-          <span>
+        <div className="mb-1 flex items-center justify-between text-[11px] font-medium uppercase tracking-wider">
+          <span className="text-accent">{step.chapter}</span>
+          <span className="text-muted">
             {n} of {shown.length}
           </span>
-          <button type="button" onClick={endTour} className="normal-case tracking-normal hover:text-fg">
-            Skip tour
-          </button>
         </div>
         <h3 className="text-[15px] font-semibold">{step.title}</h3>
         <p className="mt-1 text-[14px] leading-relaxed">{step.text}</p>
-        <div className="mt-3 flex justify-end gap-2">
+        <div className="mt-3 flex items-center justify-end gap-2">
+          <button type="button" onClick={endTour} className="mr-auto text-[12px] text-muted hover:text-fg">
+            Skip tour
+          </button>
           {n > 1 && (
             <Btn variant="ghost" onClick={() => move(-1)}>
               Back

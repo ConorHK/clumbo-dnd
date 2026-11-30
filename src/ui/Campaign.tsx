@@ -449,6 +449,7 @@ export function DmPage({ id }: { id: string }) {
 }
 
 function CampaignSettings({ campaign }: { campaign: Campaign }) {
+  const { user } = useAuth();
   const characters = useLiveQuery(() => liveCharacters(), []) ?? [];
   const { list: players, nameOf } = usePlayers();
   const [name, setName] = useState(campaign.name);
@@ -477,7 +478,7 @@ function CampaignSettings({ campaign }: { campaign: Campaign }) {
         </div>
       </Card>
       <PartyCard campaign={campaign} dm characters={characters} nameOf={nameOf} players={players} />
-      <SpellEffects campaign={campaign} />
+      {user?.admin && <SpellEffects campaign={campaign} />}
       <Expansions campaign={campaign} />
     </>
   );
