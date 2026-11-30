@@ -16,6 +16,7 @@ import { LevelUpButton } from "./LevelUp";
 import { EditButton } from "./EditCharacter";
 import { armorClass } from "../model/items";
 import { CharacterFace } from "./Avatar";
+import { SpellDetails } from "./Spells";
 
 export function Header({ c, s, send, editable, search }: {
   c: Character;
@@ -27,6 +28,7 @@ export function Header({ c, s, send, editable, search }: {
   const d20 = useD20();
   const initMods = useMods("initiative", "dex");
   const [rest, setRest] = useState<"short" | "long" | null>(null);
+  const [concOpen, setConcOpen] = useState(false);
   const conc = s.spells.find((x) => x.id === s.concentration);
   const dc = spellDc(c);
   const atk = spellAttack(c);
@@ -81,13 +83,24 @@ export function Header({ c, s, send, editable, search }: {
       </div>
 
       {conc && (
-        <div className="flex items-center justify-between border border-warn/30 bg-warn/10 px-3 py-2 text-[13px]">
-          <span>
-            <Term k="Concentration">Concentrating</Term> on <b className="font-semibold">{conc.name}</b>
-          </span>
-          <Btn variant="ghost" className="h-7" onClick={() => send({ t: "drop" })}>
-            Drop
-          </Btn>
+        <div className="border border-warn/30 bg-warn/10 px-3 py-2 text-[13px]">
+          <div className="flex items-center justify-between">
+            <span>
+              <Term k="Concentration">Concentrating</Term> on{" "}
+              <button
+                type="button"
+                aria-expanded={concOpen}
+                onClick={() => setConcOpen(!concOpen)}
+                className="font-semibold underline decoration-faint decoration-dotted underline-offset-2 hover:text-accent"
+              >
+                {conc.name}
+              </button>
+            </span>
+            <Btn variant="ghost" className="h-7" onClick={() => send({ t: "drop" })}>
+              Drop
+            </Btn>
+          </div>
+          {concOpen && <SpellDetails sp={conc} />}
         </div>
       )}
 

@@ -141,7 +141,7 @@ function ManageRow({ sp, on, full, daily, send }: { sp: Spell; on: boolean; full
   );
 }
 
-function SpellDetails({ sp }: { sp: Spell }) {
+export function SpellDetails({ sp }: { sp: Spell }) {
   return (
     <div className="mt-2 whitespace-pre-line bg-raised p-2.5 text-[13px] leading-relaxed text-muted">
       <div className="mb-1 text-[11px] text-faint">
