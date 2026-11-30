@@ -450,7 +450,6 @@ export function DmPage({ id }: { id: string }) {
 }
 
 function CampaignSettings({ campaign }: { campaign: Campaign }) {
-  const { user } = useAuth();
   const characters = useLiveQuery(() => liveCharacters(), []) ?? [];
   const { list: players, nameOf } = usePlayers();
   const [name, setName] = useState(campaign.name);
@@ -479,13 +478,12 @@ function CampaignSettings({ campaign }: { campaign: Campaign }) {
         </div>
       </Card>
       <PartyCard campaign={campaign} dm characters={characters} nameOf={nameOf} players={players} />
-      {user?.admin && <SpellEffects campaign={campaign} />}
       <Expansions campaign={campaign} />
     </>
   );
 }
 
-function SpellEffects({ campaign }: { campaign: Campaign }) {
+export function SpellEffects({ campaign }: { campaign: Campaign }) {
   const effects = effectsOf(campaign);
   const party = useLiveQuery(() => db.characters.bulkGet(campaign.members), [campaign.members]) ?? [];
   const known = [...new Set(party.flatMap((c) => (c && !c.deleted ? c.spells.map((sp) => sp.name) : [])))].sort();
@@ -493,8 +491,7 @@ function SpellEffects({ campaign }: { campaign: Campaign }) {
   const change = (id: string, patch: Partial<SpellEffect>) => save(effects.map((e) => (e.id === id ? { ...e, ...patch } : e)));
   return (
     <Card
-      title="Spell effects"
-      tour="effects"
+      title={`Spell effects for ${campaign.name}`}
       right={
         <Btn variant="ghost" className="h-7 text-accent" onClick={() => save([...effects, { id: uid(), spells: [], confetti: true }])}>
           New effect

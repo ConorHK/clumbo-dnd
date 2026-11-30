@@ -1,6 +1,6 @@
 import type { Database } from "bun:sqlite";
 import type { Campaign, Character } from "../model/types";
-import { inCampaign, isDm, type User } from "../model/perm";
+import { inCampaign, type User } from "../model/perm";
 
 interface Lookup {
   campaign: (id: string) => Campaign | null;
@@ -30,7 +30,7 @@ export function soundStore(db: Database, look: Lookup) {
         if (!row) return err("No sound yet.", 404);
         return new Response(new Uint8Array(row.data), { headers: { "content-type": row.type, "cache-control": "private, max-age=86400" } });
       }
-      if (!isDm(u, camp)) return err("Only the DM can change the sound.", 403);
+      if (!u.admin) return err("Only admins can change spell sounds.", 403);
       if (req.method === "PUT") {
         const type = req.headers.get("content-type") ?? "";
         if (!type.startsWith("audio/")) return err("Choose an audio file.", 400);

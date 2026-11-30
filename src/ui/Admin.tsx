@@ -8,6 +8,7 @@ import type { Campaign, Character } from "../model/types";
 import { Badge, Btn, Card } from "./kit";
 import { href } from "./route";
 import { useToast } from "./toast";
+import { SpellEffects } from "./Campaign";
 
 interface Account {
   id: string;
@@ -95,6 +96,10 @@ export function Admin() {
           ))}
         </div>
       </Card>
+
+      {live.map((c) => (
+        <SpellEffects key={c.id} campaign={c} />
+      ))}
 
       <Card title="Characters">
         <div className="divide-y divide-line">

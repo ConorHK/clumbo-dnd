@@ -122,6 +122,8 @@ const write = db.transaction((u: User, req: SyncRequest, rejected: Rejected) => 
         ok = true;
       }
     }
+    // Spell effects belong to admins; anyone else keeps the saved ones.
+    if (ok && !u.admin) body = { ...body, effects: cur?.effects, soundAt: cur?.soundAt };
     if (!ok) deny(c.id);
     else changed += campaignTable.put.run({ id: c.id, body: JSON.stringify(body), seq: bump.get()!.v }).changes;
   }
