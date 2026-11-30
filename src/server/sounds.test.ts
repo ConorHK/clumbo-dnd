@@ -10,7 +10,7 @@ const camp: Campaign = { id: "c1", name: "Keep", dm: "dm", members: ["x"], updat
 const chars = [{ id: "x", owner: "pat" }] as Character[];
 const store = soundStore(new Database(":memory:"), { campaign: (id) => (id === "c1" ? camp : null), characters: () => chars });
 const path = "/api/campaigns/c1/sound";
-const call = (u: typeof dm, method: string, body?: Uint8Array, type = "audio/mpeg") =>
+const call = (u: typeof dm, method: string, body?: Uint8Array<ArrayBuffer>, type = "audio/mpeg") =>
   store.route(new Request(`http://x${path}`, { method, body, headers: { "content-type": type } }), path, u);
 
 test("only the DM uploads, and only audio under 1 MB", async () => {
@@ -25,6 +25,15 @@ test("players in the campaign hear it and outsiders do not", async () => {
   expect(res!.headers.get("content-type")).toBe("audio/mpeg");
   expect([...new Uint8Array(await res!.arrayBuffer())]).toEqual([1, 2, 3]);
   expect((await call(out, "GET"))!.status).toBe(403);
+});
+
+test("each effect keeps its own sound beside the original one", async () => {
+  const effect = "/api/campaigns/c1/sound/e7";
+  const req = (method: string, body?: Uint8Array<ArrayBuffer>) =>
+    store.route(new Request(`http://x${effect}`, { method, body, headers: { "content-type": "audio/ogg" } }), effect, method === "GET" ? pat : dm);
+  expect((await req("PUT", new Uint8Array([9])))!.status).toBe(200);
+  expect([...new Uint8Array(await (await req("GET"))!.arrayBuffer())]).toEqual([9]);
+  expect([...new Uint8Array(await (await call(pat, "GET"))!.arrayBuffer())]).toEqual([1, 2, 3]);
 });
 
 test("the DM removes it", async () => {

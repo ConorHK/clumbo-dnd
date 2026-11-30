@@ -93,10 +93,20 @@ export interface Campaign {
   members: string[];
   // Ids of uploaded rules packs the DM switched on for this campaign.
   packs?: string[];
-  // When the DM last uploaded the fire spell sound; missing means none.
+  // Set by the first version of spell effects, which had one fire spell sound.
   soundAt?: number;
+  effects?: SpellEffect[];
   deleted?: boolean;
   updatedAt: number;
+}
+
+// Plays on the caster's screen when they cast one of these spells.
+export interface SpellEffect {
+  id: string;
+  spells: string[];
+  confetti: boolean;
+  // When the DM last uploaded this effect's sound; missing means none.
+  soundAt?: number;
 }
 
 export interface Resource {
