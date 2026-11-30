@@ -19,6 +19,7 @@ import { Expansions } from "./Expansions";
 import { CharacterFace } from "./Avatar";
 import { usePlayers, type Player } from "./players";
 import { EncountersCard } from "./Encounter";
+import { PartyLookup } from "./PartyLookup";
 
 function useSendTo() {
   const toast = useToast();
@@ -407,6 +408,7 @@ export function DmPage({ id }: { id: string }) {
         {campaign.name}
       </a>
       <h1 className="text-xl font-semibold tracking-tight">DM dashboard</h1>
+      {campaign.members.length > 0 && <PartyLookup campaign={campaign} />}
       {campaign.members.length === 0 && (
         <Card>
           <p className="px-3 py-2.5 text-[13px] text-muted">Add characters to the party on the campaign page first.</p>
@@ -578,6 +580,7 @@ export function CampaignList({ campaigns, characters, nameOf }: {
   nameOf: (id?: string) => string | undefined;
 }) {
   const [name, setName] = useState("");
+  const me = useAuth().user?.id;
   const create = async () => {
     const n = name.trim();
     if (!n) return;
@@ -594,25 +597,31 @@ export function CampaignList({ campaigns, characters, nameOf }: {
         )}
         {campaigns.map((c) => {
           const party = c.members.map((m) => characters.find((ch) => ch.id === m)).filter((ch): ch is Character => !!ch);
+          const mine = party.filter((ch) => !!me && ch.owner === me);
           return (
-            <a key={c.id} href={href.campaign(c.id)} className="block px-3 py-3 hover:bg-raised">
-              <span className="flex items-baseline justify-between gap-3">
-                <span className="truncate text-[15px] font-medium">{c.name}</span>
-                <span className="shrink-0 text-[12px] text-muted">
-                  {party.length} {party.length === 1 ? "character" : "characters"}
+            <div key={c.id} className="px-3 py-3">
+              <a href={href.campaign(c.id)} className="group block">
+                <span className="flex items-baseline justify-between gap-3">
+                  <span className="truncate text-[15px] font-medium group-hover:text-accent">{c.name}</span>
+                  <span className="shrink-0 text-[12px] text-muted">
+                    {party.length} {party.length === 1 ? "character" : "characters"}
+                  </span>
                 </span>
-              </span>
-              <span className="block text-[12px] text-muted">DM: {nameOf(c.dm) ?? (c.dm ? "Loading..." : "None yet")}</span>
-              {party.length > 0 && (
-                <span className="mt-1.5 flex flex-wrap gap-1">
-                  {party.map((ch) => (
-                    <span key={ch.id} className="bg-raised px-1.5 py-0.5 text-[11px] text-muted">
-                      {ch.name} ({ch.className} {ch.level})
-                    </span>
+                <span className="block text-[12px] text-muted">DM: {nameOf(c.dm) ?? (c.dm ? "Loading..." : "None yet")}</span>
+              </a>
+              {mine.length > 0 && (
+                <span className="mt-2 flex flex-wrap gap-1.5">
+                  {mine.map((ch) => (
+                    <a key={ch.id} href={href.sheet(ch.id)} className={`${chipBtn} inline-flex items-center gap-1.5 py-1`}>
+                      {ch.name}
+                      <span className="font-normal text-muted">
+                        {ch.className} {ch.level}
+                      </span>
+                    </a>
                   ))}
                 </span>
               )}
-            </a>
+            </div>
           );
         })}
       </div>
