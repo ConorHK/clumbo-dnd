@@ -34,7 +34,7 @@ export function SheetSearch({ index, onPick }: { index: Entry[]; onPick: (e: Ent
         type="search"
         size={1}
         value={q}
-        placeholder="Search"
+        placeholder="Search skills, spells, items and features"
         aria-label="Search"
         onChange={(e) => {
           setQ(e.target.value);
@@ -51,10 +51,10 @@ export function SheetSearch({ index, onPick }: { index: Entry[]; onPick: (e: Ent
           else return;
           e.preventDefault();
         }}
-        className="h-8 w-full border border-line bg-bg px-2 text-[13px] outline-none focus:border-accent"
+        className="h-10 w-full border border-line bg-bg px-3 text-[15px] outline-none focus:border-accent"
       />
       {open && results.length > 0 && (
-        <div className="absolute right-0 top-full z-40 mt-1 w-72 max-w-[calc(100vw-2rem)] border border-line bg-panel shadow-2xl shadow-black/30">
+        <div className="absolute inset-x-0 top-full z-40 mt-1 border border-line bg-panel shadow-2xl shadow-black/30">
           {results.map((e, n) => (
             <button
               key={`${e.key}-${e.label}`}

@@ -192,7 +192,7 @@ function CharacterSheet({ c }: { c: Character }) {
       <a
         href={!campaign ? href.home : campaign.dm === auth.user?.id ? href.dm(campaign.id) : href.campaign(campaign.id)}
         title={campaign?.name}
-        className="mb-3 block w-14 whitespace-nowrap text-center text-[12px] text-muted hover:text-fg"
+        className="mb-3 block w-[78px] whitespace-nowrap text-center text-[12px] text-muted hover:text-fg"
       >
         {campaign ? "Campaign" : "Home"}
       </a>

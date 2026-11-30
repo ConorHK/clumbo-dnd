@@ -121,6 +121,8 @@ function PartyCard({ campaign, dm, characters, nameOf, players }: {
   const setMembers = (members: string[]) => saveCampaign({ ...campaign, members }).then(() => scheduleSync());
   const player = (owner?: string) =>
     owner === user?.id ? "Yours" : nameOf(owner) ? `Played by ${nameOf(owner)}` : owner ? "Played by someone" : "No player yet";
+  const ownerOf = (id: string) => characters.find((c) => c.id === id)?.owner;
+  const ordered = [...campaign.members].sort((a, b) => Number(ownerOf(b) === user?.id) - Number(ownerOf(a) === user?.id));
   return (
     <Card
       title="Characters"
@@ -134,7 +136,7 @@ function PartyCard({ campaign, dm, characters, nameOf, players }: {
       }
     >
       <div className="divide-y divide-line">
-        {campaign.members.map((m) => (
+        {ordered.map((m) => (
           <MemberRow
             key={m}
             id={m}
@@ -175,8 +177,10 @@ function MemberRow({ id, player, players, onRemove }: {
 }) {
   const m = useMember(id);
   const toast = useToast();
+  const me = useAuth().user?.id;
   if (!m) return null;
   const { c, s } = m;
+  const mine = !!me && c.owner === me;
   const hand = async (owner: string) => {
     if (!owner || owner === c.owner) return;
     const before = c.owner;
@@ -188,20 +192,19 @@ function MemberRow({ id, player, players, onRemove }: {
     });
   };
   return (
-    <div className="flex items-center gap-3 px-3 py-2.5">
+    <div className={`flex items-center gap-3 py-2.5 pr-3 ${mine ? "border-l-2 border-accent bg-accent/5 pl-2.5" : "pl-3"}`}>
       <a href={href.sheet(c.id)} className="flex min-w-0 flex-1 items-center gap-3">
         <span className="relative flex size-10 shrink-0 overflow-hidden rounded-full bg-raised">
           <CharacterFace c={c} s={s} />
         </span>
         <span className="min-w-0 flex-1">
-          <span className="flex items-baseline justify-between gap-2">
+          <span className="flex min-w-0 items-center gap-1.5">
             <span className="truncate text-[14px] font-medium">{c.name}</span>
-            <span className="shrink-0 text-[12px] tabular-nums text-muted">
-              {s.hp}/{c.maxHp} hit points
-            </span>
+            {mine && <Badge tone="accent">Yours</Badge>}
           </span>
           <span className="block truncate text-[12px] text-muted">
-            {c.race} {c.className} {c.level} / {player(c.owner)}
+            {c.race} {c.className} {c.level} / <span className="tabular-nums">{s.hp} of {c.maxHp} hit points</span>
+            {!players && !mine && ` / ${player(c.owner)}`}
           </span>
           <span className="mt-1 block">
             <HpBar s={s} c={c} />
@@ -213,7 +216,7 @@ function MemberRow({ id, player, players, onRemove }: {
           value={c.owner ?? ""}
           onChange={(e) => hand(e.target.value)}
           aria-label={`Who plays ${c.name}`}
-          className="h-8 w-28 shrink-0 border border-line bg-bg px-1 text-[12px] outline-none focus:border-accent"
+          className="h-8 w-24 shrink-0 border border-line bg-bg px-1 text-[12px] outline-none focus:border-accent sm:w-28"
         >
           {!c.owner && <option value="">No player</option>}
           {c.owner && !players.some((p) => p.id === c.owner) && <option value={c.owner}>Loading...</option>}

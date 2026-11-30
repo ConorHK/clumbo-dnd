@@ -54,14 +54,13 @@ export function Header({ c, s, send, editable, search }: {
           </div>
           <SyncDot />
         </div>
-        <div className="flex shrink-0 flex-col items-stretch gap-2">
-          <div className="flex flex-col gap-2 sm:flex-row">
-            <Btn find="stat:shortRest" onClick={() => setRest("short")}>Short rest</Btn>
-            <Btn find="stat:longRest" onClick={() => setRest("long")}>Long rest</Btn>
-          </div>
-          {search}
+        <div className="flex shrink-0 flex-col gap-2 sm:flex-row">
+          <Btn find="stat:shortRest" onClick={() => setRest("short")}>Short rest</Btn>
+          <Btn find="stat:longRest" onClick={() => setRest("long")}>Long rest</Btn>
         </div>
       </div>
+
+      {search}
 
       <div className="grid grid-cols-3 gap-2 sm:grid-cols-6">
         <Stat label="Armor Class" value={ac.total} hint={ac.parts.join(" + ")} detail={`${ac.parts.join(" + ")} = ${ac.total}`} />
@@ -146,7 +145,7 @@ function Portrait({ c, s, send }: { c: Character; s: SheetState; send: Send }) {
         type="button"
         title="Change portrait"
         onClick={() => input.current?.click()}
-        className="group relative flex size-14 shrink-0 items-center justify-center overflow-hidden rounded-full border border-line bg-raised"
+        className="group relative flex size-[78px] shrink-0 items-center justify-center overflow-hidden rounded-full border border-line bg-raised"
       >
         <CharacterFace c={c} s={s} />
         <span className="absolute inset-x-0 bottom-0 bg-black/55 py-0.5 text-[9px] font-medium text-white opacity-0 transition-opacity group-hover:opacity-100">
