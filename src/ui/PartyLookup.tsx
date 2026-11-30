@@ -73,7 +73,7 @@ export function PartyLookup({ campaign }: { campaign: Campaign }) {
   const top = rows[0]?.v?.n;
 
   return (
-    <Card title="Party lookup">
+    <Card title="Party lookup" tour="lookup">
       <div className="flex flex-col gap-2 p-2">
         <div className="relative">
           <SearchIcon className="size-4" />

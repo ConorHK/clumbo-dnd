@@ -21,6 +21,7 @@ export function Hp({ c, s, send }: { c: Character; s: SheetState; send: Send }) 
   return (
     <Card
       find="stat:hp"
+      tour="hp"
       title={<Term k="Hit Points" />}
       right={
         <span className="flex items-center gap-3">

@@ -8,7 +8,7 @@ import { ModeTags, useD20, useMods } from "./roller";
 
 export function Abilities({ c }: { c: Character }) {
   return (
-    <Card title={<Term k="Abilities" />}>
+    <Card title={<Term k="Abilities" />} tour="abilities">
       <div className="grid grid-cols-3 [&>*:nth-child(n+4)]:border-t [&>*:not(:nth-child(3n+1))]:border-l [&>*]:border-line">
         {ABILITIES.map((a) => (
           <AbilityCell key={a.id} c={c} a={a} />
@@ -87,6 +87,7 @@ export function SavesSkills({ c, parts = "all" }: { c: Character; parts?: "all" 
       {parts !== "saves" && (
       <Card
         title={<Term k="Skills" />}
+        tour="skills"
         right={
           <span className="flex items-center gap-3 text-[11px] text-faint">
             <span className="flex items-center gap-1">

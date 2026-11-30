@@ -158,6 +158,7 @@ export function AttackCard({ c, s, send, readyOnly }: { c: Character; s: SheetSt
     <div className="flex flex-col gap-4">
       <Card
         title="Attacks"
+        tour="attacks"
         right={
           <span className="flex gap-3 text-[11px] text-faint">
             <span className="w-16 text-center">

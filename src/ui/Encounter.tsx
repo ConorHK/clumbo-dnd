@@ -42,7 +42,7 @@ export function EncountersCard({ campaign }: { campaign: Campaign }) {
     }
   };
   return (
-    <Card title="Encounters">
+    <Card title="Encounters" tour="encounters">
       <div className="divide-y divide-line">
         {list === null && <p className="px-3 py-2.5 text-[13px] text-muted">Loading encounters...</p>}
         {list && encounters.length === 0 && <p className="px-3 py-2.5 text-[13px] text-muted">Empty</p>}
@@ -56,7 +56,7 @@ export function EncountersCard({ campaign }: { campaign: Campaign }) {
           </a>
         ))}
       </div>
-      <div className="flex gap-2 border-t border-line p-2">
+      <div data-tour="new-encounter" className="flex gap-2 border-t border-line p-2">
         <input
           placeholder="New encounter name"
           value={name}
@@ -156,7 +156,7 @@ export function EncounterPage({ campaignId, id }: { campaignId: string; id: stri
         />
         <Badge tone={enc.state === "open" ? "accent" : "muted"}>{STATES[enc.state]}</Badge>
       </div>
-      <div className="flex flex-wrap gap-2">
+      <div data-tour="enc-controls" className="flex flex-wrap gap-2">
         {enc.state === "draft" && (
           <Btn variant="accent" onClick={() => setState("open", "Players can open the encounter now")}>
             Start encounter
@@ -178,6 +178,7 @@ export function EncounterPage({ campaignId, id }: { campaignId: string; id: stri
 
       <Card
         title="Enemies"
+        tour="enemies"
         right={
           <Btn variant="ghost" className="h-7 text-accent" onClick={() => setAdding(true)}>
             Add enemies

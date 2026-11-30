@@ -1,14 +1,15 @@
 import type { ReactNode } from "react";
 
-export function Card({ title, right, children, className = "", find }: {
+export function Card({ title, right, children, className = "", find, tour }: {
   title?: ReactNode;
   right?: ReactNode;
   children: ReactNode;
   className?: string;
   find?: string;
+  tour?: string;
 }) {
   return (
-    <section data-find={find} className={`border border-line bg-panel ${className}`}>
+    <section data-find={find} data-tour={tour} className={`border border-line bg-panel ${className}`}>
       {title && (
         <header className="flex h-10 items-center justify-between gap-2 border-b border-line px-3">
           <h2 className="text-[11px] font-medium uppercase tracking-wider text-muted">{title}</h2>
@@ -151,7 +152,7 @@ export function Sheet({ open, onClose, title, children, wide, right }: {
 }) {
   if (!open) return null;
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/60 sm:items-center" onClick={onClose}>
+    <div data-modal className="fixed inset-0 z-50 flex items-end justify-center bg-black/60 sm:items-center" onClick={onClose}>
       <div
         className={`max-h-[calc(92dvh/var(--zoom,1))] w-full overflow-y-auto border border-line bg-panel px-4 pb-[max(1rem,env(safe-area-inset-bottom))] ${
           wide ? "max-w-2xl" : "max-w-md"

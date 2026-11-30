@@ -2,6 +2,7 @@ import { useState, type ReactNode } from "react";
 import { TEXT_SIZES, applyTextSize, applyTheme, loadTextSize, loadTheme, type Theme } from "./theme";
 import { setAppRolls, useAppRolls } from "./dicePref";
 import { Btn, Sheet, chipBtn } from "./kit";
+import { startTour } from "./Tour";
 
 function Choices<T extends string | number>({ value, options, onChange, label }: {
   value: T;
@@ -83,6 +84,17 @@ function SettingsPanel({ onClose }: { onClose: () => void }) {
             }}
           />
         </Setting>
+        <Setting title="Tour" hint="See where everything is, step by step.">
+          <Btn
+            className="self-start"
+            onClick={() => {
+              onClose();
+              void startTour();
+            }}
+          >
+            Take the tour
+          </Btn>
+        </Setting>
       </div>
       <div className="mt-4 flex justify-end">
         <Btn variant="accent" onClick={onClose}>
@@ -100,6 +112,7 @@ export function SettingsButton({ chip }: { chip?: boolean }) {
     <>
       <button
         type="button"
+        data-tour="settings"
         onClick={() => setOpen(true)}
         className={
           chip

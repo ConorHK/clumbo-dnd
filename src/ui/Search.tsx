@@ -29,7 +29,7 @@ export function SheetSearch({ index, onPick }: { index: Entry[]; onPick: (e: Ent
   };
 
   return (
-    <div className="relative w-full">
+    <div data-tour="search" className="relative w-full">
       <SearchIcon className="size-[18px]" />
       <input
         ref={input}

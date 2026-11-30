@@ -54,7 +54,7 @@ export function Header({ c, s, send, editable, search }: {
           </div>
           <SyncDot />
         </div>
-        <div className="flex shrink-0 flex-col gap-2 sm:flex-row">
+        <div data-tour="rest" className="flex shrink-0 flex-col gap-2 sm:flex-row">
           <Btn find="stat:shortRest" onClick={() => setRest("short")}>Short rest</Btn>
           <Btn find="stat:longRest" onClick={() => setRest("long")}>Long rest</Btn>
         </div>
@@ -62,7 +62,7 @@ export function Header({ c, s, send, editable, search }: {
 
       {search}
 
-      <div className="grid grid-cols-3 gap-2 sm:grid-cols-6">
+      <div data-tour="stats" className="grid grid-cols-3 gap-2 sm:grid-cols-6">
         <Stat label="Armor Class" value={ac.total} hint={ac.parts.join(" + ")} detail={`${ac.parts.join(" + ")} = ${ac.total}`} />
         <Stat
           label="Initiative"

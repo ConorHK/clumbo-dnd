@@ -68,6 +68,7 @@ export function Expansions({ campaign }: { campaign: Campaign }) {
   return (
     <Card
       title="Expansions"
+      tour="expansions"
       right={
         <Btn variant="ghost" className="h-7 text-accent" disabled={busy} onClick={() => input.current?.click()}>
           {busy ? "Uploading..." : "Upload pack"}

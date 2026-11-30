@@ -6,6 +6,7 @@ import { derive, describe } from "../model/reduce";
 import type { Character, Ev } from "../model/types";
 import { ToastHost, useToast } from "./toast";
 import { TipHost } from "./tips";
+import { TourHost } from "./Tour";
 import { SheetProvider } from "./roller";
 import { Header } from "./Header";
 import { Hp, Inspiration } from "./Hp";
@@ -55,6 +56,7 @@ export function App() {
   return (
     <ToastHost>
       <RefusedNotice />
+      <TourHost />
       <TipHost>
         {route.page === "sheet" ? (
           <SheetById id={route.id} />
@@ -194,6 +196,7 @@ function CharacterSheet({ c }: { c: Character }) {
       <a
         href={!campaign ? href.home : campaign.dm === auth.user?.id ? href.dm(campaign.id) : href.campaign(campaign.id)}
         title={campaign?.name}
+        data-tour="campaign"
         className="mb-3 block w-[78px] whitespace-nowrap text-center text-[12px] text-muted hover:text-fg"
       >
         {campaign ? "Campaign" : "Home"}
@@ -225,7 +228,7 @@ function CharacterSheet({ c }: { c: Character }) {
           <SavesSkills c={c} parts="skills" />
         </aside>
         <main ref={mainRef} className="min-w-0" style={hold ? { minHeight: hold } : undefined}>
-          <nav className="sticky top-0 z-30 -mx-4 mb-3 hidden border-b border-line bg-bg/90 px-4 backdrop-blur lg:mx-0 lg:flex lg:px-0">
+          <nav data-tour="tabs" className="sticky top-0 z-30 -mx-4 mb-3 hidden border-b border-line bg-bg/90 px-4 backdrop-blur lg:mx-0 lg:flex lg:px-0">
             {TABS.filter((t) => !("mobileOnly" in t)).map((t) => (
               <TabButton key={t.id} active={tab === t.id} onClick={() => switchTab(t.id)}>
                 {t.label}
@@ -235,10 +238,11 @@ function CharacterSheet({ c }: { c: Character }) {
           {panel(tab === "skills" ? "skills" : tab)}
         </main>
       </div>
-      <nav className="fixed inset-x-0 bottom-0 z-30 flex border-t border-line bg-panel/95 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden">
+      <nav data-tour="tabs" className="fixed inset-x-0 bottom-0 z-30 flex border-t border-line bg-panel/95 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden">
         {TABS.map((t) => (
           <button
             key={t.id}
+            data-tour={`sheet-tab-${t.id}`}
             type="button"
             onClick={() => switchTab(t.id)}
             className={`flex-1 py-3 text-xs font-medium ${tab === t.id ? "text-fg" : "text-faint"}`}

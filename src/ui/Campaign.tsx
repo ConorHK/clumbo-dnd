@@ -127,6 +127,7 @@ function PartyCard({ campaign, dm, characters, nameOf, players }: {
   return (
     <Card
       title="Characters"
+      tour="members"
       right={
         <span className="flex gap-1.5">
           <a href={href.create(campaign.id)} className={chipBtn} title="Create a character">
@@ -418,6 +419,7 @@ export function DmPage({ id }: { id: string }) {
           <button
             key={t}
             type="button"
+            data-tour={`tab-${t}`}
             onClick={() => setTab(t)}
             className={`-mb-px border-b-2 px-3 py-2 text-[13px] font-medium ${tab === t ? "border-accent text-fg" : "border-transparent text-muted hover:text-fg"}`}
           >
@@ -490,6 +492,7 @@ function SpellEffects({ campaign }: { campaign: Campaign }) {
   return (
     <Card
       title="Spell effects"
+      tour="effects"
       right={
         <Btn variant="ghost" className="h-7 text-accent" onClick={() => save([...effects, { id: uid(), spells: [], confetti: true }])}>
           New effect
@@ -604,7 +607,7 @@ function EffectRow({ campaign, e, known, onChange, onRemove }: {
 // The party as compact rows, the same shape as enemy rows in an encounter.
 export function DmParty({ campaign }: { campaign: Campaign }) {
   return (
-    <Card title="Party">
+    <Card title="Party" tour="party">
       <div className="divide-y divide-line">
         {campaign.members.map((m) => (
           <DmMember key={m} id={m} campaignId={campaign.id} />
@@ -779,7 +782,7 @@ export function CampaignList({ campaigns, characters, nameOf }: {
     location.hash = href.campaign(id);
   };
   return (
-    <Card title="Your campaigns">
+    <Card title="Your campaigns" tour="campaigns">
       <div className="divide-y divide-line">
         {campaigns.length === 0 && (
           <p className="px-3 py-3 text-[13px] text-muted">You are not in a campaign yet. Ask your DM to add you.</p>
