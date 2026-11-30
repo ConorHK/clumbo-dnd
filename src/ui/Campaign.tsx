@@ -192,7 +192,7 @@ function MemberRow({ id, player, players, onRemove }: {
     });
   };
   return (
-    <div className={`flex items-center gap-3 py-2.5 pr-3 ${mine ? "border-l-2 border-accent bg-accent/5 pl-2.5" : "pl-3"}`}>
+    <div className="flex items-center gap-3 px-3 py-2.5">
       <a href={href.sheet(c.id)} className="flex min-w-0 flex-1 items-center gap-3">
         <span className="relative flex size-10 shrink-0 overflow-hidden rounded-full bg-raised">
           <CharacterFace c={c} s={s} />
@@ -203,7 +203,7 @@ function MemberRow({ id, player, players, onRemove }: {
             {mine && <Badge tone="accent">Yours</Badge>}
           </span>
           <span className="block truncate text-[12px] text-muted">
-            {c.race} {c.className} {c.level} / <span className="tabular-nums">{s.hp} of {c.maxHp} hit points</span>
+            {c.race} {c.className} {c.level}
             {!players && !mine && ` / ${player(c.owner)}`}
           </span>
           <span className="mt-1 block">
@@ -430,7 +430,7 @@ export function DmPage({ id }: { id: string }) {
   );
 }
 
-function DmMember({ id, campaignId }: { id: string; campaignId: string }) {
+export function DmMember({ id, campaignId }: { id: string; campaignId: string }) {
   const m = useMember(id);
   const sendTo = useSendTo();
   const [amount, setAmount] = useState("");

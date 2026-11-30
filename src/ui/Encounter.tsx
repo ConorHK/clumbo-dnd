@@ -11,7 +11,8 @@ import { isDm } from "../model/perm";
 import { Badge, Btn, Card, Confirm, Sheet, Switch } from "./kit";
 import { useRoll, useToast } from "./toast";
 import { href } from "./route";
-import { ItemPicker, Page, useCampaign } from "./Campaign";
+import { DmMember, ItemPicker, Page, useCampaign } from "./Campaign";
+import { PartyLookup } from "./PartyLookup";
 import { ItemName } from "./Inventory";
 import { EnemyCard, StatusBadge } from "./EnemyCard";
 import { deleteEncounter, updateEncounter, useEncounters } from "./encounters";
@@ -202,6 +203,18 @@ export function EncounterPage({ campaignId, id }: { campaignId: string; id: stri
         </div>
       </Card>
 
+      {campaign.members.length > 0 && (
+        <>
+          <h2 className="mt-2 text-[11px] font-medium uppercase tracking-wider text-muted">Party</h2>
+          <PartyLookup campaign={campaign} />
+          <div className="grid gap-4 md:grid-cols-2">
+            {campaign.members.map((m) => (
+              <DmMember key={m} id={m} campaignId={campaign.id} />
+            ))}
+          </div>
+        </>
+      )}
+
       {adding && (
         <MonsterPicker
           campaign={campaign}
@@ -280,7 +293,7 @@ function EnemyRow({ e, campaignId, onChange, onCopy, onRemove }: {
   };
 
   return (
-    <div className="px-3 py-2.5">
+    <div className={`px-3 py-2.5 ${open ? "bg-raised" : ""}`}>
       <div className="flex items-center gap-2">
         <button type="button" onClick={() => setOpen(!open)} className="min-w-0 flex-1 text-left">
           <span className="flex items-center gap-1.5">
@@ -325,7 +338,7 @@ function EnemyRow({ e, campaignId, onChange, onCopy, onRemove }: {
             </Btn>
           </div>
 
-          <section className="border border-line">
+          <section className="border border-line bg-panel">
             <h4 className="border-b border-line px-2.5 py-1.5 text-[11px] font-medium uppercase tracking-wider text-muted">Players see</h4>
             <div className="divide-y divide-line">
               <ShowRow label="This enemy" hint="Turn off to hide it until it appears" on={!e.hidden} onChange={(on) => onChange((x) => ({ ...x, hidden: !on }))} />
@@ -365,7 +378,7 @@ function EnemyRow({ e, campaignId, onChange, onCopy, onRemove }: {
             </select>
           </div>
 
-          <section className="border border-line">
+          <section className="border border-line bg-panel">
             <header className="flex items-center justify-between border-b border-line px-2.5 py-1">
               <h4 className="text-[11px] font-medium uppercase tracking-wider text-muted">Loot</h4>
               <Btn variant="ghost" className="h-7 text-accent" onClick={() => setLooting(true)}>
@@ -487,7 +500,7 @@ export function StatBlock({ name, m }: { name: string; m: MonsterData }) {
     ["Legendary actions", m.legendary],
   ];
   return (
-    <section className="flex flex-col gap-2 border border-line p-2.5">
+    <section className="flex flex-col gap-2 border border-line bg-panel p-2.5">
       <p className="text-[12px] capitalize text-muted">
         {m.size} {m.type}
         {m.alignment && `, ${m.alignment}`} / Challenge {crText(m.cr)}
