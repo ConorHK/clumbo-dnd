@@ -94,9 +94,6 @@ export function Expansions({ campaign }: { campaign: Campaign }) {
         ))}
       </div>
       {viewing && <PackContents id={viewing.id} name={viewing.name} onClose={() => setViewing(null)} />}
-      <a href="/packs/template.json" download className="block border-t border-line px-3 py-2 text-[12px] text-accent hover:bg-raised">
-        Download a pack template
-      </a>
     </Card>
   );
 }

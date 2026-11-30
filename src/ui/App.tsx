@@ -190,7 +190,7 @@ function CharacterSheet({ c }: { c: Character }) {
     <SheetProvider value={s}>
     <div className="mx-auto max-w-6xl px-4 2xl:max-w-[1600px] pb-28 pt-[max(1rem,env(safe-area-inset-top))] lg:pb-10">
       <a
-        href={campaign ? href.campaign(campaign.id) : href.home}
+        href={!campaign ? href.home : campaign.dm === auth.user?.id ? href.dm(campaign.id) : href.campaign(campaign.id)}
         title={campaign?.name}
         className="mb-3 block w-14 whitespace-nowrap text-center text-[12px] text-muted hover:text-fg"
       >

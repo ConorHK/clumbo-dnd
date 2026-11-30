@@ -600,7 +600,7 @@ export function CampaignList({ campaigns, characters, nameOf }: {
           const mine = party.filter((ch) => !!me && ch.owner === me);
           return (
             <div key={c.id} className="px-3 py-3">
-              <a href={href.campaign(c.id)} className="group block">
+              <a href={me && c.dm === me ? href.dm(c.id) : href.campaign(c.id)} className="group block">
                 <span className="flex items-baseline justify-between gap-3">
                   <span className="truncate text-[15px] font-medium group-hover:text-accent">{c.name}</span>
                   <span className="shrink-0 text-[12px] text-muted">
