@@ -167,3 +167,6 @@ export const blankMonster = (): MonsterData => ({
   traits: [],
   actions: [],
 });
+
+// Drops the average before rolled dice, so "5 (1d6 + 2)" reads "1d6 + 2".
+export const diceOnly = (text: string) => text.replace(/\b\d+ \((\d+d\d+(?: ?[+-] ?\d+)?)\)/g, "$1");

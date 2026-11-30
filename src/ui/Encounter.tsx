@@ -5,7 +5,7 @@ import { useMonsters } from "../model/content";
 import { mod, sign } from "../model/rules";
 import { CATALOG } from "../model/effects";
 import { uid } from "../model/db";
-import { blankMonster, enemiesFrom, playerView, shownOf, statusOf, type Encounter, type Enemy, type Shown } from "../model/encounter";
+import { blankMonster, diceOnly, enemiesFrom, playerView, shownOf, statusOf, type Encounter, type Enemy, type Shown } from "../model/encounter";
 import { useAuth } from "../model/auth";
 import { isDm } from "../model/perm";
 import { Badge, Btn, Card, Confirm, Sheet, Switch } from "./kit";
@@ -456,7 +456,7 @@ function BlockRow({ who, b }: { who: string; b: MonsterBlock }) {
     <div className="py-1">
       <p className="text-[12px]">
         <span className="font-semibold">{b.name}. </span>
-        <span className="text-muted">{b.text}</span>
+        <span className="text-muted">{diceOnly(b.text)}</span>
       </p>
       {(hit || dice.length > 0) && (
         <div className="mt-1 flex flex-wrap gap-1.5">

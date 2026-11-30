@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test";
 import { Database } from "bun:sqlite";
 import { encounterStore } from "./encounters";
-import { blankMonster, enemiesFrom, playerView, statusOf, type Encounter } from "../model/encounter";
+import { blankMonster, diceOnly, enemiesFrom, playerView, statusOf, type Encounter } from "../model/encounter";
 import type { Campaign, Character } from "../model/types";
 import { sample } from "../model/sample";
 
@@ -103,4 +103,9 @@ test("one setting decides what players see about every enemy", () => {
   const seen = (e: Encounter) => playerView(e, []).enemies.map((v) => [!!v.status, !!v.type]);
   expect(seen(base)).toEqual([[true, true], [true, true]]);
   expect(seen({ ...base, shown: { status: false, type: false, weaknesses: false } })).toEqual([[false, false], [false, false]]);
+});
+
+test("monster actions show dice, not averages", () => {
+  const text = "Melee Attack Roll: +4, reach 5 ft. Hit: 5 (1d6 + 2) Slashing damage, plus 2 (1d4) Slashing damage if the attack roll had Advantage.";
+  expect(diceOnly(text)).toBe("Melee Attack Roll: +4, reach 5 ft. Hit: 1d6 + 2 Slashing damage, plus 1d4 Slashing damage if the attack roll had Advantage.");
 });
