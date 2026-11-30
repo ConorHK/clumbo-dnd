@@ -26,48 +26,36 @@ const player = (x: Ctx) => !!x.character;
 const dmPage = (x: Ctx) => href.dm(x.campaign!);
 const sheet = (x: Ctx) => href.sheet(x.character!);
 const encounterPage = (x: Ctx) => href.encounter(x.campaign!, x.encounter!);
-
 const fight = (x: Ctx) => dm(x) && !!x.encounter;
-const PREP = "Before the session";
-const RUN = "Running the fight";
-const AFTER = "Between sessions";
-const READY = "Getting ready";
-const TALK = "Exploring";
-const FIGHT = "In a fight";
-const REST = "After the fight";
+const RUN = "Running your campaign";
+const PLAY = "Playing your character";
 
-// Each part follows one session in order, so every step leads into the next.
+// The main path only, in page order; settings explain themselves.
 const STEPS: Step[] = [
-  { chapter: PREP, when: dm, at: () => href.home, target: "campaigns", title: "Open your campaign", text: "Tap your campaign to start getting ready." },
-  { chapter: PREP, when: dm, at: dmPage, open: "tab-play", target: "party", title: "Check on the party", text: "See who is still hurt from last time." },
-  { chapter: PREP, when: dm, at: dmPage, open: "tab-play", target: "new-encounter", title: "Build tonight's fight", text: "Name it, then tap New encounter." },
-  { chapter: PREP, when: fight, at: encounterPage, target: "enemies", title: "Add the monsters", text: "Tap Add enemies and search the book, like goblin." },
-  { chapter: PREP, when: fight, at: encounterPage, target: "players-see", title: "Decide what players learn", text: "Hide enemy health or type to keep them guessing." },
-  { chapter: RUN, when: fight, at: encounterPage, target: "enc-controls", title: "Start the fight", text: "At the table, tap Start. Players get a banner." },
-  { chapter: RUN, when: fight, at: encounterPage, target: "enemy", title: "Players land a hit", text: "Enter the damage on that enemy." },
-  { chapter: RUN, when: fight, at: encounterPage, target: "party", title: "Monsters hit back", text: "Enter the damage on that character here." },
-  { chapter: RUN, when: fight, at: encounterPage, target: "lookup", title: "Need a party stat?", text: "Search everyone at once, like perception." },
-  { chapter: AFTER, when: dm, at: dmPage, open: "tab-settings", target: "members", title: "A new player joins", text: "Add their character and pick who plays it." },
-  { chapter: AFTER, when: dm, at: dmPage, open: "tab-settings", target: "expansions", title: "Using more books?", text: "Turn them on for extra spells and items." },
-  { chapter: READY, when: player, at: () => href.home, target: "characters", title: "Open your character", text: "Tap your character to get ready." },
-  { chapter: TALK, when: player, at: sheet, open: "sheet-tab-skills", target: "skills", title: "The DM asks for a check", text: "Tap the skill they name to roll it." },
-  { chapter: TALK, when: player, at: sheet, target: "search", title: "Can't find something?", text: "Search for any stat, spell or item." },
-  { chapter: FIGHT, when: player, at: sheet, target: "stats", title: "A fight starts", text: "Tap Initiative to roll for your place in line." },
-  { chapter: FIGHT, when: player, at: sheet, open: "sheet-tab-actions", target: "attacks", title: "Your turn", text: "Tap to hit. If it hits, tap damage." },
-  { chapter: FIGHT, when: player, at: sheet, target: "tabs", title: "Cast a spell or use an item", text: "Spells and items have their own tabs." },
-  { chapter: FIGHT, when: player, at: sheet, target: "hp", title: "You get hit", text: "Enter the damage here. Heal the same way." },
-  { chapter: REST, when: player, at: sheet, target: "rest", title: "Catch your breath", text: "Rest to heal and get spell slots back." },
-  { chapter: REST, when: player, at: sheet, target: "settings", title: "Rolling real dice?", text: "Switch that on in Settings." },
-  { chapter: AFTER, when: (x) => !player(x), at: () => href.home, target: "settings", title: "Rolling real dice?", text: "Switch that on in Settings." },
+  { chapter: RUN, when: dm, at: () => href.home, target: "campaigns", title: "Open your campaign", text: "Tap your campaign to start." },
+  { chapter: RUN, when: dm, at: dmPage, open: "tab-play", target: "party", title: "Your party", text: "Everyone's health at a glance. Enter damage here." },
+  { chapter: RUN, when: dm, at: dmPage, open: "tab-play", target: "new-encounter", title: "Build a fight", text: "Name it, then tap New encounter." },
+  { chapter: RUN, when: fight, at: encounterPage, target: "enc-controls", title: "Your fight", text: "Start it at the table once the monsters are in." },
+  { chapter: RUN, when: fight, at: encounterPage, target: "enemies", title: "Add the monsters", text: "Tap Add enemies and search the book, like goblin." },
+  { chapter: PLAY, when: player, at: () => href.home, target: "characters", title: "Open your character", text: "Tap your character to open the sheet." },
+  { chapter: PLAY, when: player, at: sheet, target: "search", title: "Find anything", text: "Search any stat, spell or item." },
+  { chapter: PLAY, when: player, at: sheet, target: "hp", title: "Your health", text: "Track damage and healing here." },
+  { chapter: PLAY, when: player, at: sheet, target: "abilities", title: "Roll checks", text: "Tap an ability or skill to roll it." },
+  { chapter: PLAY, when: player, at: sheet, target: "tabs", title: "Take actions", text: "Attacks, spells and items live in these tabs." },
 ];
 
 interface State {
   ctx: Ctx;
-  i: number;
+  // Step indexes in visiting order; each page's run is sorted top to bottom on arrival.
+  order: number[];
+  pos: number;
   dir: 1 | -1;
   // Steps whose control is not on the page, like an enemy row in an empty fight.
   missing: number[];
+  sorted: string[];
 }
+
+const stepAt = (s: State) => s.order[s.pos]!;
 
 let state: State | null = null;
 const listeners = new Set<() => void>();
@@ -84,16 +72,42 @@ const fits = (i: number, s: State) => !s.missing.includes(i) && (STEPS[i]!.when?
 
 function skipMissing() {
   if (!state) return;
-  set({ ...state, missing: [...state.missing, state.i] });
+  set({ ...state, missing: [...state.missing, stepAt(state)] });
   move(state.dir);
 }
 
 function move(dir: 1 | -1) {
   if (!state) return;
-  let j = state.i + dir;
-  while (j >= 0 && j < STEPS.length && !fits(j, state)) j += dir;
-  if (j >= STEPS.length) return endTour();
-  if (j >= 0) set({ ...state, i: j, dir });
+  let p = state.pos + dir;
+  while (p >= 0 && p < state.order.length && !fits(state.order[p]!, state)) p += dir;
+  if (p >= state.order.length) return endTour();
+  if (p >= 0) set({ ...state, pos: p, dir });
+}
+
+// Fixed bars, like the phone tab bar, sit at the bottom whatever the scroll.
+function placeOf(target: string) {
+  const el = visible(target);
+  if (!el) return [Infinity, 0];
+  const r = el.getBoundingClientRect();
+  if (getComputedStyle(el).position === "fixed") return [Infinity - 1, r.left];
+  return [Math.round((r.top + window.scrollY) / 8), r.left];
+}
+
+// Reorders this page's steps by where their controls sit, then starts at the top.
+function sortPage(page: string) {
+  const s = state;
+  if (!s || s.sorted.includes(page)) return;
+  const pageOf = (p: number) => STEPS[s.order[p]!]!.at?.(s.ctx);
+  let a = s.pos;
+  let b = s.pos;
+  while (a > 0 && pageOf(a - 1) === page) a--;
+  while (b < s.order.length - 1 && pageOf(b + 1) === page) b++;
+  const place = new Map(s.order.slice(a, b + 1).map((i) => [i, placeOf(STEPS[i]!.target)]));
+  const run = [...place.keys()].sort((x, y) => place.get(x)![0]! - place.get(y)![0]! || place.get(x)![1]! - place.get(y)![1]!);
+  const order = [...s.order.slice(0, a), ...run, ...s.order.slice(b + 1)];
+  let pos = s.dir === 1 ? a : b;
+  while (pos >= a && pos <= b && !fits(order[pos]!, s)) pos += s.dir;
+  set({ ...s, order, pos, sorted: [...s.sorted, page] });
 }
 
 export function endTour() {
@@ -130,7 +144,7 @@ async function begin(userId: string) {
       .catch(() => null);
     ctx.encounter = list?.encounters.sort((a, b) => b.updatedAt - a.updatedAt)[0]?.id;
   }
-  set({ ctx, i: -1, dir: 1, missing: [] });
+  set({ ctx, order: STEPS.map((_, k) => k), pos: -1, dir: 1, missing: [], sorted: [] });
   move(1);
 }
 
@@ -151,7 +165,8 @@ export function TourHost() {
   const t = useSyncExternalStore(subscribe, () => state);
   const [box, setBox] = useState<Box | null>(null);
   const [paused, setPaused] = useState(false);
-  const step = t ? STEPS[t.i] : undefined;
+  const index = t && t.pos >= 0 ? stepAt(t) : -1;
+  const step = STEPS[index];
 
   useEffect(() => {
     if (!t || !step) return;
@@ -167,6 +182,7 @@ export function TourHost() {
         if (step.open) document.querySelector<HTMLElement>(`[data-tour="${step.open}"]`)?.click();
         if (now - start > 2000) return skipMissing();
       } else {
+        if (want) sortPage(want);
         if (!scrolled) {
           el.scrollIntoView({ block: "center" });
           scrolled = true;
@@ -181,7 +197,7 @@ export function TourHost() {
     };
     raf = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(raf);
-  }, [t?.i, t?.ctx]);
+  }, [index, t?.ctx]);
 
   useEffect(() => {
     if (!t) return;
@@ -192,7 +208,8 @@ export function TourHost() {
         set({ ...t, ctx: { ...t.ctx, encounter: decodeURIComponent(m[2]!) } });
         return move(1);
       }
-      const nextAt = STEPS.slice(t.i + 1).find((_, k) => fits(t.i + 1 + k, t))?.at?.(t.ctx);
+      const nextIndex = t.order.slice(t.pos + 1).find((k) => fits(k, t));
+      const nextAt = nextIndex === undefined ? undefined : STEPS[nextIndex]!.at?.(t.ctx);
       if (nextAt && location.hash === nextAt && step?.at?.(t.ctx) !== nextAt) move(1);
     };
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && endTour();
@@ -205,8 +222,8 @@ export function TourHost() {
   }, [t, step]);
 
   if (!t || !step || paused || !box) return null;
-  const shown = STEPS.map((_, k) => k).filter((k) => fits(k, t));
-  const n = shown.indexOf(t.i) + 1;
+  const shown = t.order.filter((k) => fits(k, t));
+  const n = shown.indexOf(index) + 1;
   const last = n === shown.length;
   const z = Number(document.documentElement.style.zoom) || 1;
   const vh = window.innerHeight / z;
