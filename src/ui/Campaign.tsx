@@ -51,7 +51,7 @@ export function useCampaign(id: string) {
 
 export function Page({ children }: { children: ReactNode }) {
   return (
-    <div className="mx-auto flex max-w-5xl flex-col gap-4 px-4 pb-16 pt-[max(1.5rem,env(safe-area-inset-top))]">{children}</div>
+    <div data-tour="page" className="mx-auto flex max-w-5xl flex-col gap-4 px-4 pb-16 pt-[max(1.5rem,env(safe-area-inset-top))]">{children}</div>
   );
 }
 

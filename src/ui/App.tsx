@@ -58,6 +58,7 @@ export function App() {
       <RefusedNotice />
       <TourHost />
       <TipHost>
+        <div key={JSON.stringify(route)} className="page-in">
         {route.page === "sheet" ? (
           <SheetById id={route.id} />
         ) : route.page === "campaign" ? (
@@ -73,6 +74,7 @@ export function App() {
         ) : (
           <Home />
         )}
+        </div>
       </TipHost>
     </ToastHost>
   );
@@ -192,7 +194,7 @@ function CharacterSheet({ c }: { c: Character }) {
 
   return (
     <SheetProvider value={s}>
-    <div className="mx-auto max-w-6xl px-4 2xl:max-w-[1600px] pb-28 pt-[max(1rem,env(safe-area-inset-top))] lg:pb-10">
+    <div data-tour="page" className="mx-auto max-w-6xl px-4 2xl:max-w-[1600px] pb-28 pt-[max(1rem,env(safe-area-inset-top))] lg:pb-10">
       <a
         href={!campaign ? href.home : campaign.dm === auth.user?.id ? href.dm(campaign.id) : href.campaign(campaign.id)}
         title={campaign?.name}

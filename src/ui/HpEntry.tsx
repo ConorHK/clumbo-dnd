@@ -3,10 +3,10 @@ import { Btn } from "./kit";
 
 export type HpKind = "damage" | "heal" | "temp";
 
-const KINDS: { kind: HpKind; label: string; hint: string; variant: "danger" | "ok" | "solid" }[] = [
-  { kind: "damage", label: "Damage", hint: "Damage taken", variant: "danger" },
-  { kind: "heal", label: "Heal", hint: "Hit points healed", variant: "ok" },
-  { kind: "temp", label: "Temp HP", hint: "Temporary hit points", variant: "solid" },
+const KINDS: { kind: HpKind; label: string; short: string; hint: string; variant: "danger" | "ok" | "solid" }[] = [
+  { kind: "damage", label: "Damage", short: "Damage", hint: "Damage taken", variant: "danger" },
+  { kind: "heal", label: "Heal", short: "Healing", hint: "Hit points healed", variant: "ok" },
+  { kind: "temp", label: "Temp HP", short: "Temp HP", hint: "Temporary hit points", variant: "solid" },
 ];
 
 // Damage and Heal open a number box in place; the buttons then become Confirm and Cancel.
@@ -43,7 +43,7 @@ export function HpEntry({ onApply, temp, wide }: { onApply: (kind: HpKind, n: nu
         autoFocus
         inputMode="numeric"
         aria-label={open.hint}
-        placeholder={open.hint}
+        placeholder={open.short}
         value={value}
         onChange={(e) => setValue(e.target.value.replace(/\D/g, ""))}
         onKeyDown={(e) => {

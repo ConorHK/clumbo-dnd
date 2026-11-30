@@ -18,7 +18,18 @@ interface Step {
   text: string;
   at?: (x: Ctx) => string | undefined;
   when?: (x: Ctx) => boolean;
+  // A control to click when the target is hidden, like a tab or the Add enemies button.
   open?: string;
+  // The whole page, shown first so the reader sees what the page is for.
+  overview?: boolean;
+  // Stays right after the step before it when a page's steps are sorted by position.
+  follows?: boolean;
+  // Typed into the target's box to show how it works.
+  type?: string;
+  // Moves on once the reader closes what the step points at, like the monster book.
+  doneWhenGone?: boolean;
+  // Closes an open pop-up first, so the page behind it shows.
+  closePopup?: boolean;
 }
 
 const dm = (x: Ctx) => !!x.campaign;
@@ -27,17 +38,26 @@ const dmPage = (x: Ctx) => href.dm(x.campaign!);
 const sheet = (x: Ctx) => href.sheet(x.character!);
 const encounterPage = (x: Ctx) => href.encounter(x.campaign!, x.encounter!);
 const fight = (x: Ctx) => dm(x) && !!x.encounter;
+const home = () => href.home;
 const RUN = "Running your campaign";
 const PLAY = "Playing your character";
 
-// The main path only, in page order; settings explain themselves.
+// The main path only; each page opens with an overview, then its parts top to bottom.
 const STEPS: Step[] = [
-  { chapter: RUN, when: dm, at: () => href.home, target: "campaigns", title: "Open your campaign", text: "Tap your campaign to start." },
-  { chapter: RUN, when: dm, at: dmPage, open: "tab-play", target: "party", title: "Your party", text: "Everyone's health at a glance. Enter damage here." },
-  { chapter: RUN, when: dm, at: dmPage, open: "tab-play", target: "new-encounter", title: "Build a fight", text: "Name it, then tap New encounter." },
-  { chapter: RUN, when: fight, at: encounterPage, target: "enc-controls", title: "Your fight", text: "Start it at the table once the monsters are in." },
-  { chapter: RUN, when: fight, at: encounterPage, target: "enemies", title: "Add the monsters", text: "Tap Add enemies and search the book, like goblin." },
-  { chapter: PLAY, when: player, at: () => href.home, target: "characters", title: "Open your character", text: "Tap your character to open the sheet." },
+  { chapter: RUN, when: dm, at: home, target: "page", overview: true, title: "Your home page", text: "Your campaigns and characters, all in one place." },
+  { chapter: RUN, when: dm, at: home, target: "campaigns", title: "Open your campaign", text: "Tap your campaign to start." },
+  { chapter: RUN, when: dm, at: dmPage, open: '[data-tour="tab-play"]', target: "page", overview: true, title: "The DM dashboard", text: "Everything you need to run the table." },
+  { chapter: RUN, when: dm, at: dmPage, open: '[data-tour="tab-play"]', target: "party", title: "Your party", text: "Everyone's health at a glance. Enter damage here." },
+  { chapter: RUN, when: dm, at: dmPage, open: '[data-tour="tab-play"]', target: "encounters", title: "Build a fight", text: "Plan fights here. Name one, then tap New encounter." },
+  { chapter: RUN, when: fight, at: encounterPage, target: "page", overview: true, title: "Your encounter", text: "One fight: the monsters and the party facing them." },
+  { chapter: RUN, when: fight, at: encounterPage, target: "enc-controls", title: "Start the fight", text: "Tap Start at the table once the monsters are in." },
+  { chapter: RUN, when: fight, at: encounterPage, closePopup: true, target: "enemies", title: "Add the monsters", text: "Add enemies opens the monster book." },
+  { chapter: RUN, when: fight, at: encounterPage, follows: true, open: '[data-tour="enemies"] header button', type: "goblin", target: "monster-search", title: "Search the book", text: "Type a name or a kind, like goblin or undead." },
+  { chapter: RUN, when: fight, at: encounterPage, follows: true, open: '[data-tour="enemies"] header button', doneWhenGone: true, target: "monster-list", title: "Pick a monster", text: "Tap one to add it, then tap Done." },
+  { chapter: RUN, when: fight, at: encounterPage, follows: true, closePopup: true, target: "enemy", title: "Your monster is in", text: "Tap it for its stats. Enter damage as players hit." },
+  { chapter: PLAY, when: (x) => player(x) && !dm(x), at: home, target: "page", overview: true, title: "Your home page", text: "Your campaigns and characters, all in one place." },
+  { chapter: PLAY, when: player, at: home, target: "characters", title: "Open your character", text: "Tap your character to open the sheet." },
+  { chapter: PLAY, when: player, at: sheet, target: "page", overview: true, title: "Your character sheet", text: "Everything about your character, on one page." },
   { chapter: PLAY, when: player, at: sheet, target: "search", title: "Find anything", text: "Search any stat, spell or item." },
   { chapter: PLAY, when: player, at: sheet, target: "hp", title: "Your health", text: "Track damage and healing here." },
   { chapter: PLAY, when: player, at: sheet, target: "abilities", title: "Roll checks", text: "Tap an ability or skill to roll it." },
@@ -84,16 +104,21 @@ function move(dir: 1 | -1) {
   if (p >= 0) set({ ...state, pos: p, dir });
 }
 
+const visible = (target: string) =>
+  [...document.querySelectorAll<HTMLElement>(`[data-tour="${target}"]`)].find((el) => el.getClientRects().length > 0 && el.offsetWidth > 0);
+
 // Fixed bars, like the phone tab bar, sit at the bottom whatever the scroll.
-function placeOf(target: string) {
-  const el = visible(target);
+function placeOf(i: number): [number, number] {
+  const step = STEPS[i]!;
+  if (step.overview) return [-Infinity, 0];
+  const el = visible(step.target);
   if (!el) return [Infinity, 0];
   const r = el.getBoundingClientRect();
-  if (getComputedStyle(el).position === "fixed") return [Infinity - 1, r.left];
+  if (getComputedStyle(el).position === "fixed") return [Number.MAX_VALUE, r.left];
   return [Math.round((r.top + window.scrollY) / 8), r.left];
 }
 
-// Reorders this page's steps by where their controls sit, then starts at the top.
+// Reorders this page's steps by where their controls sit, keeping follow-on steps behind their lead.
 function sortPage(page: string) {
   const s = state;
   if (!s || s.sorted.includes(page)) return;
@@ -102,9 +127,14 @@ function sortPage(page: string) {
   let b = s.pos;
   while (a > 0 && pageOf(a - 1) === page) a--;
   while (b < s.order.length - 1 && pageOf(b + 1) === page) b++;
-  const place = new Map(s.order.slice(a, b + 1).map((i) => [i, placeOf(STEPS[i]!.target)]));
-  const run = [...place.keys()].sort((x, y) => place.get(x)![0]! - place.get(y)![0]! || place.get(x)![1]! - place.get(y)![1]!);
-  const order = [...s.order.slice(0, a), ...run, ...s.order.slice(b + 1)];
+  const chains: number[][] = [];
+  for (const i of s.order.slice(a, b + 1)) {
+    if (STEPS[i]!.follows && chains.length) chains[chains.length - 1]!.push(i);
+    else chains.push([i]);
+  }
+  const place = new Map(chains.map((c) => [c, placeOf(c[0]!)]));
+  chains.sort((x, y) => place.get(x)![0] - place.get(y)![0] || place.get(x)![1] - place.get(y)![1]);
+  const order = [...s.order.slice(0, a), ...chains.flat(), ...s.order.slice(b + 1)];
   let pos = s.dir === 1 ? a : b;
   while (pos >= a && pos <= b && !fits(order[pos]!, s)) pos += s.dir;
   set({ ...s, order, pos, sorted: [...s.sorted, page] });
@@ -117,9 +147,9 @@ export function endTour() {
 
 export const tourActive = () => !!state;
 
-// Picks the DM's campaign, a character the player owns, and an encounter to show.
 let starting = false;
 
+// Picks the DM's campaign, a character the player owns, and an encounter to show.
 export async function startTour() {
   const user = authStore.get().user;
   if (!user || state || starting) return;
@@ -148,8 +178,20 @@ async function begin(userId: string) {
   move(1);
 }
 
-const visible = (target: string) =>
-  [...document.querySelectorAll<HTMLElement>(`[data-tour="${target}"]`)].find((el) => el.getClientRects().length > 0 && el.offsetWidth > 0);
+// Types into a box one letter at a time, the way a person would.
+function typeInto(el: HTMLElement, text: string) {
+  const box = el.querySelector("input");
+  if (!box || box.value) return () => {};
+  const setValue = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!;
+  let k = 0;
+  const timer = setInterval(() => {
+    k++;
+    setValue.call(box, text.slice(0, k));
+    box.dispatchEvent(new Event("input", { bubbles: true }));
+    if (k >= text.length) clearInterval(timer);
+  }, 140);
+  return () => clearInterval(timer);
+}
 
 interface Box {
   top: number;
@@ -173,30 +215,43 @@ export function TourHost() {
     setBox(null);
     const want = step.at?.(t.ctx);
     if (want && location.hash !== want) location.hash = want;
+    if (step.closePopup) document.querySelector<HTMLElement>("[data-modal]")?.click();
     const start = performance.now();
-    let scrolled = false;
+    let seen = false;
+    let stopTyping = () => {};
     let raf = 0;
     const tick = (now: number) => {
       const el = visible(step.target);
       if (!el) {
-        if (step.open) document.querySelector<HTMLElement>(`[data-tour="${step.open}"]`)?.click();
+        if (seen && step.doneWhenGone) return move(1);
+        if (step.open) document.querySelector<HTMLElement>(step.open)?.click();
         if (now - start > 2000) return skipMissing();
       } else {
         if (want) sortPage(want);
-        if (!scrolled) {
-          el.scrollIntoView({ block: "center" });
-          scrolled = true;
+        if (!seen) {
+          seen = true;
+          if (step.overview) window.scrollTo({ top: 0 });
+          else el.scrollIntoView({ block: el.offsetHeight > window.innerHeight ? "start" : "center" });
+          if (step.type) stopTyping = typeInto(el, step.type);
         }
         const z = Number(document.documentElement.style.zoom) || 1;
+        const vh = window.innerHeight / z;
         const r = el.getBoundingClientRect();
-        const next = { top: r.top / z - PAD, left: r.left / z - PAD, width: r.width / z + PAD * 2, height: r.height / z + PAD * 2 };
+        // Tall targets, like a whole page, are framed to the part on screen.
+        const top = Math.max(r.top / z - PAD, 4);
+        const bottom = Math.min(r.bottom / z + PAD, vh - 4);
+        const next = { top, left: r.left / z - PAD, width: r.width / z + PAD * 2, height: Math.max(0, bottom - top) };
         setBox((b) => (b && b.top === next.top && b.left === next.left && b.width === next.width && b.height === next.height ? b : next));
-        setPaused(!!document.querySelector("[data-modal]"));
+        const popup = document.querySelector("[data-modal]");
+        setPaused(!!popup && !popup.contains(el));
       }
       raf = requestAnimationFrame(tick);
     };
     raf = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(raf);
+    return () => {
+      cancelAnimationFrame(raf);
+      stopTyping();
+    };
   }, [index, t?.ctx]);
 
   useEffect(() => {
@@ -204,7 +259,7 @@ export function TourHost() {
     // Doing what a step asks, like opening a campaign, moves the tour on.
     const onHash = () => {
       const m = location.hash.match(/^#\/campaign\/([^/]+)\/encounter\/([^/]+)/);
-      if (step?.target === "new-encounter" && m && decodeURIComponent(m[1]!) === t.ctx.campaign) {
+      if (step?.target === "encounters" && m && decodeURIComponent(m[1]!) === t.ctx.campaign) {
         set({ ...t, ctx: { ...t.ctx, encounter: decodeURIComponent(m[2]!) } });
         return move(1);
       }
@@ -212,13 +267,8 @@ export function TourHost() {
       const nextAt = nextIndex === undefined ? undefined : STEPS[nextIndex]!.at?.(t.ctx);
       if (nextAt && location.hash === nextAt && step?.at?.(t.ctx) !== nextAt) move(1);
     };
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && endTour();
     window.addEventListener("hashchange", onHash);
-    window.addEventListener("keydown", onKey);
-    return () => {
-      window.removeEventListener("hashchange", onHash);
-      window.removeEventListener("keydown", onKey);
-    };
+    return () => window.removeEventListener("hashchange", onHash);
   }, [t, step]);
 
   if (!t || !step || paused || !box) return null;
@@ -230,18 +280,20 @@ export function TourHost() {
   const low = box.top + box.height / 2 > vh / 2;
   const block = "pointer-events-auto fixed";
 
+  // The dimming sits under notices so roll results show; the card sits above them.
   return (
+    <>
     <div className="fixed inset-0 z-[55]" style={{ pointerEvents: "none" }}>
       <div className={block} style={{ top: 0, left: 0, right: 0, height: Math.max(0, box.top) }} />
       <div className={block} style={{ top: box.top + box.height, left: 0, right: 0, bottom: 0 }} />
       <div className={block} style={{ top: box.top, left: 0, width: Math.max(0, box.left), height: box.height }} />
       <div className={block} style={{ top: box.top, left: box.left + box.width, right: 0, height: box.height }} />
-      <div className="fixed border-2 border-accent transition-all duration-200" style={{ ...box, boxShadow: "0 0 0 9999px rgb(0 0 0 / 0.6)" }} />
-
+      <div className="fixed border-2 border-accent transition-all duration-300" style={{ ...box, boxShadow: "0 0 0 9999px rgb(0 0 0 / 0.6)" }} />
+    </div>
       <div
         role="dialog"
         aria-label={step.title}
-        className={`${block} inset-x-0 mx-auto w-[calc(100%-32px)] max-w-sm border border-line bg-panel p-4 shadow-2xl shadow-black/40`}
+        className={`${block} inset-x-0 z-[65] mx-auto w-[calc(100%-32px)] max-w-sm border border-line bg-panel p-4 shadow-2xl shadow-black/40`}
         style={low ? { top: "max(1rem, env(safe-area-inset-top))" } : { bottom: "max(1rem, env(safe-area-inset-bottom))" }}
       >
         <div className="mb-1 flex items-center justify-between text-[11px] font-medium uppercase tracking-wider">
@@ -266,6 +318,6 @@ export function TourHost() {
           </Btn>
         </div>
       </div>
-    </div>
+    </>
   );
 }

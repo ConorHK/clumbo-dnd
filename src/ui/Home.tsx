@@ -27,7 +27,7 @@ export function Home() {
   }, [welcome]);
 
   return (
-    <div className="mx-auto flex max-w-2xl flex-col gap-4 px-4 pb-16 pt-[max(1.5rem,env(safe-area-inset-top))]">
+    <div data-tour="page" className="mx-auto flex max-w-2xl flex-col gap-4 px-4 pb-16 pt-[max(1.5rem,env(safe-area-inset-top))]">
       <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
         <h1 className="whitespace-nowrap text-xl font-semibold tracking-tight">Clumbo DnD</h1>
         <div className="flex flex-wrap items-center justify-end gap-2 whitespace-nowrap text-[12px] text-muted">

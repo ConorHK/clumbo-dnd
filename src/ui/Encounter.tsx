@@ -535,14 +535,14 @@ function MonsterPicker({ campaign, onAdd, onClose }: {
   }, [monsters, q]);
   return (
     <Sheet open wide onClose={onClose} title="Add enemies">
-      <div className="flex gap-2">
+      <div data-tour="monster-search" className="flex gap-2">
         <input autoFocus placeholder="Search, like goblin or undead" value={q} onChange={(e) => setQ(e.target.value)} className={`${input} flex-1`} />
         <label className="flex items-center gap-1.5 text-[12px] text-muted">
           How many
           <input inputMode="numeric" value={count} onChange={(e) => setCount(e.target.value.replace(/\D/g, ""))} className={`${input} w-12 tabular-nums`} />
         </label>
       </div>
-      <div className="mt-2 max-h-[55vh] divide-y divide-line overflow-y-auto border border-line">
+      <div data-tour="monster-list" className="mt-2 max-h-[55vh] divide-y divide-line overflow-y-auto border border-line">
         {monsters === null && <p className="px-2.5 py-2 text-[13px] text-muted">Loading monsters...</p>}
         {monsters && matches.length === 0 && <p className="px-2.5 py-2 text-[13px] text-muted">No matches</p>}
         {matches.map((m) => (
