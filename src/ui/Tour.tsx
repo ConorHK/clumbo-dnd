@@ -217,6 +217,8 @@ export function TourHost() {
   const [ready, setReady] = useState(-1);
   const [tapAt, setTapAt] = useState<{ x: number; y: number } | null>(null);
   const [pressing, setPressing] = useState(false);
+  // While the reader types in the highlighted box, its results stay bright and tappable.
+  const [engaged, setEngaged] = useState(false);
   const index = t && t.pos >= 0 ? stepAt(t) : -1;
   const step = STEPS[index];
 
@@ -267,6 +269,7 @@ export function TourHost() {
         if (still === 3) setLow(next.top + next.height / 2 > vh / 2);
         const popup = document.querySelector("[data-modal]");
         setPaused(!!popup && !popup.contains(el));
+        setEngaged(el.contains(document.activeElement) && document.activeElement !== document.body);
       }
       raf = requestAnimationFrame(tick);
     };
@@ -322,11 +325,18 @@ export function TourHost() {
   return (
     <>
     <div className="fixed inset-0 z-[55]" style={{ pointerEvents: "none" }}>
-      <div className={block} style={{ top: 0, left: 0, right: 0, height: Math.max(0, box.top) }} />
-      <div className={block} style={{ top: box.top + box.height, left: 0, right: 0, bottom: 0 }} />
-      <div className={block} style={{ top: box.top, left: 0, width: Math.max(0, box.left), height: box.height }} />
-      <div className={block} style={{ top: box.top, left: box.left + box.width, right: 0, height: box.height }} />
-      <div className="fixed border-2 border-accent transition-all duration-300" style={{ ...box, boxShadow: "0 0 0 9999px rgb(0 0 0 / 0.6)" }} />
+      {!engaged && (
+        <>
+          <div className={block} style={{ top: 0, left: 0, right: 0, height: Math.max(0, box.top) }} />
+          <div className={block} style={{ top: box.top + box.height, left: 0, right: 0, bottom: 0 }} />
+          <div className={block} style={{ top: box.top, left: 0, width: Math.max(0, box.left), height: box.height }} />
+          <div className={block} style={{ top: box.top, left: box.left + box.width, right: 0, height: box.height }} />
+        </>
+      )}
+      <div
+        className="fixed border-2 border-accent transition-all duration-300"
+        style={{ ...box, boxShadow: `0 0 0 9999px rgb(0 0 0 / ${engaged ? 0 : 0.6})` }}
+      />
       {tapAt && ready === index && (
         <div aria-hidden className="fixed" style={{ left: tapAt.x, top: tapAt.y }}>
           <span className="tap-ring absolute -left-6 -top-6 size-12 rounded-full border-2 border-accent bg-accent/20" />
