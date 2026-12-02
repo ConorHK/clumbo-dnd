@@ -94,3 +94,9 @@ test("players see only their campaigns and characters", () => {
   expect(theirs.events).toEqual([]);
   expect(send(pat, { cursor: mine.cursor, scope: mine.scope })).toMatchObject({ reset: false, characters: [], events: [] });
 });
+
+test("an empty owner clears the player, for admins and DMs only", () => {
+  expect(send(pat, { characters: [{ ...hero, id: "second", rev: 2, owner: "" }] }).rejected?.docs).toEqual(["second"]);
+  expect(send(admin, { characters: [{ ...hero, id: "second", rev: 2, owner: "" }] }).rejected?.docs).toEqual([]);
+  expect(store.character("second")).not.toHaveProperty("owner");
+});

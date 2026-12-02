@@ -82,7 +82,8 @@ export function docStore(db: Database, changed: (cursor: number) => void) {
   function characterToSave(u: User, c: Character, camps: Campaign[]): Character | null {
     const cur = character(c.id);
     if (!cur) return u.admin || c.owner === u.id ? c : null;
-    const body = c.owner === undefined ? { ...c, owner: cur.owner } : c;
+    const { owner, ...unowned } = c;
+    const body: Character = owner === undefined ? { ...c, owner: cur.owner } : owner === "" ? unowned : c;
     const ownerOk = body.owner === cur.owner || canSetOwner(u, cur, camps);
     const deleteOk = !!body.deleted === !!cur.deleted || u.admin;
     return canEditCharacter(u, cur, camps) && ownerOk && deleteOk ? body : null;

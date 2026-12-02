@@ -116,7 +116,7 @@ export function Admin() {
                 value={c.owner}
                 empty="No player"
                 onChange={async (owner) => {
-                  await bumpCharacter(c, { owner });
+                  await bumpCharacter(c, { owner: owner ?? "" });
                   scheduleSync();
                   toast({ text: owner ? `${nameOf(owner)} now plays ${c.name}` : `${c.name} has no player` });
                 }}
