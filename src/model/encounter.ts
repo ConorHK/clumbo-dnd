@@ -21,7 +21,7 @@ export interface Enemy {
   gold: number;
 }
 
-export interface Mark {
+interface Mark {
   charId: string;
   enemyId: string;
   feature: string;
@@ -37,6 +37,11 @@ export interface Encounter {
   shown?: Shown;
   marks: Mark[];
 }
+
+export type Act =
+  | { kind: "mark"; charId: string; enemyId: string }
+  | { kind: "unmark"; charId: string }
+  | { kind: "loot"; charId: string; enemyId: string; itemId?: string; gold?: boolean };
 
 export type Status = "Healthy" | "Bloodied" | "Near death" | "Defeated";
 
@@ -68,7 +73,7 @@ export interface EncounterView {
   enemies: EnemyView[];
 }
 
-export const DEFAULT_SHOWN: Shown = { status: true, type: true, weaknesses: false };
+const DEFAULT_SHOWN: Shown = { status: true, type: true, weaknesses: false };
 
 export const shownOf = (e: Encounter, x?: Enemy): Shown => e.shown ?? x?.shown ?? e.enemies.find((y) => y.shown)?.shown ?? DEFAULT_SHOWN;
 
@@ -79,7 +84,7 @@ export function statusOf(hp: number, max: number): Status {
   return "Healthy";
 }
 
-export const REVEALERS = [
+const REVEALERS = [
   { feature: "Hunter's Lore", needs: "hunters-mark", hint: "While your Hunter's Mark is on a creature, you know its immunities, resistances and vulnerabilities." },
   { feature: "Know Your Enemy", hint: "Learn a creature's immunities, resistances and vulnerabilities." },
 ] as const;

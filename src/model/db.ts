@@ -67,13 +67,9 @@ export const liveEvents = (charId: string) =>
     .toArray();
 
 export async function seed() {
-  for (const c of [sample]) {
-    const local = await db.characters.get(c.id);
-    if (local && (local.rev ?? 0) >= (c.rev ?? 0)) continue;
-    await db.characters.put(local?.owner ? { ...c, owner: local.owner } : c);
-    const pending = await getMeta<string[]>("pendingChars", []);
-    await setMeta("pendingChars", [...new Set([...pending, c.id])]);
-  }
+  const local = await db.characters.get(sample.id);
+  if (local && (local.rev ?? 0) >= (sample.rev ?? 0)) return;
+  await saveCharacter(local?.owner ? { ...sample, owner: local.owner } : sample);
 }
 
 async function markPending(key: string, id: string) {

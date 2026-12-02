@@ -5,7 +5,7 @@ import { resourcesOf } from "./resources";
 import { baseOf, itemSummary, liveAttack, weaponAttacks } from "./items";
 import { CONCEPTS, SYNONYMS } from "./synonyms";
 
-export type FindTab = "actions" | "spells" | "inventory" | "features" | "skills";
+type FindTab = "actions" | "spells" | "inventory" | "features" | "skills";
 
 export interface Entry {
   key: string;

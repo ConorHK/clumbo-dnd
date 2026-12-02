@@ -125,8 +125,15 @@ export interface ContentPack {
   items?: ItemTemplate[];
 }
 
-const BUILT_IN = "/packs/srd-5.2.json";
-export const SRD_MONSTERS = "/packs/srd-5.2-monsters.json";
+export interface PackInfo {
+  id: string;
+  name: string;
+  attribution: string;
+  counts: Record<string, number>;
+  uploadedBy: string;
+}
+
+const SRD_MONSTERS = "/packs/srd-5.2-monsters.json";
 
 const cache = new Map<string, Promise<ContentPack | null>>();
 
@@ -139,14 +146,16 @@ function fetchPack(url: string) {
   return cache.get(url)!;
 }
 
-export const forgetPack = (id: string) => cache.delete(`/api/packs/${id}`);
-
 export const SRD_ID = "srd-5.2";
 
-export const loadPack = (id: string) => fetchPack(id === SRD_ID ? BUILT_IN : `/api/packs/${encodeURIComponent(id)}`);
+const packUrl = (id: string) => (id === SRD_ID ? "/packs/srd-5.2.json" : `/api/packs/${encodeURIComponent(id)}`);
 
-export async function loadPacks(ids: string[] = []) {
-  const all = await Promise.all([fetchPack(BUILT_IN), ...ids.map((id) => fetchPack(`/api/packs/${encodeURIComponent(id)}`))]);
+export const forgetPack = (id: string) => cache.delete(packUrl(id));
+
+export const loadPack = (id: string) => fetchPack(packUrl(id));
+
+async function loadPacks(ids: string[]) {
+  const all = await Promise.all([...new Set([SRD_ID, ...ids])].map(loadPack));
   return all.filter((p): p is ContentPack => !!p);
 }
 
@@ -155,10 +164,7 @@ export function usePacks(ids: string[] = []) {
   const key = [...new Set(ids)].sort().join(",");
   useEffect(() => {
     let alive = true;
-    loadPacks(key ? key.split(",") : []).then(
-      (p) => alive && setPacks(p),
-      () => alive && setPacks([]),
-    );
+    loadPacks(key ? key.split(",") : []).then((p) => alive && setPacks(p));
     return () => {
       alive = false;
     };

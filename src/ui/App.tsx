@@ -232,7 +232,7 @@ function CharacterSheet({ c }: { c: Character }) {
               </TabButton>
             ))}
           </nav>
-          {panel(tab === "skills" ? "skills" : tab)}
+          {panel(tab)}
         </main>
       </div>
       <nav data-tour="tabs" className="fixed inset-x-0 bottom-0 z-30 flex border-t border-line bg-panel/95 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden">

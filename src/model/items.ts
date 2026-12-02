@@ -2,7 +2,6 @@ import type { Attack, Character, Item, ItemTemplate, LibraryItem, WeaponStats } 
 import { effectTags, type EffectDef, type Tag } from "./effects";
 import { abilityMod, profBonus, sign } from "./rules";
 
-
 const armor = (name: string, base: number, type: "light" | "medium" | "heavy"): ItemTemplate => ({
   name,
   kind: "armor",
@@ -154,7 +153,7 @@ const MASTERY_OF: Record<string, string> = {
   "heavy crossbow": "Push", longbow: "Slow", musket: "Slow", pistol: "Vex",
 };
 
-export const MASTERY_TEXT: Record<string, string> = {
+const MASTERY_TEXT: Record<string, string> = {
   Cleave: "Once per turn, when you hit with a melee attack, attack a second creature within 5 ft of the first. Don't add your ability modifier to that damage.",
   Graze: "When you miss, still deal damage equal to the ability modifier you attacked with.",
   Nick: "Make the extra attack from the Light property as part of the Attack action instead of a bonus action, once per turn.",
@@ -165,7 +164,7 @@ export const MASTERY_TEXT: Record<string, string> = {
   Vex: "When you hit and deal damage, you have advantage on your next attack against that creature before the end of your next turn.",
 };
 
-export function masteredWeapons(c: Character) {
+function masteredWeapons(c: Character) {
   const out = new Set<string>();
   for (const f of c.features) {
     const named = f.name.match(/^(\w+) \((.+)\)$/);
@@ -266,19 +265,21 @@ export function armorClass(c: Character, items: Item[]) {
   return { total, parts };
 }
 
-export function weaponAttacks(c: Character, items: Item[]): Attack[] {
-  const linked = new Set(c.attacks.map((a) => a.itemId));
-  const pb = profBonus(c.level);
+function weaponBonus(c: Character, w: WeaponStats, magic = 0) {
   const str = abilityMod(c, "str");
   const dex = abilityMod(c, "dex");
+  const mod = w.ranged ? dex : w.finesse ? Math.max(str, dex) : str;
+  return { hit: mod + profBonus(c.level) + magic + (w.ranged ? (c.rangedAttackBonus ?? 0) : 0), dmg: mod + magic };
+}
+
+export function weaponAttacks(c: Character, items: Item[]): Attack[] {
+  const linked = new Set(c.attacks.map((a) => a.itemId));
   return items.flatMap((i) => {
     const w = i.weapon;
     if (i.kind !== "weapon" || !w || linked.has(i.id)) return [];
-    const mod = w.ranged ? dex : w.finesse ? Math.max(str, dex) : str;
-    const magic = i.bonus ?? 0;
-    const bonus = mod + pb + magic + (w.ranged ? (c.rangedAttackBonus ?? 0) : 0);
-    const extra = mod + magic ? sign(mod + magic) : "";
-    const base = { itemId: i.id, bonus, type: w.damageType, range: w.range ?? "5 ft" };
+    const { hit, dmg } = weaponBonus(c, w, i.bonus);
+    const extra = dmg ? sign(dmg) : "";
+    const base = { itemId: i.id, bonus: hit, type: w.damageType, range: w.range ?? "5 ft" };
     const out: Attack[] = [{ ...base, name: i.name, damage: `${w.damage}${extra}` }];
     if (w.versatile) out.push({ ...base, name: `${i.name} (2H)`, damage: `${w.versatile}${extra}` });
     return out;
@@ -353,16 +354,10 @@ export function categoryOf(i: ItemTemplate): Category {
 const isUnarmed = (a: Attack) => !a.itemId && /^unarmed strike$/i.test(a.name);
 
 function statBonus(c: Character, items: Item[], a: Attack) {
-  const pb = profBonus(c.level);
   const str = abilityMod(c, "str");
-  if (isUnarmed(a)) return { hit: str + pb, dmg: str };
+  if (isUnarmed(a)) return { hit: str + profBonus(c.level), dmg: str };
   const item = items.find((i) => i.id === a.itemId);
-  const w = item?.weapon;
-  if (!item || !w) return null;
-  const dex = abilityMod(c, "dex");
-  const mod = w.ranged ? dex : w.finesse ? Math.max(str, dex) : str;
-  const magic = item.bonus ?? 0;
-  return { hit: mod + pb + magic + (w.ranged ? (c.rangedAttackBonus ?? 0) : 0), dmg: mod + magic };
+  return item?.weapon ? weaponBonus(c, item.weapon, item.bonus) : null;
 }
 
 function splitDamage(damage: string) {

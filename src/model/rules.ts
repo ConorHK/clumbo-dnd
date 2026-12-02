@@ -62,7 +62,8 @@ export type SkillRank = "none" | "prof" | "expert";
 export const skillRank = (c: Character, s: Skill): SkillRank =>
   c.skillExpertise.includes(s) ? "expert" : c.skillProfs.includes(s) ? "prof" : "none";
 
-const hasFeature = (c: Character, name: string) => c.features.some((f) => f.name.toLowerCase() === name);
+const hasFeature = (c: Character, name: string) =>
+  c.features.some((f) => f.name.toLowerCase() === name || f.choice?.toLowerCase() === name);
 
 export function skillBonus(c: Character, s: (typeof SKILLS)[number]) {
   const rank = skillRank(c, s.id);
@@ -100,7 +101,7 @@ export const spellDc = (c: Character) =>
 export const spellAttack = (c: Character) =>
   c.spellcasting ? profBonus(c.level) + abilityMod(c, c.spellcasting) : null;
 
-export interface Rolled {
+interface Rolled {
   sides: number;
   value: number;
   neg?: boolean;

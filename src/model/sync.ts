@@ -2,7 +2,7 @@ import { db, getMeta, setMeta } from "./db";
 import { markSignedOut } from "./auth";
 import type { Campaign, Character, LibraryItem, SyncRequest, SyncResponse } from "./types";
 
-export type SyncStatus = "synced" | "syncing" | "offline" | "signedOut";
+type SyncStatus = "synced" | "syncing" | "offline" | "signedOut";
 
 class SignedOut extends Error {}
 
@@ -31,7 +31,7 @@ export function scheduleSync(ms = 100) {
   timer = setTimeout(syncNow, ms);
 }
 
-export async function syncNow() {
+async function syncNow() {
   if (running) {
     again = true;
     return;
@@ -100,13 +100,13 @@ async function syncOnce() {
       await db.log.put({ ...r, synced: 1 });
     }
     await db.characters.bulkPut(data.characters);
-    for (const l of data.library ?? []) {
+    for (const l of data.library) {
       const cur = await db.library.get(l.id);
       if (!cur || cur.updatedAt <= l.updatedAt || refusedDocs.has(l.id)) await db.library.put(l);
     }
     const libLeft = (await getMeta<string[]>("pendingLibrary", [])).filter((id) => !pendingLib.includes(id));
     await setMeta("pendingLibrary", libLeft);
-    for (const x of data.campaigns ?? []) {
+    for (const x of data.campaigns) {
       const cur = await db.campaigns.get(x.id);
       if (!cur || cur.updatedAt <= x.updatedAt || refusedDocs.has(x.id)) await db.campaigns.put(x);
     }
@@ -131,7 +131,11 @@ async function dropHidden(data: SyncResponse) {
   await db.log.filter((r) => r.synced === 1 && !events.has(r.id)).delete();
 }
 
+let started = false;
+
 export function startSync() {
+  if (started) return;
+  started = true;
   syncNow();
   const stream = new EventSource("/api/stream");
   stream.onmessage = () => scheduleSync(0);

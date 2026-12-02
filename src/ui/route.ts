@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from "react";
 
-export type Route =
+type Route =
   | { page: "home" }
   | { page: "sheet"; id: string }
   | { page: "campaign"; id: string }

@@ -2,16 +2,18 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import type { Campaign } from "../model/types";
 import type { MonsterBlock, MonsterData } from "../model/content";
 import { useMonsters } from "../model/content";
-import { mod, sign } from "../model/rules";
+import { ABILITIES, mod, sign } from "../model/rules";
 import { CATALOG } from "../model/effects";
 import { uid } from "../model/db";
 import { blankMonster, diceOnly, enemiesFrom, playerView, shownOf, statusOf, type Encounter, type Enemy, type Shown } from "../model/encounter";
 import { useAuth } from "../model/auth";
 import { isDm } from "../model/perm";
-import { Badge, Btn, Card, Confirm, Sheet, Switch } from "./kit";
+import { Badge, Btn, Card, Confirm, HpBar, Page, Sheet, Switch } from "./kit";
 import { useRoll, useToast } from "./toast";
 import { href } from "./route";
-import { DmParty, ItemPicker, Page, useCampaign } from "./Campaign";
+import { DmParty } from "./DmParty";
+import { ItemPicker } from "./ItemPicker";
+import { useCampaign } from "./campaignData";
 import { PartyLookup } from "./PartyLookup";
 import { ItemName } from "./Inventory";
 import { EnemyCard, StatusBadge } from "./EnemyCard";
@@ -20,7 +22,6 @@ import { HpEntry } from "./HpEntry";
 
 const STATES = { draft: "Not started", open: "Running", done: "Ended" } as const;
 const CONDITIONS = CATALOG.filter((d) => d.group === "condition").map((d) => d.name);
-const ABILITIES = ["str", "dex", "con", "int", "wis", "cha"] as const;
 
 const crText = (cr: number) => (cr === 0.125 ? "1/8" : cr === 0.25 ? "1/4" : cr === 0.5 ? "1/2" : String(cr));
 const input = "h-8 min-w-0 border border-line bg-bg px-2 text-[13px] outline-none focus:border-accent";
@@ -234,10 +235,10 @@ export function EncounterPage({ campaignId, id }: { campaignId: string; id: stri
       {preview && (
         <Sheet open wide onClose={() => setPreview(false)} title={`What players see in ${enc.name}`}>
           <div className="divide-y divide-line border border-line">
+            {enc.enemies.every((x) => x.hidden) && <p className="px-3 py-2.5 text-[13px] text-muted">Empty</p>}
             {playerView(enc, []).enemies.map((v) => (
               <EnemyCard key={v.id} e={v} />
             ))}
-            {playerView(enc, []).enemies.length === 0 && <p className="px-3 py-2.5 text-[13px] text-muted">Empty</p>}
           </div>
           <div className="mt-4 flex justify-end">
             <Btn variant="accent" onClick={() => setPreview(false)}>
@@ -280,7 +281,6 @@ function EnemyRow({ e, campaignId, onChange, onCopy, onRemove }: {
   const [looting, setLooting] = useState(false);
   const toast = useToast();
   const max = e.stats.hp;
-  const pct = Math.max(0, Math.min(100, Math.round((e.hp / max) * 100)));
   const status = statusOf(e.hp, max);
 
   const hit = (sign: 1 | -1, n: number) => {
@@ -310,8 +310,8 @@ function EnemyRow({ e, campaignId, onChange, onCopy, onRemove }: {
         </button>
         <HpEntry onApply={(kind, n) => hit(kind === "damage" ? 1 : -1, n)} />
       </div>
-      <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-raised">
-        <div className={`h-full transition-all ${pct > 50 ? "bg-ok" : pct > 25 ? "bg-warn" : "bg-danger"}`} style={{ width: `${pct}%` }} />
+      <div className="mt-1.5">
+        <HpBar hp={e.hp} max={max} />
       </div>
 
       {open && (
@@ -456,7 +456,7 @@ function BlockRow({ who, b }: { who: string; b: MonsterBlock }) {
   );
 }
 
-export function StatBlock({ name, m }: { name: string; m: MonsterData }) {
+function StatBlock({ name, m }: { name: string; m: MonsterData }) {
   const roll = useRoll();
   const lines = [
     ["Speed", m.speed],
@@ -484,7 +484,7 @@ export function StatBlock({ name, m }: { name: string; m: MonsterData }) {
         {m.xp ? ` (${m.xp} XP)` : ""}
       </p>
       <div className="grid grid-cols-6 gap-1 text-center">
-        {ABILITIES.map((a) => (
+        {ABILITIES.map(({ id: a }) => (
           <button
             key={a}
             type="button"
@@ -593,7 +593,7 @@ function EnemyEditor({ e, onSave, onClose }: { e: Enemy; onSave: (e: Enemy) => v
           {field("Challenge", <input inputMode="decimal" value={m.cr} onChange={(x) => setM({ cr: Number(x.target.value) || 0 })} className={input} />)}
         </div>
         <div className="grid grid-cols-6 gap-1">
-          {ABILITIES.map((a) => (
+          {ABILITIES.map(({ id: a }) => (
             <label key={a} className="flex flex-col gap-1 text-center text-[10px] uppercase text-faint">
               {a}
               <input
@@ -644,7 +644,7 @@ function EnemyEditor({ e, onSave, onClose }: { e: Enemy; onSave: (e: Enemy) => v
           variant="accent"
           disabled={!d.name.trim()}
           onClick={() => {
-            onSave({ ...d, name: d.name.trim(), hp: Math.min(d.hp, d.stats.hp) });
+            onSave({ ...d, name: d.name.trim(), hp: Math.max(0, Math.min(d.hp, d.stats.hp)) });
             onClose();
           }}
         >

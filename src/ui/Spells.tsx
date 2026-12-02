@@ -15,7 +15,7 @@ const levelName = (l: number) => (l === 0 ? "Cantrips" : `Level ${l}`);
 
 const DAILY_PREP = ["cleric", "druid", "paladin", "wizard"];
 
-export const preparesDaily = (c: Character) => DAILY_PREP.includes(c.className.toLowerCase());
+const preparesDaily = (c: Character) => DAILY_PREP.includes(c.className.toLowerCase());
 
 export const isReady = (sp: Spell, s: SheetState, c: Character) =>
   !preparesDaily(c) || sp.level === 0 || !!sp.alwaysPrepared || s.prepared.includes(sp.id);

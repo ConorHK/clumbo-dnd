@@ -45,7 +45,7 @@ export interface Spell {
 
 export type ArmorType = "light" | "medium" | "heavy";
 
-export interface ArmorStats {
+interface ArmorStats {
   base: number;
   type: ArmorType;
 }

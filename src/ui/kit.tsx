@@ -21,6 +21,22 @@ export function Card({ title, right, children, className = "", find, tour }: {
   );
 }
 
+export function Page({ children }: { children: ReactNode }) {
+  return (
+    <div data-tour="page" className="mx-auto flex max-w-5xl flex-col gap-4 px-4 pb-16 pt-[max(1.5rem,env(safe-area-inset-top))]">{children}</div>
+  );
+}
+
+export function HpBar({ hp, max }: { hp: number; max: number }) {
+  const pct = max > 0 ? Math.max(0, Math.min(100, Math.round((hp / max) * 100))) : 0;
+  const tone = pct > 50 ? "bg-ok" : pct > 25 ? "bg-warn" : "bg-danger";
+  return (
+    <div className="h-1.5 overflow-hidden rounded-full bg-raised">
+      <div className={`h-full ${tone} transition-all duration-300`} style={{ width: `${pct}%` }} />
+    </div>
+  );
+}
+
 export const chipBtn =
   "whitespace-nowrap border border-line bg-raised px-2 py-0.5 text-[12px] font-medium text-accent hover:border-faint";
 

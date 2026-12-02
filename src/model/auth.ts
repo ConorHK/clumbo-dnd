@@ -2,7 +2,7 @@ import { useSyncExternalStore } from "react";
 import { getMeta, setMeta } from "./db";
 import type { User } from "./perm";
 
-export type AuthMode = "oidc" | "dev" | "none";
+type AuthMode = "oidc" | "dev" | "none";
 
 export interface AuthState {
   status: "loading" | "signedIn" | "signedOut" | "unreachable";

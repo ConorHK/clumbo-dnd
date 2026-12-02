@@ -2,7 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useState, type React
 import { hasDice, mainDie, roll as rollExpr, type Roll } from "../model/rules";
 import { Die } from "./dice";
 
-export interface Hint {
+interface Hint {
   roll: string;
   add: number;
   sides: number;

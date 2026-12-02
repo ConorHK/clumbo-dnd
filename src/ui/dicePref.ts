@@ -1,33 +1,9 @@
-import { useSyncExternalStore } from "react";
+import { flagStore } from "./flag";
 
-const KEY = "appRolls";
+const appRolls = flagStore("appRolls");
 
-function load() {
-  try {
-    return localStorage.getItem(KEY) === "1";
-  } catch {
-    return false;
-  }
-}
-
-let appRolls = load();
-const listeners = new Set<() => void>();
-
-export function setAppRolls(on: boolean) {
-  appRolls = on;
-  try {
-    if (on) localStorage.setItem(KEY, "1");
-    else localStorage.removeItem(KEY);
-  } catch {}
-  for (const f of listeners) f();
-}
-
-const subscribe = (f: () => void) => {
-  listeners.add(f);
-  return () => listeners.delete(f);
-};
-
-export const useAppRolls = () => useSyncExternalStore(subscribe, () => appRolls);
+export const setAppRolls = appRolls.set;
+export const useAppRolls = appRolls.use;
 
 export function sumParts(exprs: string[]) {
   const dice = new Map<number, number>();

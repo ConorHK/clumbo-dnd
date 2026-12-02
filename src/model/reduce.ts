@@ -1,6 +1,7 @@
 import type { Character, Ev, Item, Spell, TextField } from "./types";
 import type { ActiveEffect } from "./effects";
 import { resourcesOf } from "./resources";
+import { applyStash } from "./party";
 
 export interface SheetState {
   hp: number;
@@ -21,7 +22,7 @@ export interface SheetState {
   inspiration: boolean;
 }
 
-export const initial = (c: Character): SheetState => ({
+const initial = (c: Character): SheetState => ({
   hp: c.maxHp,
   temp: 0,
   slotsUsed: c.slots.map(() => 0),
@@ -49,7 +50,7 @@ function useSlot(c: Character, used: number[], level: number, delta: number) {
   return next;
 }
 
-export function apply(c: Character, s: SheetState, e: Ev): SheetState {
+function apply(c: Character, s: SheetState, e: Ev): SheetState {
   switch (e.t) {
     case "damage": {
       const fromTemp = Math.min(s.temp, e.n);
@@ -108,9 +109,11 @@ export function apply(c: Character, s: SheetState, e: Ev): SheetState {
       return { ...s, death };
     }
     case "itemAdd":
-      return { ...s, items: [...s.items, e.item] };
     case "itemQty":
-      return { ...s, items: s.items.map((i) => (i.id === e.id ? { ...i, qty: Math.max(0, e.qty) } : i)) };
+    case "itemUpdate":
+    case "itemRemove":
+    case "gold":
+      return { ...s, ...applyStash(s, e) };
     case "itemEquip": {
       const target = s.items.find((i) => i.id === e.id);
       const slot = target?.kind === "armor" || target?.kind === "shield" ? target.kind : null;
@@ -121,12 +124,6 @@ export function apply(c: Character, s: SheetState, e: Ev): SheetState {
       });
       return { ...s, items };
     }
-    case "itemUpdate":
-      return { ...s, items: s.items.map((i) => (i.id === e.item.id ? e.item : i)) };
-    case "itemRemove":
-      return { ...s, items: s.items.filter((i) => i.id !== e.id) };
-    case "gold":
-      return { ...s, gold: Math.max(0, s.gold + e.delta) };
     case "portrait":
       return { ...s, portrait: e.data };
     case "prepare": {

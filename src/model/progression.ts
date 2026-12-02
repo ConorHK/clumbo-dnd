@@ -29,7 +29,9 @@ export function featuresAt(packs: ContentPack[], cls: ClassData, level: number, 
   return [...fromClass, ...fromSubclass];
 }
 
-export const grantsAsi = (features: FeatureData[]) => features.some((f) => /ability score improvement/i.test(f.name));
+const isAsi = (f: FeatureData) => /ability score improvement/i.test(f.name);
+
+export const grantsAsi = (features: FeatureData[]) => features.some(isAsi);
 
 export interface LevelChoice {
   hp: number;
@@ -61,7 +63,7 @@ export function applyLevel(c: Character, packs: ContentPack[], cls: ClassData, c
     features: [
       ...c.features,
       ...gained
-        .filter((f) => !/ability score improvement/i.test(f.name))
+        .filter((f) => !isAsi(f))
         .map((f) => ({
           name: f.name,
           source: `${f.subclass ?? cls.name} ${to}`,

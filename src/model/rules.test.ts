@@ -58,6 +58,8 @@ test("Jack of All Trades and Thaumaturge raise skills", () => {
     features: [{ name: "Thaumaturge", source: "Cleric", text: "" }],
   } as unknown as Character;
   expect(["arcana", "religion", "history"].map((s) => skillBonus(cleric, skill(s)))).toEqual([6, 3, -1]);
+  const built = { ...cleric, features: [{ name: "Divine Order", source: "Cleric 1", text: "", choice: "Thaumaturge" }] };
+  expect(skillBonus(built, skill("religion"))).toBe(3);
 });
 
 test("spell damage scales with character level and slot", () => {

@@ -23,7 +23,7 @@ const ascii = (s: string) =>
 
 const key = (name: string) => name.replace(/\s+/g, "");
 
-export async function readFields(data: Uint8Array): Promise<Field[]> {
+async function readFields(data: Uint8Array): Promise<Field[]> {
   const task = getDocument({ data, verbosity: 0 });
   const doc = await task.promise;
   const out: Field[] = [];
@@ -427,7 +427,7 @@ const tidy = (s: string) =>
     .replace(/\n{3,}/g, "\n\n")
     .trim();
 
-export function parseFields(all: Field[]): ImportResult {
+function parseFields(all: Field[]): ImportResult {
   const warnings: string[] = [];
   const fields = new Map<string, Field>();
   for (const f of all) if (!fields.has(f.name)) fields.set(f.name, f);
@@ -550,7 +550,7 @@ export function parseFields(all: Field[]): ImportResult {
   return { character, warnings };
 }
 
-export function enrichSpells(result: ImportResult, packs: ContentPack[]) {
+function enrichSpells(result: ImportResult, packs: ContentPack[]) {
   const known = new Map(packs.flatMap((p) => p.spells).map((s) => [s.id, s]));
   const missing: string[] = [];
   for (const s of result.character.spells) {

@@ -130,12 +130,10 @@ function sortPage(page: string) {
   set({ ...s, order, pos, sorted: [...s.sorted, page] });
 }
 
-export function endTour() {
+function endTour() {
   set(null);
   void markWelcomed();
 }
-
-export const tourActive = () => !!state;
 
 let starting = false;
 

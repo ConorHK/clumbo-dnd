@@ -1,14 +1,7 @@
 import type { Database } from "bun:sqlite";
-import type { ContentPack } from "../model/content";
+import type { ContentPack, PackInfo } from "../model/content";
 import type { User } from "../model/perm";
-
-export interface PackInfo {
-  id: string;
-  name: string;
-  attribution: string;
-  counts: Record<string, number>;
-  uploadedBy: string;
-}
+import { err } from "./http";
 
 const LISTS = ["spells", "classes", "subclasses", "features", "species", "backgrounds", "feats", "monsters", "items"] as const;
 const MAX_BYTES = 20_000_000;
@@ -79,20 +72,20 @@ export function packStore(db: Database, builtIn: () => Promise<ContentPack[]> = 
     async route(req: Request, path: string, user: User, isDm: boolean): Promise<Response | null> {
       if (path === "/api/packs" && req.method === "GET") return Response.json(list.all().map((r) => JSON.parse(r.info) as PackInfo));
       if (path === "/api/packs" && req.method === "POST") {
-        if (!isDm) return Response.json({ error: "Only a DM or admin can upload packs." }, { status: 403 });
+        if (!isDm) return err("Only a DM or admin can upload packs.", 403);
         const text = await req.text();
-        if (text.length > MAX_BYTES) return Response.json({ error: "This pack is over 20 MB." }, { status: 413 });
+        if (text.length > MAX_BYTES) return err("This pack is over 20 MB.", 413);
         let parsed: unknown;
         try {
           parsed = JSON.parse(text);
         } catch {
-          return Response.json({ error: "This file is not valid JSON." }, { status: 400 });
+          return err("This file is not valid JSON.", 400);
         }
         const pack = check(parsed);
-        if (typeof pack === "string") return Response.json({ error: pack }, { status: 400 });
+        if (typeof pack === "string") return err(pack, 400);
         const cur = get.get(pack.id);
         if (cur && cur.uploaded_by !== user.id && !user.admin) {
-          return Response.json({ error: "Someone else uploaded this pack. Ask an admin to replace it." }, { status: 403 });
+          return err("Someone else uploaded this pack. Ask an admin to replace it.", 403);
         }
         const others = [
           ...(await builtIn()),
@@ -100,17 +93,18 @@ export function packStore(db: Database, builtIn: () => Promise<ContentPack[]> = 
         ];
         const skipped = dedupe(pack, others);
         const counts = Object.fromEntries(LISTS.map((k) => [k, pack[k]?.length ?? 0]).filter(([, n]) => n));
-        const info: PackInfo = { id: pack.id, name: pack.name, attribution: pack.attribution, counts, uploadedBy: user.id };
-        put.run({ id: pack.id, body: JSON.stringify(pack), info: JSON.stringify(info), by: cur?.uploaded_by ?? user.id });
+        const uploadedBy = cur?.uploaded_by ?? user.id;
+        const info: PackInfo = { id: pack.id, name: pack.name, attribution: pack.attribution, counts, uploadedBy };
+        put.run({ id: pack.id, body: JSON.stringify(pack), info: JSON.stringify(info), by: uploadedBy });
         return Response.json({ ...info, skipped });
       }
       const m = path.match(/^\/api\/packs\/([a-z0-9-]+)$/);
       if (!m) return null;
       const cur = get.get(m[1]!);
-      if (!cur) return Response.json({ error: "No such pack." }, { status: 404 });
+      if (!cur) return err("No such pack.", 404);
       if (req.method === "GET") return new Response(cur.body, { headers: { "content-type": "application/json" } });
       if (req.method === "DELETE") {
-        if (cur.uploaded_by !== user.id && !user.admin) return Response.json({ error: "Only an admin or the uploader can delete it." }, { status: 403 });
+        if (cur.uploaded_by !== user.id && !user.admin) return err("Only an admin or the uploader can delete it.", 403);
         remove.run(m[1]!);
         return Response.json({ ok: true });
       }

@@ -14,8 +14,8 @@ export function effectsOf(c?: Campaign): SpellEffect[] {
 export const soundPath = (c: Campaign, e: SpellEffect) =>
   `/api/campaigns/${encodeURIComponent(c.id)}/sound${e.id === LEGACY ? "" : `/${e.id}`}`;
 
-export function playSound(url: string) {
-  new Audio(url).play().catch(() => {});
+function playSound(c: Campaign, e: SpellEffect) {
+  if (e.soundAt) new Audio(`${soundPath(c, e)}?v=${e.soundAt}`).play().catch(() => {});
 }
 
 interface Bit {
@@ -30,7 +30,7 @@ interface Bit {
   round: boolean;
 }
 
-export function confetti() {
+function confetti() {
   const canvas = document.createElement("canvas");
   canvas.setAttribute("aria-hidden", "true");
   Object.assign(canvas.style, { position: "fixed", inset: "0", width: "100vw", height: "100vh", pointerEvents: "none", zIndex: "90" });
@@ -103,7 +103,7 @@ export function confetti() {
 }
 
 export function playEffect(c: Campaign, e: SpellEffect) {
-  if (e.soundAt) playSound(`${soundPath(c, e)}?v=${e.soundAt}`);
+  playSound(c, e);
   if (e.confetti) confetti();
 }
 
@@ -111,6 +111,6 @@ export function onCast(c: Campaign | undefined, spellName: string) {
   if (!c) return;
   const name = spellName.trim().toLowerCase();
   const hits = effectsOf(c).filter((e) => e.spells.some((s) => s.toLowerCase() === name));
-  for (const e of hits) if (e.soundAt) playSound(`${soundPath(c, e)}?v=${e.soundAt}`);
+  for (const e of hits) playSound(c, e);
   if (hits.some((e) => e.confetti)) confetti();
 }

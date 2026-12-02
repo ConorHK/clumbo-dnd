@@ -20,8 +20,6 @@ export function applyTheme(t: Theme) {
   } catch {}
 }
 
-export const nextTheme = (t: Theme): Theme => (t === "system" ? "light" : t === "light" ? "dark" : "system");
-
 export const TEXT_SIZES = [100, 115, 130, 150];
 const TEXT_KEY = "textSize";
 
@@ -42,5 +40,3 @@ export function applyTextSize(n: number) {
     else localStorage.setItem(TEXT_KEY, String(n));
   } catch {}
 }
-
-export const nextTextSize = (n: number) => TEXT_SIZES[(TEXT_SIZES.indexOf(n) + 1) % TEXT_SIZES.length]!;

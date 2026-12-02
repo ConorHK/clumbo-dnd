@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import type { Encounter, EncounterView } from "../model/encounter";
-import type { Act } from "../server/encounters";
+import type { Act, Encounter, EncounterView } from "../model/encounter";
 import type { Item } from "../model/types";
 
 export type EncounterList = { dm: true; encounters: Encounter[] } | { dm: false; encounters: EncounterView[] };

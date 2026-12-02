@@ -2,9 +2,11 @@ import type { Database } from "bun:sqlite";
 import { readFileSync } from "node:fs";
 import * as oidc from "openid-client";
 import type { User } from "../model/perm";
+import { err } from "./http";
 
 const COOKIE = "clumbo_session";
 const YEAR = 60 * 60 * 24 * 365;
+const LOGIN_MS = 10 * 60_000;
 
 export interface AuthConfig {
   publicUrl?: string;
@@ -53,8 +55,9 @@ export function createAuth(db: Database, cfg: AuthConfig) {
     return discovered;
   };
 
-  const userBySession = db.query<{ id: string; name: string; admin: number; welcomed: number }, [string]>(
-    "select users.id, users.name, users.admin, users.welcomed from sessions join users on users.id = sessions.user_id where sessions.token = ?",
+  const userBySession = db.query<{ id: string; name: string; admin: number; welcomed: number }, [string, number]>(
+    `select users.id, users.name, users.admin, users.welcomed from sessions join users on users.id = sessions.user_id
+     where sessions.token = ? and sessions.created > ?`,
   );
   const userBySubject = db.query<{ id: string }, [string]>("select id from users where subject = ?");
   const countUsers = db.query<{ n: number }, []>("select count(*) as n from users");
@@ -72,6 +75,7 @@ export function createAuth(db: Database, cfg: AuthConfig) {
   const insertSession = db.query("insert into sessions (token, user_id, created) values ($token, $userId, $created)");
   const deleteSession = db.query("delete from sessions where token = ?");
   const insertLogin = db.query("insert into logins (state, verifier, return_to, created) values ($state, $verifier, $returnTo, $created)");
+  const dropOldLogins = db.query("delete from logins where created < ?");
   const takeLogin = db.query<{ verifier: string; return_to: string; created: number }, [string]>(
     "delete from logins where state = ? returning verifier, return_to, created",
   );
@@ -87,7 +91,7 @@ export function createAuth(db: Database, cfg: AuthConfig) {
 
   function userOf(req: Request): User | null {
     const t = cookieOf(req);
-    const row = t ? userBySession.get(t) : null;
+    const row = t ? userBySession.get(t, Date.now() - YEAR * 1000) : null;
     return row ? { id: row.id, name: row.name, admin: !!row.admin, welcomed: !!row.welcomed } : null;
   }
 
@@ -131,6 +135,7 @@ export function createAuth(db: Database, cfg: AuthConfig) {
       const cfgd = await config();
       const verifier = oidc.randomPKCECodeVerifier();
       const state = oidc.randomState();
+      dropOldLogins.run(Date.now() - LOGIN_MS);
       insertLogin.run({ state, verifier, returnTo: safeReturn(url.searchParams.get("return")), created: Date.now() });
       const target = oidc.buildAuthorizationUrl(cfgd, {
         redirect_uri: `${origin(req)}/api/auth/callback`,
@@ -144,7 +149,7 @@ export function createAuth(db: Database, cfg: AuthConfig) {
     if (path === "/api/auth/callback" && mode === "oidc") {
       const state = url.searchParams.get("state") ?? "";
       const login = takeLogin.get(state);
-      if (!login || Date.now() - login.created > 10 * 60_000) {
+      if (!login || Date.now() - login.created > LOGIN_MS) {
         return new Response("Sign-in expired. Go back and try again.", { status: 400 });
       }
       const cfgd = await config();
@@ -164,7 +169,7 @@ export function createAuth(db: Database, cfg: AuthConfig) {
     }
     if (path === "/api/auth/welcomed" && req.method === "POST") {
       const user = userOf(req);
-      if (!user) return Response.json({ error: "Sign in first." }, { status: 401 });
+      if (!user) return err("Sign in first.", 401);
       setWelcomed.run(user.id);
       return Response.json({ ok: true });
     }
@@ -177,12 +182,12 @@ export function createAuth(db: Database, cfg: AuthConfig) {
       });
     }
     if (path === "/api/users") {
-      if (!userOf(req)) return Response.json({ error: "Sign in first." }, { status: 401 });
+      if (!userOf(req)) return err("Sign in first.", 401);
       return Response.json(listUsers.all());
     }
     if (path === "/api/admin/users") {
       const me = userOf(req);
-      if (!me?.admin) return Response.json({ error: "Admins only." }, { status: 403 });
+      if (!me?.admin) return err("Admins only.", 403);
       if (req.method === "GET") return Response.json(adminList.all().map((u) => ({ ...u, admin: !!u.admin })));
       if (req.method === "POST") {
         const body = (await req.json()) as { id: string; name?: string; admin?: boolean };
@@ -190,7 +195,7 @@ export function createAuth(db: Database, cfg: AuthConfig) {
         if (name) setName.run({ id: body.id, name });
         if (body.admin !== undefined) {
           if (!body.admin && countAdmins.get()!.n <= 1 && adminList.all().find((u) => u.id === body.id)?.admin) {
-            return Response.json({ error: "Keep at least one admin." }, { status: 409 });
+            return err("Keep at least one admin.", 409);
           }
           setAdmin.run({ id: body.id, admin: body.admin ? 1 : 0 });
         }

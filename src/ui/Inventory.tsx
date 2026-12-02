@@ -70,7 +70,7 @@ export function usePackItems(charId?: string, campaignId?: string) {
   return { items: [...from.keys()], from };
 }
 
-export function withDetails(i: Item, t: ItemTemplate): Item {
+function withDetails(i: Item, t: ItemTemplate): Item {
   const next: Item = { ...i };
   if (!i.description && t.description) next.description = t.description;
   if (t.effect && !i.effect) next.effect = { ...structuredClone(t.effect), name: i.name };

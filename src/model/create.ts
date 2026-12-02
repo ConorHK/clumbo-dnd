@@ -1,7 +1,7 @@
 import type { Ability, Character, Item, Skill } from "./types";
 import type { BackgroundData, ClassData, ContentPack, PackItem, SpeciesData } from "./content";
 import { featuresAt } from "./progression";
-import { abilityMod, profBonus } from "./rules";
+import { abilityMod, mod, profBonus } from "./rules";
 
 export const STANDARD_ARRAY = [15, 14, 13, 12, 10, 8];
 
@@ -61,8 +61,8 @@ export function buildCharacter(
     skillProfs: [...new Set([...bg.skills, ...d.skills])],
     skillExpertise: [],
     initBonus: 0,
-    maxHp: Math.max(1, cls.hitDie + Math.floor((abilities.con - 10) / 2)),
-    ac: 10 + Math.floor((abilities.dex - 10) / 2),
+    maxHp: Math.max(1, cls.hitDie + mod(abilities.con)),
+    ac: 10 + mod(abilities.dex),
     speed: species.speed,
     otherSpeeds: [],
     hitDie: cls.hitDie,

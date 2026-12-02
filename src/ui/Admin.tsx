@@ -8,7 +8,7 @@ import type { Campaign, Character } from "../model/types";
 import { Badge, Btn, Card } from "./kit";
 import { href } from "./route";
 import { useToast } from "./toast";
-import { SpellEffects } from "./Campaign";
+import { SpellEffects } from "./SpellEffects";
 
 interface Account {
   id: string;

@@ -1,16 +1,12 @@
-import { useState } from "react";
 import type { Character } from "../model/types";
 import type { SheetState } from "../model/reduce";
 import type { Send } from "./App";
-import { Btn, Card, Switch } from "./kit";
+import { Btn, Card, HpBar, Switch } from "./kit";
 import { Term } from "./tips";
 import { AddCondition, EffectsBar } from "./Effects";
 import { HpEntry } from "./HpEntry";
 
 export function Hp({ c, s, send }: { c: Character; s: SheetState; send: Send }) {
-  const pct = Math.round((s.hp / c.maxHp) * 100);
-  const tone = pct > 50 ? "bg-ok" : pct > 25 ? "bg-warn" : "bg-danger";
-
   return (
     <Card
       find="stat:hp"
@@ -31,8 +27,8 @@ export function Hp({ c, s, send }: { c: Character; s: SheetState; send: Send }) 
           <span className="text-lg text-faint tabular-nums">/ {c.maxHp}</span>
           {s.temp > 0 && <span className="ml-auto bg-accent/15 px-2 py-0.5 text-[13px] font-medium text-accent">+{s.temp} temp</span>}
         </div>
-        <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-raised">
-          <div className={`h-full ${tone} transition-all duration-300`} style={{ width: `${pct}%` }} />
+        <div className="mt-2">
+          <HpBar hp={s.hp} max={c.maxHp} />
         </div>
 
         <div className="mt-3 empty:hidden">

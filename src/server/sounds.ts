@@ -1,6 +1,7 @@
 import type { Database } from "bun:sqlite";
 import type { Campaign, Character } from "../model/types";
 import { inCampaign, type User } from "../model/perm";
+import { err } from "./http";
 
 interface Lookup {
   campaign: (id: string) => Campaign | null;
@@ -8,7 +9,6 @@ interface Lookup {
 }
 
 const MAX_BYTES = 1_000_000;
-const err = (error: string, status: number) => Response.json({ error }, { status });
 
 export function soundStore(db: Database, look: Lookup) {
   db.exec("create table if not exists campaign_sounds (campaign_id text primary key, type text not null, data blob not null)");

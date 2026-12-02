@@ -1,9 +1,8 @@
 import { useRef, useState } from "react";
 import type { Campaign } from "../model/types";
-import type { PackInfo } from "../server/packs";
 import { saveCampaign } from "../model/db";
 import { scheduleSync } from "../model/sync";
-import { SRD_ID, forgetPack } from "../model/content";
+import { SRD_ID, forgetPack, type PackInfo } from "../model/content";
 import { PackContents } from "./PackContents";
 import { Btn, Card, Switch } from "./kit";
 import { usePlayerList } from "./players";

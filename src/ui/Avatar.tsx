@@ -6,10 +6,10 @@ const CLASSES = ["barbarian", "bard", "cleric", "druid", "fighter", "monk", "pal
 
 const find = (text: string, keys: string[], fallback: string) => keys.find((k) => text.toLowerCase().includes(k)) ?? fallback;
 
-export const portraitFor = (race: string, className: string) =>
+const portraitFor = (race: string, className: string) =>
   `/portraits/${find(race, SPECIES, "human")}-${find(className, CLASSES, "fighter")}.webp`;
 
-export function Bloodied() {
+function Bloodied() {
   return (
     <svg viewBox="0 0 64 64" className="pointer-events-none absolute inset-0 size-full" aria-hidden>
       <defs>
@@ -30,7 +30,7 @@ export function Bloodied() {
   );
 }
 
-export const isBloodied = (hp: number, maxHp: number) => maxHp > 0 && hp / maxHp < 0.25;
+const isBloodied = (hp: number, maxHp: number) => maxHp > 0 && hp / maxHp < 0.25;
 
 export function CharacterFace({ c, s }: { c: Character; s: SheetState }) {
   return (

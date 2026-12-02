@@ -1,12 +1,8 @@
 import type { Database } from "bun:sqlite";
 import type { Campaign, Character, Item } from "../model/types";
 import { inCampaign, isDm, type User } from "../model/perm";
-import { playerView, revealerOf, type Encounter } from "../model/encounter";
-
-export type Act =
-  | { kind: "mark"; charId: string; enemyId: string }
-  | { kind: "unmark"; charId: string }
-  | { kind: "loot"; charId: string; enemyId: string; itemId?: string; gold?: boolean };
+import { playerView, revealerOf, type Act, type Encounter } from "../model/encounter";
+import { err } from "./http";
 
 interface Lookup {
   campaign: (id: string) => Campaign | null;
@@ -16,8 +12,6 @@ interface Lookup {
 }
 
 const MAX_BYTES = 2_000_000;
-
-const err = (error: string, status: number) => Response.json({ error }, { status });
 
 export function encounterStore(db: Database, look: Lookup) {
   db.exec("create table if not exists encounters (id text primary key, campaign_id text not null, body text not null)");
