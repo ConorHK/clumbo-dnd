@@ -204,10 +204,6 @@ interface Box {
 
 const PAD = 6;
 
-// Waits out the page slide-in so the highlight lands where the control stops.
-const sliding = () =>
-  document.getAnimations().some((a) => a instanceof CSSAnimation && a.animationName === "page-in" && a.playState === "running");
-
 // Dims the page around one real control and lets taps reach it.
 export function TourHost() {
   const t = useSyncExternalStore(subscribe, () => state);
@@ -241,7 +237,7 @@ export function TourHost() {
         if (seen && step.doneWhenGone) return move(1);
         if (step.open) document.querySelector<HTMLElement>(step.open)?.click();
         if (now - start > 2000) return skipMissing();
-      } else if (!sliding()) {
+      } else {
         setReady(index);
         const z = Number(document.documentElement.style.zoom) || 1;
         const sel = step.tap?.(t.ctx);

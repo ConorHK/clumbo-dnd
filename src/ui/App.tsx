@@ -58,7 +58,6 @@ export function App() {
       <RefusedNotice />
       <TourHost />
       <TipHost>
-        <div key={JSON.stringify(route)} className="page-in">
         {route.page === "sheet" ? (
           <SheetById id={route.id} />
         ) : route.page === "campaign" ? (
@@ -74,7 +73,6 @@ export function App() {
         ) : (
           <Home />
         )}
-        </div>
       </TipHost>
     </ToastHost>
   );

@@ -286,7 +286,15 @@ function GroupInventory({ campaign }: { campaign: Campaign }) {
               {openRow !== i.id && i.description && <div className="mt-0.5 truncate text-[11px] text-faint">{i.description}</div>}
               {openRow !== i.id && i.notes && <div className="mt-0.5 truncate text-[11px] text-faint">{i.notes}</div>}
             </button>
-            <span className="w-8 text-center text-[13px] tabular-nums">x{i.qty}</span>
+            <div className="flex items-center">
+              <Btn variant="ghost" className="h-7 w-7 px-0" title="One less" onClick={() => sendTo(campaign.id, { t: "itemQty", id: i.id, qty: i.qty - 1 }, `${i.name}: ${i.qty - 1}`)}>
+                -
+              </Btn>
+              <span className="w-7 text-center text-[13px] tabular-nums">{i.qty}</span>
+              <Btn variant="ghost" className="h-7 w-7 px-0" title="One more" onClick={() => sendTo(campaign.id, { t: "itemQty", id: i.id, qty: i.qty + 1 }, `${i.name}: ${i.qty + 1}`)}>
+                +
+              </Btn>
+            </div>
             {members.length > 0 && (
               <select
                 value=""
