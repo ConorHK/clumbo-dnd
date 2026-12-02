@@ -4,6 +4,8 @@ import { db, liveEvents } from "../model/db";
 import { derive, type SheetState } from "../model/reduce";
 import { ABILITIES, SKILLS, initiative, passive, profBonus, saveBonus, sign, skillBonus, spellAttack, spellDc, abilityMod } from "../model/rules";
 import { armorClass } from "../model/items";
+import { speedOf } from "../model/effects";
+import { allEffects } from "./roller";
 import { SYNONYMS } from "../model/synonyms";
 import type { Campaign, Character } from "../model/types";
 import { Card, SearchIcon } from "./kit";
@@ -17,6 +19,7 @@ interface Stat {
 
 const num = (n: number) => ({ n, text: String(n) });
 const bonus = (n: number) => ({ n, text: sign(n) });
+const feet = (n: number) => ({ n, text: `${n} ft` });
 const darkvision = (c: Character) =>
   Math.max(0, ...c.features.map((f) => Number(`${f.name} ${f.text}`.match(/darkvision[^.]*?(\d+)\s*(?:ft|feet)/i)?.[1] ?? 0)));
 
@@ -56,7 +59,12 @@ const STATS: Stat[] = [
     words: ["hit points", "hp", "health", "wounded", "damage"],
     value: (c, s) => ({ n: s.hp, text: `${s.hp} of ${c.maxHp}` }),
   },
-  { id: "speed", label: "Speed", words: ["speed", "move", "movement", "fast", "run"], value: (c) => ({ n: c.speed, text: `${c.speed} ft` }) },
+  {
+    id: "speed",
+    label: "Speed",
+    words: ["speed", "move", "movement", "fast", "run"],
+    value: (c, s) => feet(speedOf(c.speed, allEffects(s), s.exhaustion)),
+  },
   {
     id: "dc",
     label: "Spell save difficulty",

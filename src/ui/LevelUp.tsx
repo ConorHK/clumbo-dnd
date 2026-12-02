@@ -226,7 +226,9 @@ function LevelUpSheet({ c, packs, cls, onClose }: { c: Character; packs: Content
               {slotRows.map((r) => (
                 <Change key={r.level} label={`${ordinal(r.level)}-level spell slots`} now={r.now} next={r.next} />
               ))}
-              {row.prepared !== undefined && <Change label="Spells you can prepare" now={c.preparedMax ?? 0} next={row.prepared} />}
+              {row.prepared !== undefined && (
+                <Change label="Spells you can prepare" now={c.preparedMax ?? cls.levels[c.level - 1]?.prepared ?? 0} next={row.prepared} />
+              )}
               {row.cantrips !== undefined && (
                 <Change label="Cantrips you know" now={cls.levels[c.level - 1]?.cantrips ?? row.cantrips} next={row.cantrips} />
               )}

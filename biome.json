@@ -51,7 +51,14 @@
       "linter": { "rules": { "a11y": { "useSemanticElements": "off" } } }
     },
     {
-      "includes": ["src/ui/kit.tsx", "src/ui/toast.tsx", "src/ui/EditCharacter.tsx", "src/ui/Encounter.tsx", "src/ui/Features.tsx"],
+      "includes": [
+        "src/ui/kit.tsx",
+        "src/ui/toast.tsx",
+        "src/ui/EditCharacter.tsx",
+        "src/ui/EnemyEditor.tsx",
+        "src/ui/StatBlock.tsx",
+        "src/ui/Features.tsx"
+      ],
       "linter": { "rules": { "suspicious": { "noArrayIndexKey": "off" } } }
     }
   ]

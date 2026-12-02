@@ -49,6 +49,8 @@ export function HpBar({ hp, max }: { hp: number; max: number }) {
   );
 }
 
+export const fieldInput = "h-8 min-w-0 border border-line bg-bg px-2 text-[13px] outline-none focus:border-accent";
+
 export const chipBtn = "whitespace-nowrap border border-line bg-raised px-2 py-0.5 text-[12px] font-medium text-accent hover:border-faint";
 
 const variants = {
