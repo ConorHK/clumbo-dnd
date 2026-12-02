@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
 import { search, type Entry } from "../model/search";
 import { SearchIcon } from "./kit";
 
@@ -80,6 +80,7 @@ export const visibleFind = (key: string) =>
 export function Flash({ target, label, onDone }: { target: string; label: string; onDone: () => void }) {
   const [el, setEl] = useState<HTMLElement | null>(null);
   const coarse = matchMedia("(pointer: coarse)").matches;
+  const done = useEffectEvent(onDone);
 
   useEffect(() => {
     let tries = 0;
@@ -88,7 +89,7 @@ export function Flash({ target, label, onDone }: { target: string; label: string
       const found = visibleFind(target);
       if (found) setEl(found);
       else if (tries++ < 30) raf = requestAnimationFrame(look);
-      else onDone();
+      else done();
     };
     look();
     return () => cancelAnimationFrame(raf);
@@ -98,8 +99,8 @@ export function Flash({ target, label, onDone }: { target: string; label: string
     if (!el) return;
     el.scrollIntoView({ block: "center", behavior: "smooth" });
     el.setAttribute("data-flash", "");
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onDone();
-    const onTouch = () => onDone();
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && done();
+    const onTouch = () => done();
     const wait = setTimeout(() => coarse && window.addEventListener("pointerdown", onTouch, { once: true }), 400);
     window.addEventListener("keydown", onKey);
     return () => {
@@ -108,7 +109,7 @@ export function Flash({ target, label, onDone }: { target: string; label: string
       window.removeEventListener("keydown", onKey);
       window.removeEventListener("pointerdown", onTouch);
     };
-  }, [el]);
+  }, [el, coarse]);
 
   if (!el || coarse) return null;
   return (

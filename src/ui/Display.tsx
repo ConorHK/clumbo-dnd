@@ -11,13 +11,12 @@ function Choices<T extends string | number>({ value, options, onChange, label }:
   label: string;
 }) {
   return (
-    <div role="radiogroup" aria-label={label} className="flex border border-line">
+    <fieldset aria-label={label} className="flex min-w-0 border border-line">
       {options.map((o) => (
         <button
           key={o.value}
           type="button"
-          role="radio"
-          aria-checked={value === o.value}
+          aria-pressed={value === o.value}
           onClick={() => onChange(o.value)}
           className={`flex-1 border-l border-line px-2 py-1.5 text-[13px] first:border-l-0 ${
             value === o.value ? "bg-accent font-medium text-white" : "hover:bg-raised"
@@ -26,7 +25,7 @@ function Choices<T extends string | number>({ value, options, onChange, label }:
           {o.label}
         </button>
       ))}
-    </div>
+    </fieldset>
   );
 }
 

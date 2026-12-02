@@ -287,13 +287,13 @@ function parseProficiencies(text: string) {
   return out.filter((p) => p.items.length);
 }
 
-const escape = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+const escapeRegex = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
 function catalogMatch(name: string) {
   const lower = name.toLowerCase();
   const exact = ITEM_CATALOG.find((t) => t.name.toLowerCase() === lower);
   if (exact) return exact;
-  return ITEM_CATALOG.filter((t) => t.kind !== "gear" && new RegExp(`\\b${escape(t.name.toLowerCase())}\\b`).test(lower)).sort(
+  return ITEM_CATALOG.filter((t) => t.kind !== "gear" && new RegExp(`\\b${escapeRegex(t.name.toLowerCase())}\\b`).test(lower)).sort(
     (a, b) => b.name.length - a.name.length,
   )[0];
 }

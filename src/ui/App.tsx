@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
 import { useLiveQuery } from "dexie-react-hooks";
 import { db, liveEvents, push, seed, undo, undoLast } from "../model/db";
 import { scheduleSync, startSync } from "../model/sync";
@@ -46,9 +46,10 @@ export function App() {
   useEffect(() => {
     loadAuth();
   }, []);
+  const admin = !!auth.user?.admin;
   useEffect(() => {
-    if (auth.status === "signedIn") (auth.user?.admin ? seed() : Promise.resolve()).then(startSync);
-  }, [auth.status]);
+    if (auth.status === "signedIn") (admin ? seed() : Promise.resolve()).then(startSync);
+  }, [auth.status, admin]);
   const route = useRoute();
   if (auth.status === "loading") return null;
   if (auth.status !== "signedIn") return <SignIn />;
@@ -131,12 +132,14 @@ function CharacterSheet({ c }: { c: Character }) {
     setFlash({ key: e.key, label: e.label, n: Date.now() });
   };
 
+  const holding = hold > 0;
+  const shrinkHold = useEffectEvent(() => setHold((h) => Math.min(h, neededHeight())));
   useEffect(() => {
-    if (!hold) return;
-    const onScroll = () => setHold((h) => Math.min(h, neededHeight()));
+    if (!holding) return;
+    const onScroll = () => shrinkHold();
     window.addEventListener("scroll", onScroll, { passive: true });
     return () => window.removeEventListener("scroll", onScroll);
-  }, [hold > 0]);
+  }, [holding]);
 
   const auth = useAuth();
   const campaigns = useLiveQuery(() => db.campaigns.toArray(), []) ?? [];

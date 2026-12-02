@@ -15,7 +15,7 @@ const listeners = new Set<() => void>();
 
 function set(next: Partial<AuthState>) {
   state = { ...state, ...next };
-  listeners.forEach((f) => f());
+  for (const f of listeners) f();
 }
 
 export const authStore = {

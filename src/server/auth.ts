@@ -113,7 +113,7 @@ export function createAuth(db: Database, cfg: AuthConfig) {
     return new Response(null, { status: 302, headers: { location, "set-cookie": cookie } });
   }
 
-  const safeReturn = (r: string | null) => (r && r.startsWith("/") && !r.startsWith("//") ? r : "/");
+  const safeReturn = (r: string | null) => (r?.startsWith("/") && !r.startsWith("//") ? r : "/");
 
   async function route(req: Request, path: string): Promise<Response | null> {
     try {

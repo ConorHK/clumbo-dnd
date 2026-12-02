@@ -43,7 +43,7 @@ const initial = (c: Character): SheetState => ({
 
 const clamp = (n: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, n));
 
-function useSlot(c: Character, used: number[], level: number, delta: number) {
+function spendSlot(c: Character, used: number[], level: number, delta: number) {
   const i = level - 1;
   const next = [...used];
   next[i] = clamp((next[i] ?? 0) + delta, 0, c.slots[i] ?? 0);
@@ -64,10 +64,10 @@ function apply(c: Character, s: SheetState, e: Ev): SheetState {
     case "temp":
       return { ...s, temp: Math.max(s.temp, e.n) };
     case "slot":
-      return { ...s, slotsUsed: useSlot(c, s.slotsUsed, e.level, e.delta) };
+      return { ...s, slotsUsed: spendSlot(c, s.slotsUsed, e.level, e.delta) };
     case "cast": {
       const spell = s.spells.find((x) => x.id === e.spellId);
-      const slotsUsed = e.slot ? useSlot(c, s.slotsUsed, e.slot, 1) : s.slotsUsed;
+      const slotsUsed = e.slot ? spendSlot(c, s.slotsUsed, e.slot, 1) : s.slotsUsed;
       const concentration = spell?.concentration ? spell.id : s.concentration;
       const next = { ...s, slotsUsed, concentration };
       return e.free ? apply(c, next, { t: "resource", id: e.free, delta: 1 }) : next;

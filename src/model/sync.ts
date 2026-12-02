@@ -11,7 +11,7 @@ const listeners = new Set<() => void>();
 
 function setStatus(s: SyncStatus) {
   status = s;
-  listeners.forEach((f) => f());
+  for (const f of listeners) f();
 }
 
 export const syncStore = {

@@ -199,11 +199,13 @@ export function TourHost() {
   const [engaged, setEngaged] = useState(false);
   const index = t && t.pos >= 0 ? stepAt(t) : -1;
   const step = STEPS[index];
+  const ctx = t?.ctx;
 
   useEffect(() => {
-    if (!t || !step) return;
+    const step = STEPS[index];
+    if (!ctx || !step) return;
     setTapAt(null);
-    const want = step.at?.(t.ctx);
+    const want = step.at?.(ctx);
     if (want && location.hash !== want) location.hash = want;
     if (step.closePopup) document.querySelector<HTMLElement>("[data-modal]")?.click();
     const start = performance.now();
@@ -222,7 +224,7 @@ export function TourHost() {
       } else {
         setReady(index);
         const z = Number(document.documentElement.style.zoom) || 1;
-        const sel = step.tap?.(t.ctx);
+        const sel = step.tap?.(ctx);
         const tr = sel ? document.querySelector(sel)?.getBoundingClientRect() : undefined;
         const at = tr ? { x: (tr.left + Math.min(tr.width / 2, 80)) / z, y: (tr.top + tr.height / 2) / z } : null;
         setTapAt((p) => (p && at && p.x === at.x && p.y === at.y ? p : at));
@@ -254,7 +256,7 @@ export function TourHost() {
       cancelAnimationFrame(raf);
       stopTyping();
     };
-  }, [index, t?.ctx]);
+  }, [index, ctx]);
 
   useEffect(() => {
     if (!t) return;
@@ -313,7 +315,7 @@ export function TourHost() {
       {tapAt && ready === index && (
         <div aria-hidden className="fixed" style={{ left: tapAt.x, top: tapAt.y }}>
           <span className="tap-ring absolute -left-6 -top-6 size-12 rounded-full border-2 border-accent bg-accent/20" />
-          <svg viewBox="0 0 24 24" className={`absolute -left-1 -top-1 size-8 drop-shadow-lg ${pressing ? "tap-press" : "tap-bob"}`}>
+          <svg aria-hidden viewBox="0 0 24 24" className={`absolute -left-1 -top-1 size-8 drop-shadow-lg ${pressing ? "tap-press" : "tap-bob"}`}>
             <path d="M5 3v15l4-4 3 7 2.6-1.1-3-7H17z" fill="white" stroke="black" strokeWidth="1.5" strokeLinejoin="round" />
           </svg>
         </div>

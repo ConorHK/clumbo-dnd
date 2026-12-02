@@ -15,6 +15,7 @@ let
       ./index.html
       ./package.json
       ./public
+      ./scripts
       ./server.ts
       ./src
       ./tsconfig.json
@@ -46,6 +47,21 @@ let
     outputHashAlgo = "sha256";
     outputHash = "sha256-rnJfx+38roh3XVqqmJ5PYuuVcdcbtnnDlzl6K96npj0=";
   };
+  check =
+    name: command:
+    stdenvNoCC.mkDerivation {
+      pname = "clumbo-dnd-${name}";
+      inherit version src;
+      nativeBuildInputs = [ bun ];
+      buildPhase = ''
+        export HOME=$TMPDIR
+        cp -R ${nodeModules}/node_modules node_modules
+        chmod -R u+w node_modules
+        patchShebangs node_modules
+        ${command}
+      '';
+      installPhase = "touch $out";
+    };
 in
 stdenvNoCC.mkDerivation {
   pname = "clumbo-dnd";
@@ -78,7 +94,11 @@ stdenvNoCC.mkDerivation {
     runHook postInstall
   '';
 
-  passthru = { inherit nodeModules; };
+  passthru = {
+    inherit nodeModules;
+    typecheck = check "typecheck" "bun --bun node_modules/.bin/tsc --noEmit";
+    tests = check "tests" "bun test";
+  };
 
   meta = {
     description = "Clumbo DnD character sheets and sync server";

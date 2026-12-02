@@ -1,0 +1,58 @@
+{
+  "$schema": "https://biomejs.dev/schemas/2.6.8/schema.json",
+  "files": { "includes": ["**", "!public", "!dist", "!**/*.lock"] },
+  "formatter": { "indentStyle": "space", "indentWidth": 2, "lineWidth": 150 },
+  "css": { "parser": { "tailwindDirectives": true } },
+  "assist": { "actions": { "source": { "organizeImports": "off" } } },
+  "linter": {
+    "domains": { "react": "recommended", "project": "recommended", "test": "recommended" },
+    "rules": {
+      "preset": "recommended",
+      "correctness": {
+        "noUnusedVariables": "error",
+        "noUnusedImports": "error",
+        "noUnusedFunctionParameters": "error",
+        "noUnusedPrivateClassMembers": "error",
+        "useExhaustiveDependencies": "error",
+        "useHookAtTopLevel": "error"
+      },
+      "suspicious": {
+        "noExplicitAny": "error",
+        "noArrayIndexKey": "error",
+        "noConsole": { "level": "error", "options": { "allow": ["warn", "error", "log"] } },
+        "noEmptyBlockStatements": "off"
+      },
+      "style": {
+        "noNonNullAssertion": "off",
+        "noParameterAssign": "error",
+        "useConst": "error",
+        "useImportType": "error",
+        "useTemplate": "error",
+        "noUselessElse": "error",
+        "useSelfClosingElements": "error"
+      },
+      "complexity": {
+        "noUselessFragments": "error",
+        "useOptionalChain": "error"
+      },
+      "a11y": {
+        "noAutofocus": "off",
+        "noLabelWithoutControl": "off"
+      }
+    }
+  },
+  "overrides": [
+    {
+      "includes": ["src/ui/kit.tsx", "src/ui/toast.tsx"],
+      "linter": { "rules": { "a11y": { "noStaticElementInteractions": "off", "useKeyWithClickEvents": "off" } } }
+    },
+    {
+      "includes": ["src/ui/tips.tsx"],
+      "linter": { "rules": { "a11y": { "useSemanticElements": "off" } } }
+    },
+    {
+      "includes": ["src/ui/kit.tsx", "src/ui/toast.tsx", "src/ui/EditCharacter.tsx", "src/ui/Encounter.tsx", "src/ui/Features.tsx"],
+      "linter": { "rules": { "suspicious": { "noArrayIndexKey": "off" } } }
+    }
+  ]
+}

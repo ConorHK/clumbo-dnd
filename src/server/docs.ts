@@ -159,7 +159,7 @@ export function docStore(db: Database, changed: (cursor: number) => void) {
     const rejected: Rejected = { events: [], docs: [] };
     const written = write(u, req, rejected);
     const vis = visibleTo(u, campaigns(), characters());
-    const scope = Bun.hash([...vis.campaigns].sort().join() + "|" + [...vis.characters].sort().join()).toString(36);
+    const scope = Bun.hash(`${[...vis.campaigns].sort().join()}|${[...vis.characters].sort().join()}`).toString(36);
     const reset = req.scope !== scope;
     const from = reset ? 0 : (req.cursor ?? 0);
     const seesLog = (id: string) => vis.characters.has(id) || vis.campaigns.has(id);

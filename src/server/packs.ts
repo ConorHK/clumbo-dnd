@@ -24,7 +24,7 @@ export function dedupe(pack: ContentPack, others: ContentPack[]) {
     const kept = list.filter((e) => {
       const ks = keys(k, e);
       if (ks.some((x) => seen.has(x))) {
-        (skipped[k] ??= []).push(e.name ?? e.id ?? "unnamed");
+        skipped[k] = [...(skipped[k] ?? []), e.name ?? e.id ?? "unnamed"];
         return false;
       }
       for (const x of ks) seen.add(x);

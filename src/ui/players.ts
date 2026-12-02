@@ -1,29 +1,31 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { syncStore } from "../model/sync";
 
 export function usePlayerList<T>(url: string): { list: T[] | null; reload: () => void } {
   const [list, setList] = useState<T[] | null>(null);
-  const [tick, setTick] = useState(0);
-  const reload = () => setTick((t) => t + 1);
+  const attempt = useRef(0);
+  const retry = useRef<ReturnType<typeof setTimeout>>(undefined);
+
+  const reload = useCallback(() => {
+    const mine = ++attempt.current;
+    clearTimeout(retry.current);
+    fetch(url)
+      .then((r) => (r.ok ? (r.json() as Promise<T[]>) : Promise.reject(new Error(String(r.status)))))
+      .then(
+        (rows) => mine === attempt.current && setList(rows),
+        () => {
+          if (mine === attempt.current) retry.current = setTimeout(reload, 3000);
+        },
+      );
+  }, [url]);
 
   useEffect(() => {
-    let alive = true;
-    let retry: ReturnType<typeof setTimeout> | undefined;
-    const load = () =>
-      fetch(url)
-        .then((r) => (r.ok ? (r.json() as Promise<T[]>) : Promise.reject(new Error(String(r.status)))))
-        .then(
-          (rows) => alive && setList(rows),
-          () => {
-            if (alive) retry = setTimeout(load, 3000);
-          },
-        );
-    load();
+    reload();
     return () => {
-      alive = false;
-      clearTimeout(retry);
+      attempt.current++;
+      clearTimeout(retry.current);
     };
-  }, [url, tick]);
+  }, [reload]);
 
   useEffect(() => {
     window.addEventListener("focus", reload);
@@ -37,7 +39,7 @@ export function usePlayerList<T>(url: string): { list: T[] | null; reload: () =>
       window.removeEventListener("focus", reload);
       off();
     };
-  }, []);
+  }, [reload]);
 
   return { list, reload };
 }

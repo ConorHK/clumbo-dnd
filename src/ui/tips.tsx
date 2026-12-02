@@ -70,6 +70,12 @@ export function Term({ k, children }: { k: string; children?: ReactNode }) {
       tabIndex={0}
       className="cursor-help underline decoration-faint decoration-dotted underline-offset-2"
       onPointerDown={(e) => e.stopPropagation()}
+      onKeyDown={(e) => {
+        if (e.key !== "Enter" && e.key !== " ") return;
+        e.stopPropagation();
+        e.preventDefault();
+        show(e.currentTarget, k, text);
+      }}
       onClick={(e) => {
         e.stopPropagation();
         e.preventDefault();
