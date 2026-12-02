@@ -79,7 +79,11 @@ export function Expansions({ campaign }: { campaign: Campaign }) {
       <input ref={input} type="file" accept="application/json,.json" className="hidden" onChange={(e) => upload(e.target.files?.[0])} />
       <div className="divide-y divide-line">
         <div className="flex items-center gap-3 px-3 py-2.5">
-          <button type="button" onClick={() => setViewing({ id: SRD_ID, name: SRD_NAME })} className="min-w-0 flex-1 text-left text-[13px] font-medium hover:text-accent">
+          <button
+            type="button"
+            onClick={() => setViewing({ id: SRD_ID, name: SRD_NAME })}
+            className="min-w-0 flex-1 text-left text-[13px] font-medium hover:text-accent"
+          >
             {SRD_NAME}
           </button>
           <Switch on disabled label={SRD_NAME} onChange={() => {}} />

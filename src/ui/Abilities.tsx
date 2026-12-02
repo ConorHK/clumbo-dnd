@@ -53,76 +53,85 @@ export function SavesSkills({ c, parts = "all" }: { c: Character; parts?: "all" 
   return (
     <div className="flex flex-col gap-4">
       {parts !== "skills" && (
-      <>
-      <Card
-        title={<Term k="Saving Throws" />}
-        right={auraBonus(c) ? <span className="text-[11px] text-faint">Aura of Protection {sign(auraBonus(c))}</span> : undefined}
-      >
-        <div className="grid grid-cols-2 p-1">
-          {ABILITIES.map((a) => (
-            <Row
-              key={a.id}
-              rank={c.saveProfs.includes(a.id) ? "prof" : "none"}
-              name={a.name}
-              label={`${a.name} save`}
-              bonus={saveBonus(c, a.id)}
-              kind="save"
-              ability={a.id}
-            />
-          ))}
-        </div>
-      </Card>
-      <Card title={<Term k="Passive Scores" />}>
-        <div className="grid grid-cols-3 divide-x divide-line">
-          {(["perception", "insight", "investigation"] as const).map((id) => (
-            <div key={id} data-find={`passive:${id}`} className="px-3 py-2">
-              <div className="truncate text-[11px] text-muted capitalize">{id}</div>
-              <div className="text-sm font-semibold tabular-nums">{passive(c, id)}</div>
+        <>
+          <Card
+            title={<Term k="Saving Throws" />}
+            right={auraBonus(c) ? <span className="text-[11px] text-faint">Aura of Protection {sign(auraBonus(c))}</span> : undefined}
+          >
+            <div className="grid grid-cols-2 p-1">
+              {ABILITIES.map((a) => (
+                <Row
+                  key={a.id}
+                  rank={c.saveProfs.includes(a.id) ? "prof" : "none"}
+                  name={a.name}
+                  label={`${a.name} save`}
+                  bonus={saveBonus(c, a.id)}
+                  kind="save"
+                  ability={a.id}
+                />
+              ))}
             </div>
-          ))}
-        </div>
-      </Card>
-      </>
+          </Card>
+          <Card title={<Term k="Passive Scores" />}>
+            <div className="grid grid-cols-3 divide-x divide-line">
+              {(["perception", "insight", "investigation"] as const).map((id) => (
+                <div key={id} data-find={`passive:${id}`} className="px-3 py-2">
+                  <div className="truncate text-[11px] text-muted capitalize">{id}</div>
+                  <div className="text-sm font-semibold tabular-nums">{passive(c, id)}</div>
+                </div>
+              ))}
+            </div>
+          </Card>
+        </>
       )}
       {parts !== "saves" && (
-      <Card
-        title={<Term k="Skills" />}
-        tour="skills"
-        right={
-          <span className="flex items-center gap-3 text-[11px] text-faint">
-            <span className="flex items-center gap-1">
-              <span className={`size-2 rounded-full border ${dot.prof}`} />
-              <Term k="Proficient" />
+        <Card
+          title={<Term k="Skills" />}
+          tour="skills"
+          right={
+            <span className="flex items-center gap-3 text-[11px] text-faint">
+              <span className="flex items-center gap-1">
+                <span className={`size-2 rounded-full border ${dot.prof}`} />
+                <Term k="Proficient" />
+              </span>
+              <span className="flex items-center gap-1">
+                <span className={`size-2 rounded-full border ${dot.expert}`} />
+                <Term k="Expertise" />
+              </span>
             </span>
-            <span className="flex items-center gap-1">
-              <span className={`size-2 rounded-full border ${dot.expert}`} />
-              <Term k="Expertise" />
-            </span>
-          </span>
-        }
-      >
-        <div className="p-1">
-          {SKILLS.map((s) => (
-            <Row
-              key={s.id}
-              rank={skillRank(c, s.id)}
-              name={s.name}
-              label={s.name}
-              tag={abilityName(s.ability)}
-              bonus={skillBonus(c, s)}
-              kind="check"
-              ability={s.ability}
-              skill={s.id}
-            />
-          ))}
-        </div>
-      </Card>
+          }
+        >
+          <div className="p-1">
+            {SKILLS.map((s) => (
+              <Row
+                key={s.id}
+                rank={skillRank(c, s.id)}
+                name={s.name}
+                label={s.name}
+                tag={abilityName(s.ability)}
+                bonus={skillBonus(c, s)}
+                kind="check"
+                ability={s.ability}
+                skill={s.id}
+              />
+            ))}
+          </div>
+        </Card>
       )}
     </div>
   );
 }
 
-function Row({ rank, name, label, tag, bonus, kind, ability, skill }: {
+function Row({
+  rank,
+  name,
+  label,
+  tag,
+  bonus,
+  kind,
+  ability,
+  skill,
+}: {
   rank: keyof typeof dot;
   name: string;
   label: string;

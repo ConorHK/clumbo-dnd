@@ -38,20 +38,139 @@ const RUN = "Running your campaign";
 const PLAY = "Playing your character";
 
 const STEPS: Step[] = [
-  { chapter: RUN, when: dm, at: home, target: "page", overview: true, title: "Your home page", text: "Your campaigns and characters, all in one place." },
-  { chapter: RUN, when: dm, at: home, target: "campaigns", tap: (x) => `[data-tour="campaigns"] a[href="${dmPage(x)}"]`, title: "Open your campaign", text: "Tap your campaign to start." },
-  { chapter: RUN, when: dm, at: dmPage, open: '[data-tour="tab-play"]', target: "page", overview: true, title: "The DM dashboard", text: "Everything you need to run the table." },
-  { chapter: RUN, when: dm, at: dmPage, open: '[data-tour="tab-play"]', target: "party", title: "Your party", text: "Everyone's health at a glance. Enter damage here." },
-  { chapter: RUN, when: dm, at: dmPage, open: '[data-tour="tab-play"]', target: "encounters", tap: (x) => (x.encounter ? `[data-tour="encounters"] a[href="${encounterPage(x)}"]` : undefined), title: "Build a fight", text: "Tap a fight to open it, or name a new one." },
-  { chapter: RUN, when: fight, at: encounterPage, target: "page", overview: true, title: "Your encounter", text: "One fight: the monsters and the party facing them." },
-  { chapter: RUN, when: fight, at: encounterPage, target: "enc-controls", title: "Start the fight", text: "Tap Start at the table once the monsters are in." },
-  { chapter: RUN, when: fight, at: encounterPage, closePopup: true, target: "enemies", tap: () => '[data-tour="enemies"] header button', title: "Add the monsters", text: "Add enemies opens the monster book." },
-  { chapter: RUN, when: fight, at: encounterPage, follows: true, open: '[data-tour="enemies"] header button', type: "goblin", target: "monster-search", title: "Search the book", text: "Type a name or a kind, like goblin or undead." },
-  { chapter: RUN, when: fight, at: encounterPage, follows: true, open: '[data-tour="enemies"] header button', doneWhenGone: true, target: "monster-list", title: "Pick a monster", text: "Tap one to add it, then tap Done." },
-  { chapter: RUN, when: fight, at: encounterPage, follows: true, closePopup: true, target: "enemy", title: "Your monster is in", text: "Tap it for its stats. Enter damage as players hit." },
-  { chapter: PLAY, when: (x) => player(x) && !dm(x), at: home, target: "page", overview: true, title: "Your home page", text: "Your campaigns and characters, all in one place." },
-  { chapter: PLAY, when: player, at: home, target: "characters", tap: (x) => `[data-tour="characters"] a[href="${sheet(x)}"]`, title: "Open your character", text: "Tap your character to open the sheet." },
-  { chapter: PLAY, when: player, at: sheet, target: "page", overview: true, title: "Your character sheet", text: "Everything about your character, on one page." },
+  {
+    chapter: RUN,
+    when: dm,
+    at: home,
+    target: "page",
+    overview: true,
+    title: "Your home page",
+    text: "Your campaigns and characters, all in one place.",
+  },
+  {
+    chapter: RUN,
+    when: dm,
+    at: home,
+    target: "campaigns",
+    tap: (x) => `[data-tour="campaigns"] a[href="${dmPage(x)}"]`,
+    title: "Open your campaign",
+    text: "Tap your campaign to start.",
+  },
+  {
+    chapter: RUN,
+    when: dm,
+    at: dmPage,
+    open: '[data-tour="tab-play"]',
+    target: "page",
+    overview: true,
+    title: "The DM dashboard",
+    text: "Everything you need to run the table.",
+  },
+  {
+    chapter: RUN,
+    when: dm,
+    at: dmPage,
+    open: '[data-tour="tab-play"]',
+    target: "party",
+    title: "Your party",
+    text: "Everyone's health at a glance. Enter damage here.",
+  },
+  {
+    chapter: RUN,
+    when: dm,
+    at: dmPage,
+    open: '[data-tour="tab-play"]',
+    target: "encounters",
+    tap: (x) => (x.encounter ? `[data-tour="encounters"] a[href="${encounterPage(x)}"]` : undefined),
+    title: "Build a fight",
+    text: "Tap a fight to open it, or name a new one.",
+  },
+  {
+    chapter: RUN,
+    when: fight,
+    at: encounterPage,
+    target: "page",
+    overview: true,
+    title: "Your encounter",
+    text: "One fight: the monsters and the party facing them.",
+  },
+  {
+    chapter: RUN,
+    when: fight,
+    at: encounterPage,
+    target: "enc-controls",
+    title: "Start the fight",
+    text: "Tap Start at the table once the monsters are in.",
+  },
+  {
+    chapter: RUN,
+    when: fight,
+    at: encounterPage,
+    closePopup: true,
+    target: "enemies",
+    tap: () => '[data-tour="enemies"] header button',
+    title: "Add the monsters",
+    text: "Add enemies opens the monster book.",
+  },
+  {
+    chapter: RUN,
+    when: fight,
+    at: encounterPage,
+    follows: true,
+    open: '[data-tour="enemies"] header button',
+    type: "goblin",
+    target: "monster-search",
+    title: "Search the book",
+    text: "Type a name or a kind, like goblin or undead.",
+  },
+  {
+    chapter: RUN,
+    when: fight,
+    at: encounterPage,
+    follows: true,
+    open: '[data-tour="enemies"] header button',
+    doneWhenGone: true,
+    target: "monster-list",
+    title: "Pick a monster",
+    text: "Tap one to add it, then tap Done.",
+  },
+  {
+    chapter: RUN,
+    when: fight,
+    at: encounterPage,
+    follows: true,
+    closePopup: true,
+    target: "enemy",
+    title: "Your monster is in",
+    text: "Tap it for its stats. Enter damage as players hit.",
+  },
+  {
+    chapter: PLAY,
+    when: (x) => player(x) && !dm(x),
+    at: home,
+    target: "page",
+    overview: true,
+    title: "Your home page",
+    text: "Your campaigns and characters, all in one place.",
+  },
+  {
+    chapter: PLAY,
+    when: player,
+    at: home,
+    target: "characters",
+    tap: (x) => `[data-tour="characters"] a[href="${sheet(x)}"]`,
+    title: "Open your character",
+    text: "Tap your character to open the sheet.",
+  },
+  {
+    chapter: PLAY,
+    when: player,
+    at: sheet,
+    target: "page",
+    overview: true,
+    title: "Your character sheet",
+    text: "Everything about your character, on one page.",
+  },
   { chapter: PLAY, when: player, at: sheet, target: "search", title: "Find anything", text: "Search any stat, spell or item." },
   { chapter: PLAY, when: player, at: sheet, target: "hp", title: "Your health", text: "Track damage and healing here." },
   { chapter: PLAY, when: player, at: sheet, target: "abilities", title: "Roll checks", text: "Tap an ability or skill to roll it." },
@@ -299,28 +418,28 @@ export function TourHost() {
 
   return (
     <>
-    <div className="fixed inset-0 z-[55]" style={{ pointerEvents: "none" }}>
-      {!engaged && (
-        <>
-          <div className={block} style={{ top: 0, left: 0, right: 0, height: Math.max(0, box.top) }} />
-          <div className={block} style={{ top: box.top + box.height, left: 0, right: 0, bottom: 0 }} />
-          <div className={block} style={{ top: box.top, left: 0, width: Math.max(0, box.left), height: box.height }} />
-          <div className={block} style={{ top: box.top, left: box.left + box.width, right: 0, height: box.height }} />
-        </>
-      )}
-      <div
-        className="fixed border-2 border-accent transition-all duration-300"
-        style={{ ...box, boxShadow: `0 0 0 9999px rgb(0 0 0 / ${engaged ? 0 : 0.6})` }}
-      />
-      {tapAt && ready === index && (
-        <div aria-hidden className="fixed" style={{ left: tapAt.x, top: tapAt.y }}>
-          <span className="tap-ring absolute -left-6 -top-6 size-12 rounded-full border-2 border-accent bg-accent/20" />
-          <svg aria-hidden viewBox="0 0 24 24" className={`absolute -left-1 -top-1 size-8 drop-shadow-lg ${pressing ? "tap-press" : "tap-bob"}`}>
-            <path d="M5 3v15l4-4 3 7 2.6-1.1-3-7H17z" fill="white" stroke="black" strokeWidth="1.5" strokeLinejoin="round" />
-          </svg>
-        </div>
-      )}
-    </div>
+      <div className="fixed inset-0 z-[55]" style={{ pointerEvents: "none" }}>
+        {!engaged && (
+          <>
+            <div className={block} style={{ top: 0, left: 0, right: 0, height: Math.max(0, box.top) }} />
+            <div className={block} style={{ top: box.top + box.height, left: 0, right: 0, bottom: 0 }} />
+            <div className={block} style={{ top: box.top, left: 0, width: Math.max(0, box.left), height: box.height }} />
+            <div className={block} style={{ top: box.top, left: box.left + box.width, right: 0, height: box.height }} />
+          </>
+        )}
+        <div
+          className="fixed border-2 border-accent transition-all duration-300"
+          style={{ ...box, boxShadow: `0 0 0 9999px rgb(0 0 0 / ${engaged ? 0 : 0.6})` }}
+        />
+        {tapAt && ready === index && (
+          <div aria-hidden className="fixed" style={{ left: tapAt.x, top: tapAt.y }}>
+            <span className="tap-ring absolute -left-6 -top-6 size-12 rounded-full border-2 border-accent bg-accent/20" />
+            <svg aria-hidden viewBox="0 0 24 24" className={`absolute -left-1 -top-1 size-8 drop-shadow-lg ${pressing ? "tap-press" : "tap-bob"}`}>
+              <path d="M5 3v15l4-4 3 7 2.6-1.1-3-7H17z" fill="white" stroke="black" strokeWidth="1.5" strokeLinejoin="round" />
+            </svg>
+          </div>
+        )}
+      </div>
       <div
         role="dialog"
         aria-label={step.title}

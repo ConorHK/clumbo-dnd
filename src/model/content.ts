@@ -139,7 +139,10 @@ const cache = new Map<string, Promise<ContentPack | null>>();
 
 function fetchPack(url: string) {
   if (!cache.has(url)) {
-    const p = fetch(url).then((r) => (r.ok ? (r.json() as Promise<ContentPack>) : null), () => null);
+    const p = fetch(url).then(
+      (r) => (r.ok ? (r.json() as Promise<ContentPack>) : null),
+      () => null,
+    );
     p.then((x) => x === null && cache.delete(url));
     cache.set(url, p);
   }

@@ -51,54 +51,70 @@ export function GroupInventory({ campaign }: { campaign: Campaign }) {
         {party.items.map((i) => (
           <div key={i.id} className="px-3 py-2">
             <div className="flex items-center gap-2">
-            <button type="button" aria-expanded={openRow === i.id} onClick={() => setOpenRow(openRow === i.id ? null : i.id)} className="min-w-0 flex-1 text-left">
-              <ItemName i={i} />
-              {itemTags(i).length > 0 && (
-                <div className="mt-1 flex flex-wrap gap-1">
-                  {itemTags(i).map((t) => (
-                    <Pill key={t.text} tag={t} />
+              <button
+                type="button"
+                aria-expanded={openRow === i.id}
+                onClick={() => setOpenRow(openRow === i.id ? null : i.id)}
+                className="min-w-0 flex-1 text-left"
+              >
+                <ItemName i={i} />
+                {itemTags(i).length > 0 && (
+                  <div className="mt-1 flex flex-wrap gap-1">
+                    {itemTags(i).map((t) => (
+                      <Pill key={t.text} tag={t} />
+                    ))}
+                  </div>
+                )}
+                {openRow !== i.id && i.description && <div className="mt-0.5 truncate text-[11px] text-faint">{i.description}</div>}
+                {openRow !== i.id && i.notes && <div className="mt-0.5 truncate text-[11px] text-faint">{i.notes}</div>}
+              </button>
+              <div className="flex items-center">
+                <Btn
+                  variant="ghost"
+                  className="h-7 w-7 px-0"
+                  title="One less"
+                  disabled={i.qty <= 0}
+                  onClick={() => sendTo(campaign.id, { t: "itemQty", id: i.id, qty: i.qty - 1 }, `${i.name}: ${i.qty - 1}`)}
+                >
+                  -
+                </Btn>
+                <span className="w-7 text-center text-[13px] tabular-nums">{i.qty}</span>
+                <Btn
+                  variant="ghost"
+                  className="h-7 w-7 px-0"
+                  title="One more"
+                  onClick={() => sendTo(campaign.id, { t: "itemQty", id: i.id, qty: i.qty + 1 }, `${i.name}: ${i.qty + 1}`)}
+                >
+                  +
+                </Btn>
+              </div>
+              {members.length > 0 && (
+                <select
+                  value=""
+                  onChange={(e) => {
+                    const to = members.find((m) => m.id === e.target.value);
+                    if (to) give(i, to);
+                  }}
+                  className="h-8 w-24 border border-line bg-bg px-1 text-[12px] outline-none"
+                >
+                  <option value="">Give to</option>
+                  {members.map((m) => (
+                    <option key={m.id} value={m.id}>
+                      {m.name}
+                    </option>
                   ))}
-                </div>
+                </select>
               )}
-              {openRow !== i.id && i.description && <div className="mt-0.5 truncate text-[11px] text-faint">{i.description}</div>}
-              {openRow !== i.id && i.notes && <div className="mt-0.5 truncate text-[11px] text-faint">{i.notes}</div>}
-            </button>
-            <div className="flex items-center">
-              <Btn variant="ghost" className="h-7 w-7 px-0" title="One less" disabled={i.qty <= 0} onClick={() => sendTo(campaign.id, { t: "itemQty", id: i.id, qty: i.qty - 1 }, `${i.name}: ${i.qty - 1}`)}>
-                -
-              </Btn>
-              <span className="w-7 text-center text-[13px] tabular-nums">{i.qty}</span>
-              <Btn variant="ghost" className="h-7 w-7 px-0" title="One more" onClick={() => sendTo(campaign.id, { t: "itemQty", id: i.id, qty: i.qty + 1 }, `${i.name}: ${i.qty + 1}`)}>
-                +
+              <Btn
+                variant="ghost"
+                className="h-7 w-7 px-0 text-faint"
+                title="Remove"
+                onClick={() => sendTo(campaign.id, { t: "itemRemove", id: i.id }, `Removed ${i.name}`)}
+              >
+                x
               </Btn>
             </div>
-            {members.length > 0 && (
-              <select
-                value=""
-                onChange={(e) => {
-                  const to = members.find((m) => m.id === e.target.value);
-                  if (to) give(i, to);
-                }}
-                className="h-8 w-24 border border-line bg-bg px-1 text-[12px] outline-none"
-              >
-                <option value="">Give to</option>
-                {members.map((m) => (
-                  <option key={m.id} value={m.id}>
-                    {m.name}
-                  </option>
-                ))}
-              </select>
-            )}
-            <Btn
-              variant="ghost"
-              className="h-7 w-7 px-0 text-faint"
-              title="Remove"
-              onClick={() => sendTo(campaign.id, { t: "itemRemove", id: i.id }, `Removed ${i.name}`)}
-            >
-              x
-            </Btn>
-          </div>
-          {openRow === i.id && <ItemInfo i={i} onEdit={() => setEditing(i)} />}
+            {openRow === i.id && <ItemInfo i={i} onEdit={() => setEditing(i)} />}
           </div>
         ))}
       </div>

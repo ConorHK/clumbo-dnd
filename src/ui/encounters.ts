@@ -10,7 +10,10 @@ export function useEncounters(campaignId: string | undefined) {
     if (!campaignId) return;
     fetch(`/api/campaigns/${encodeURIComponent(campaignId)}/encounters`)
       .then((r) => (r.ok ? (r.json() as Promise<EncounterList>) : null))
-      .then((l) => l && setList(l), () => {});
+      .then(
+        (l) => l && setList(l),
+        () => {},
+      );
   }, [campaignId]);
   useEffect(() => {
     load();

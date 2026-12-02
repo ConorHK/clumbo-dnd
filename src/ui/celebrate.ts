@@ -11,8 +11,7 @@ export function effectsOf(c?: Campaign): SpellEffect[] {
   return c.soundAt ? [{ id: LEGACY, spells: ["Fire Bolt", "Fireball"], confetti: true, soundAt: c.soundAt }] : [];
 }
 
-export const soundPath = (c: Campaign, e: SpellEffect) =>
-  `/api/campaigns/${encodeURIComponent(c.id)}/sound${e.id === LEGACY ? "" : `/${e.id}`}`;
+export const soundPath = (c: Campaign, e: SpellEffect) => `/api/campaigns/${encodeURIComponent(c.id)}/sound${e.id === LEGACY ? "" : `/${e.id}`}`;
 
 function playSound(c: Campaign, e: SpellEffect) {
   if (e.soundAt) new Audio(`${soundPath(c, e)}?v=${e.soundAt}`).play().catch(() => {});

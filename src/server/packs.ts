@@ -89,7 +89,10 @@ export function packStore(db: Database, builtIn: () => Promise<ContentPack[]> = 
         }
         const others = [
           ...(await builtIn()),
-          ...all.all().filter((r) => r.id !== pack.id).map((r) => JSON.parse(r.body) as ContentPack),
+          ...all
+            .all()
+            .filter((r) => r.id !== pack.id)
+            .map((r) => JSON.parse(r.body) as ContentPack),
         ];
         const skipped = dedupe(pack, others);
         const counts = Object.fromEntries(LISTS.map((k) => [k, pack[k]?.length ?? 0]).filter(([, n]) => n));

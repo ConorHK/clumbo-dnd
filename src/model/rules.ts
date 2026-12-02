@@ -51,19 +51,16 @@ export function attacksPerAction(c: Character): { count: number; feature?: Featu
   return { count: 1 };
 }
 
-export const auraBonus = (c: Character) =>
-  c.features.some((f) => /^aura of protection$/i.test(f.name)) ? Math.max(1, abilityMod(c, "cha")) : 0;
+export const auraBonus = (c: Character) => (c.features.some((f) => /^aura of protection$/i.test(f.name)) ? Math.max(1, abilityMod(c, "cha")) : 0);
 
-export const saveBonus = (c: Character, a: Ability) =>
-  abilityMod(c, a) + (c.saveProfs.includes(a) ? profBonus(c.level) : 0) + auraBonus(c);
+export const saveBonus = (c: Character, a: Ability) => abilityMod(c, a) + (c.saveProfs.includes(a) ? profBonus(c.level) : 0) + auraBonus(c);
 
 export type SkillRank = "none" | "prof" | "expert";
 
 export const skillRank = (c: Character, s: Skill): SkillRank =>
   c.skillExpertise.includes(s) ? "expert" : c.skillProfs.includes(s) ? "prof" : "none";
 
-const hasFeature = (c: Character, name: string) =>
-  c.features.some((f) => f.name.toLowerCase() === name || f.choice?.toLowerCase() === name);
+const hasFeature = (c: Character, name: string) => c.features.some((f) => f.name.toLowerCase() === name || f.choice?.toLowerCase() === name);
 
 export function skillBonus(c: Character, s: (typeof SKILLS)[number]) {
   const rank = skillRank(c, s.id);
@@ -95,11 +92,9 @@ export function passive(c: Character, id: Skill) {
   return 10 + skillBonus(c, s);
 }
 
-export const spellDc = (c: Character) =>
-  c.spellcasting ? 8 + profBonus(c.level) + abilityMod(c, c.spellcasting) : null;
+export const spellDc = (c: Character) => (c.spellcasting ? 8 + profBonus(c.level) + abilityMod(c, c.spellcasting) : null);
 
-export const spellAttack = (c: Character) =>
-  c.spellcasting ? profBonus(c.level) + abilityMod(c, c.spellcasting) : null;
+export const spellAttack = (c: Character) => (c.spellcasting ? profBonus(c.level) + abilityMod(c, c.spellcasting) : null);
 
 interface Rolled {
   sides: number;

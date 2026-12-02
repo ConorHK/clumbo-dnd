@@ -103,9 +103,7 @@ function apply(c: Character, s: SheetState, e: Ev): SheetState {
         exhaustion: Math.max(0, s.exhaustion - 1),
       };
     case "deathSave": {
-      const death = e.ok
-        ? { ...s.death, ok: Math.min(3, s.death.ok + 1) }
-        : { ...s.death, fail: Math.min(3, s.death.fail + 1) };
+      const death = e.ok ? { ...s.death, ok: Math.min(3, s.death.ok + 1) } : { ...s.death, fail: Math.min(3, s.death.fail + 1) };
       return { ...s, death };
     }
     case "itemAdd":

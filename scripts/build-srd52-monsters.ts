@@ -64,8 +64,7 @@ function usage(u?: Usage | null) {
   return "";
 }
 
-const blocks = (list?: SrdBlock[] | null): MonsterBlock[] =>
-  (list ?? []).map((b) => ({ name: b.name + usage(b.usage), text: b.desc.trim() }));
+const blocks = (list?: SrdBlock[] | null): MonsterBlock[] => (list ?? []).map((b) => ({ name: b.name + usage(b.usage), text: b.desc.trim() }));
 
 const profs = (m: SrdMonster, prefix: string) =>
   m.proficiencies

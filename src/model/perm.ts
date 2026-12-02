@@ -7,11 +7,9 @@ export interface User {
   welcomed?: boolean;
 }
 
-const dmOf = (u: User, campaigns: Campaign[], charId: string) =>
-  campaigns.some((c) => !c.deleted && c.dm === u.id && c.members.includes(charId));
+const dmOf = (u: User, campaigns: Campaign[], charId: string) => campaigns.some((c) => !c.deleted && c.dm === u.id && c.members.includes(charId));
 
-export const canEditCharacter = (u: User, c: Character, campaigns: Campaign[]) =>
-  u.admin || c.owner === u.id || dmOf(u, campaigns, c.id);
+export const canEditCharacter = (u: User, c: Character, campaigns: Campaign[]) => u.admin || c.owner === u.id || dmOf(u, campaigns, c.id);
 
 export const isDm = (u: User, c: Campaign) => u.admin || c.dm === u.id;
 

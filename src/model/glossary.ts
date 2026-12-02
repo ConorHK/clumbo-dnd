@@ -13,8 +13,7 @@ export const GLOSSARY: Record<string, string> = {
   Abilities:
     "Your six core stats. Every roll uses one. Tap one to roll a plain ability check, like Strength to force a door. Big number: what you add. Small number: the score.",
   "Saving Throws": "Rolls to resist danger, like a trap or a spell. Filled dot: add your proficiency bonus.",
-  Skills:
-    "Task rolls, each tied to one ability: Stealth uses Dexterity. Trained skills add your proficiency bonus. Your DM names the skill to roll.",
+  Skills: "Task rolls, each tied to one ability: Stealth uses Dexterity. Trained skills add your proficiency bonus. Your DM names the skill to roll.",
   Proficient: "Trained. Add your proficiency bonus.",
   Expertise: "Expert. Add double your proficiency bonus.",
   "Passive Scores": "10 plus the skill bonus. Your DM checks these without a roll, like spotting a hidden enemy.",
@@ -27,7 +26,8 @@ export const GLOSSARY: Record<string, string> = {
   Damage: "Roll this when you hit.",
   "Attack action": "Your action on your turn spent attacking. Each attack can use a different weapon or target.",
   "Bonus Actions": "A quick extra move some spells, features and items give you. Take at most one on your turn, before or after your action.",
-  Reactions: "Something you do outside your turn when a trigger happens, like an enemy leaving your reach. You get one per round, and it comes back at the start of your turn.",
+  Reactions:
+    "Something you do outside your turn when a trigger happens, like an enemy leaving your reach. You get one per round, and it comes back at the start of your turn.",
   "Short Rest": "One hour of downtime. Spend hit dice to heal. Some abilities refill.",
   "Long Rest": "Eight hours, mostly sleep. Restores HP, spell slots and most abilities. Once per day.",
   Features: "Abilities from your class, species, background and feats. Most work on their own; some spend resources.",

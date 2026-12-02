@@ -53,9 +53,15 @@ describe.skipIf(!existsSync(PDF))("Clumbo Nuts PDF", async () => {
     expect(c.spellcasting).toBe("wis");
     expect(c.slots).toEqual([4, 2]);
     expect(c.preparedMax).toBe(6);
-    expect(c.spells.map((s) => s.id).sort()).toEqual(
-      ["absorb-elements", "animal-friendship", "cure-wounds", "hunters-mark", "magic-weapon", "silence", "speak-with-animals"],
-    );
+    expect(c.spells.map((s) => s.id).sort()).toEqual([
+      "absorb-elements",
+      "animal-friendship",
+      "cure-wounds",
+      "hunters-mark",
+      "magic-weapon",
+      "silence",
+      "speak-with-animals",
+    ]);
     const mark = c.spells.find((s) => s.id === "hunters-mark")!;
     expect(mark).toMatchObject({
       level: 1,
@@ -98,7 +104,17 @@ describe.skipIf(!existsSync(PDF))("Clumbo Nuts PDF", async () => {
 
   test("features, resources, proficiencies and backstory", () => {
     const names = c.features.map((f) => f.name);
-    for (const n of ["Favored Enemy", "Deft Explorer", "Extra Attack", "Roving", "Hunter's Lore", "Hunter's Prey: Colossus Slayer", "Alert", "Archery", "Resourceful"]) {
+    for (const n of [
+      "Favored Enemy",
+      "Deft Explorer",
+      "Extra Attack",
+      "Roving",
+      "Hunter's Lore",
+      "Hunter's Prey: Colossus Slayer",
+      "Alert",
+      "Archery",
+      "Resourceful",
+    ]) {
       expect(names).toContain(n);
     }
     expect(names).not.toContain("Spellcasting");

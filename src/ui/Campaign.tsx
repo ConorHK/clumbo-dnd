@@ -52,10 +52,7 @@ export function CampaignPage({ id }: { id: string }) {
           <p className="text-[12px] text-muted">DM: {nameOf(campaign.dm) ?? (campaign.dm ? "Loading..." : "None yet")}</p>
         </div>
         {dm && (
-          <a
-            href={href.dm(campaign.id)}
-            className="border border-line bg-raised px-3 py-1.5 text-[13px] font-medium hover:border-faint"
-          >
+          <a href={href.dm(campaign.id)} className="border border-line bg-raised px-3 py-1.5 text-[13px] font-medium hover:border-faint">
             DM dashboard
           </a>
         )}
@@ -66,7 +63,13 @@ export function CampaignPage({ id }: { id: string }) {
   );
 }
 
-function PartyCard({ campaign, dm, characters, nameOf, players }: {
+function PartyCard({
+  campaign,
+  dm,
+  characters,
+  nameOf,
+  players,
+}: {
   campaign: Campaign;
   dm: boolean;
   characters: Character[];
@@ -103,9 +106,7 @@ function PartyCard({ campaign, dm, characters, nameOf, players }: {
             onRemove={dm ? () => setMembers(campaign.members.filter((x) => x !== m)) : undefined}
           />
         ))}
-        {campaign.members.length === 0 && (
-          <p className="px-3 py-2.5 text-[13px] text-muted">Empty</p>
-        )}
+        {campaign.members.length === 0 && <p className="px-3 py-2.5 text-[13px] text-muted">Empty</p>}
       </div>
       {dm && outside.length > 0 && (
         <div className="border-t border-line p-2">
@@ -127,12 +128,7 @@ function PartyCard({ campaign, dm, characters, nameOf, players }: {
   );
 }
 
-function MemberRow({ id, player, players, onRemove }: {
-  id: string;
-  player: (owner?: string) => string;
-  players?: Player[];
-  onRemove?: () => void;
-}) {
+function MemberRow({ id, player, players, onRemove }: { id: string; player: (owner?: string) => string; players?: Player[]; onRemove?: () => void }) {
   const m = useMember(id);
   const toast = useToast();
   const me = useAuth().user?.id;
@@ -303,9 +299,7 @@ function CampaignItems({ campaign }: { campaign: Campaign }) {
       }
     >
       {items.length === 0 ? (
-        <p className="px-3 py-2.5 text-[13px] text-muted">
-          Empty
-        </p>
+        <p className="px-3 py-2.5 text-[13px] text-muted">Empty</p>
       ) : (
         <div className="divide-y divide-line">
           {[...items]
@@ -361,7 +355,11 @@ function CampaignItems({ campaign }: { campaign: Campaign }) {
   );
 }
 
-export function CampaignList({ campaigns, characters, nameOf }: {
+export function CampaignList({
+  campaigns,
+  characters,
+  nameOf,
+}: {
   campaigns: Campaign[];
   characters: Character[];
   nameOf: (id?: string) => string | undefined;
@@ -379,9 +377,7 @@ export function CampaignList({ campaigns, characters, nameOf }: {
   return (
     <Card title="Your campaigns" tour="campaigns">
       <div className="divide-y divide-line">
-        {campaigns.length === 0 && (
-          <p className="px-3 py-3 text-[13px] text-muted">You are not in a campaign yet. Ask your DM to add you.</p>
-        )}
+        {campaigns.length === 0 && <p className="px-3 py-3 text-[13px] text-muted">You are not in a campaign yet. Ask your DM to add you.</p>}
         {campaigns.map((c) => {
           const party = c.members.map((m) => characters.find((ch) => ch.id === m)).filter((ch): ch is Character => !!ch);
           return (

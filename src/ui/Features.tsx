@@ -20,12 +20,7 @@ function sourceText(c: Character, source: string) {
   return `Source: ${source}.`;
 }
 
-function TipButton({ title, text, className, children }: {
-  title: string;
-  text: string;
-  className: string;
-  children: string;
-}) {
+function TipButton({ title, text, className, children }: { title: string; text: string; className: string; children: string }) {
   const tip = useTip();
   return (
     <button
@@ -124,12 +119,7 @@ export function Features({ c, s, send, editable }: { c: Character; s: SheetState
   );
 }
 
-function EditableText({ title, value, empty, onSave }: {
-  title: string;
-  value: string;
-  empty: string;
-  onSave: (v: string) => void;
-}) {
+function EditableText({ title, value, empty, onSave }: { title: string; value: string; empty: string; onSave: (v: string) => void }) {
   const [draft, setDraft] = useState<string | null>(null);
   const editing = draft !== null;
   return (
@@ -178,11 +168,7 @@ function EditableText({ title, value, empty, onSave }: {
   );
 }
 
-function FeatureBody({ feature, editable, onChoose }: {
-  feature: Feature;
-  editable: boolean;
-  onChoose: (choice: string) => void;
-}) {
+function FeatureBody({ feature, editable, onChoose }: { feature: Feature; editable: boolean; onChoose: (choice: string) => void }) {
   const { intro, options, after } = featureOptions(feature.text);
   if (!options.length) return <p className="mt-0.5 whitespace-pre-line text-[13px] leading-relaxed text-muted">{feature.text}</p>;
   return (

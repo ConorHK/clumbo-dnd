@@ -158,7 +158,8 @@ export const sample: Character = {
       alwaysPrepared: true,
       freeCast: "hunters-mark",
       damage: "+1d6 force",
-      description: "Mark a creature. Your weapon hits deal an extra 1d6 force damage to it, and you have advantage on Perception and Survival checks to find it. When it drops to 0 HP, you can move the mark as a bonus action.",
+      description:
+        "Mark a creature. Your weapon hits deal an extra 1d6 force damage to it, and you have advantage on Perception and Survival checks to find it. When it drops to 0 HP, you can move the mark as a bonus action.",
     },
     {
       id: "cure-wounds",
@@ -181,7 +182,8 @@ export const sample: Character = {
       range: "Self",
       components: "S",
       duration: "1 round",
-      description: "When you take acid, cold, fire, lightning or thunder damage, gain resistance to it until your next turn. Your next melee hit deals an extra 1d6 of that type.",
+      description:
+        "When you take acid, cold, fire, lightning or thunder damage, gain resistance to it until your next turn. Your next melee hit deals an extra 1d6 of that type.",
     },
     {
       id: "animal-friendship",
@@ -229,7 +231,8 @@ export const sample: Character = {
       duration: "Up to 10 minutes",
       concentration: true,
       ritual: true,
-      description: "No sound can be created within or pass through a 20 ft radius sphere. Creatures inside are deafened and cannot cast spells with verbal components.",
+      description:
+        "No sound can be created within or pass through a 20 ft radius sphere. Creatures inside are deafened and cannot cast spells with verbal components.",
     },
   ],
   backstory:

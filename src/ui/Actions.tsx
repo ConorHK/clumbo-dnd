@@ -22,9 +22,7 @@ const OPPORTUNITY = {
 function usesOf(c: Character, s: SheetState, re: RegExp) {
   const spellNames = new Set(s.spells.map((sp) => sp.name.toLowerCase()));
   const features = c.features.filter((f) => re.test(f.text) && !spellNames.has(f.name.toLowerCase()));
-  const items = s.items
-    .filter((i) => i.equipped && i.qty > 0 && re.test(i.description ?? ""))
-    .map((i) => ({ name: i.name, text: i.description! }));
+  const items = s.items.filter((i) => i.equipped && i.qty > 0 && re.test(i.description ?? "")).map((i) => ({ name: i.name, text: i.description! }));
   return [...features, ...items];
 }
 
@@ -137,7 +135,15 @@ export function AttackCard({ c, s, send, readyOnly }: { c: Character; s: SheetSt
   const str = abilityMod(c, "str");
   const basicUnarmed = c.attacks.some((a) => /^unarmed strike/i.test(a.name))
     ? []
-    : [{ name: "Unarmed Strike", bonus: profBonus(c.level) + str, damage: String(Math.max(1, 1 + str)), type: "bludgeoning", range: "5 ft" } as Attack];
+    : [
+        {
+          name: "Unarmed Strike",
+          bonus: profBonus(c.level) + str,
+          damage: String(Math.max(1, 1 + str)),
+          type: "bludgeoning",
+          range: "5 ft",
+        } as Attack,
+      ];
   const attacks = [...c.attacks.map((a) => liveAttack(c, s.items, a)), ...weaponAttacks(c, s.items), ...basicUnarmed]
     .map((a) => {
       const item = a.itemId ? s.items.find((i) => i.id === a.itemId) : undefined;
@@ -173,8 +179,8 @@ export function AttackCard({ c, s, send, readyOnly }: { c: Character; s: SheetSt
             >
               {perAction.feature.name}
             </button>
-            {perAction.feature.source && <span className="text-muted"> ({perAction.feature.source})</span>}: Make {perAction.count} attacks when
-            you take the <Term k="Attack action">Attack action</Term>.
+            {perAction.feature.source && <span className="text-muted"> ({perAction.feature.source})</span>}: Make {perAction.count} attacks when you
+            take the <Term k="Attack action">Attack action</Term>.
           </p>
         )}
         <div className="divide-y divide-line">
@@ -184,79 +190,84 @@ export function AttackCard({ c, s, send, readyOnly }: { c: Character; s: SheetSt
             const rowKey = `${a.itemId ?? ""}:${a.name}`;
             const open = openRow === rowKey;
             return (
-            <div key={rowKey} data-find={`attack:${a.name}`} className="px-3 py-2.5">
-            <div className="flex items-center gap-3">
-              <button
-                type="button"
-                disabled={!item && !unarmed && !mastery}
-                aria-expanded={open}
-                onClick={() => setOpenRow(open ? null : rowKey)}
-                className={`min-w-0 flex-1 text-left ${ready ? "" : "opacity-50"}`}
-              >
-                <div className="flex items-center gap-1.5">
-                  <span className="truncate text-[13px] font-medium">{a.name}</span>
-                  {ready && <ModeTags kind="attack" />}
+              <div key={rowKey} data-find={`attack:${a.name}`} className="px-3 py-2.5">
+                <div className="flex items-center gap-3">
+                  <button
+                    type="button"
+                    disabled={!item && !unarmed && !mastery}
+                    aria-expanded={open}
+                    onClick={() => setOpenRow(open ? null : rowKey)}
+                    className={`min-w-0 flex-1 text-left ${ready ? "" : "opacity-50"}`}
+                  >
+                    <div className="flex items-center gap-1.5">
+                      <span className="truncate text-[13px] font-medium">{a.name}</span>
+                      {ready && <ModeTags kind="attack" />}
+                    </div>
+                    <div className="text-[11px] text-faint">
+                      {ready ? `${a.range} / ${a.type}` : item && item.qty === 0 ? "None left" : "Not equipped"}
+                      {mastery && <span className="text-accent"> / {mastery.name}</span>}
+                      {unarmed && <span className="text-accent"> / Grapple, Shove</span>}
+                    </div>
+                  </button>
+                  {!ready && item && item.qty > 0 && (
+                    <Btn variant="ghost" className="h-7 text-accent" onClick={() => send({ t: "itemEquip", id: item.id, on: true, name: item.name })}>
+                      Equip
+                    </Btn>
+                  )}
+                  <Btn className="w-16 tabular-nums" disabled={!ready} onClick={() => d20(`${a.name} to hit`, a.bonus, "attack")}>
+                    <IconLabel icon={<Die className="text-accent" />}>{sign(a.bonus + attackMods.flat)}</IconLabel>
+                  </Btn>
+                  <Btn
+                    className="min-w-24 whitespace-nowrap tabular-nums"
+                    disabled={!ready}
+                    onClick={() => (offered.length ? setRolling(a) : rollDamage(a, [], false))}
+                  >
+                    {hasDice(a.damage) ? (
+                      <IconLabel icon={<Die sides={mainDie(a.damage)} className="text-accent" />}>
+                        {a.damage}
+                        {extra && <span className="text-accent"> {extra}</span>}
+                      </IconLabel>
+                    ) : (
+                      <>
+                        {sign(rollExpr(a.damage).total)}
+                        {extra && <span className="text-accent"> {extra}</span>}
+                      </>
+                    )}
+                  </Btn>
                 </div>
-                <div className="text-[11px] text-faint">
-                  {ready ? `${a.range} / ${a.type}` : item && item.qty === 0 ? "None left" : "Not equipped"}
-                  {mastery && <span className="text-accent"> / {mastery.name}</span>}
-                  {unarmed && <span className="text-accent"> / Grapple, Shove</span>}
-                </div>
-              </button>
-              {!ready && item && item.qty > 0 && (
-                <Btn variant="ghost" className="h-7 text-accent" onClick={() => send({ t: "itemEquip", id: item.id, on: true, name: item.name })}>
-                  Equip
-                </Btn>
-              )}
-              <Btn
-                className="w-16 tabular-nums"
-                disabled={!ready}
-                onClick={() => d20(`${a.name} to hit`, a.bonus, "attack")}
-              >
-                <IconLabel icon={<Die className="text-accent" />}>{sign(a.bonus + attackMods.flat)}</IconLabel>
-              </Btn>
-              <Btn className="min-w-24 whitespace-nowrap tabular-nums" disabled={!ready} onClick={() => (offered.length ? setRolling(a) : rollDamage(a, [], false))}>
-                {hasDice(a.damage) ? (
-                  <IconLabel icon={<Die sides={mainDie(a.damage)} className="text-accent" />}>
-                    {a.damage}
-                    {extra && <span className="text-accent"> {extra}</span>}
-                  </IconLabel>
-                ) : (
-                  <>
-                    {sign(rollExpr(a.damage).total)}
-                    {extra && <span className="text-accent"> {extra}</span>}
-                  </>
+                {open && (mastery || unarmed) && (
+                  <div className="flex flex-col gap-1.5 pt-2 text-[12px]">
+                    {mastery && (
+                      <p>
+                        <b className="font-semibold">{mastery.name}</b> <span className="text-muted">(weapon mastery): {mastery.text}</span>
+                      </p>
+                    )}
+                    {unarmed && (
+                      <>
+                        <p className="text-muted">
+                          Instead of dealing damage, an Unarmed Strike can grab or shove a creature within 5 ft that is no more than one size larger
+                          than you.
+                        </p>
+                        <p>
+                          <b className="font-semibold">Grapple</b>{" "}
+                          <span className="text-muted">
+                            (needs a free hand): the target makes a Strength or Dexterity save, its choice, difficulty {unarmedDc(c)}. On a fail it is
+                            Grappled.
+                          </span>
+                        </p>
+                        <p>
+                          <b className="font-semibold">Shove</b>
+                          <span className="text-muted">
+                            : the target makes a Strength or Dexterity save, its choice, difficulty {unarmedDc(c)}. On a fail, push it 5 ft away or
+                            knock it Prone.
+                          </span>
+                        </p>
+                      </>
+                    )}
+                  </div>
                 )}
-              </Btn>
-            </div>
-            {open && (mastery || unarmed) && (
-              <div className="flex flex-col gap-1.5 pt-2 text-[12px]">
-                {mastery && (
-                  <p>
-                    <b className="font-semibold">{mastery.name}</b> <span className="text-muted">(weapon mastery): {mastery.text}</span>
-                  </p>
-                )}
-                {unarmed && (
-                  <>
-                    <p className="text-muted">Instead of dealing damage, an Unarmed Strike can grab or shove a creature within 5 ft that is no more than one size larger than you.</p>
-                    <p>
-                      <b className="font-semibold">Grapple</b>{" "}
-                      <span className="text-muted">
-                        (needs a free hand): the target makes a Strength or Dexterity save, its choice, difficulty {unarmedDc(c)}. On a fail it is Grappled.
-                      </span>
-                    </p>
-                    <p>
-                      <b className="font-semibold">Shove</b>
-                      <span className="text-muted">
-                        : the target makes a Strength or Dexterity save, its choice, difficulty {unarmedDc(c)}. On a fail, push it 5 ft away or knock it Prone.
-                      </span>
-                    </p>
-                  </>
-                )}
+                {open && item && <ItemInfo i={item} onEdit={() => setEditing(item)} />}
               </div>
-            )}
-            {open && item && <ItemInfo i={item} onEdit={() => setEditing(item)} />}
-            </div>
             );
           })}
         </div>
@@ -295,7 +306,12 @@ function IconLabel({ icon, children }: { icon: ReactNode; children: ReactNode })
   );
 }
 
-function DamagePanel({ attack, riders, onRoll, onClose }: {
+function DamagePanel({
+  attack,
+  riders,
+  onRoll,
+  onClose,
+}: {
   attack: { name: string; damage: string; type: string };
   riders: Rider[];
   onRoll: (picked: Rider[], crit: boolean) => void;
@@ -316,7 +332,11 @@ function DamagePanel({ attack, riders, onRoll, onClose }: {
             <input type="checkbox" className="mt-0.5 size-4" checked={picked.includes(r.id)} onChange={() => flip(r.id)} />
             <span className="min-w-0 flex-1">
               <span className="block text-[13px] font-medium">
-                {r.name} <span className="text-accent">+{r.dice}{r.type ? ` ${r.type}` : ""}</span>
+                {r.name}{" "}
+                <span className="text-accent">
+                  +{r.dice}
+                  {r.type ? ` ${r.type}` : ""}
+                </span>
               </span>
               <span className="block text-[12px] text-muted">
                 {r.text}

@@ -115,7 +115,12 @@ export function Flash({ target, label, onDone }: { target: string; label: string
   return (
     <div className="fixed bottom-6 left-1/2 z-50 flex -translate-x-1/2 items-center gap-3 border border-line bg-panel py-1.5 pl-3 pr-1.5 text-[13px] shadow-2xl shadow-black/30">
       <span className="font-medium">{label}</span>
-      <button type="button" aria-label="Stop highlighting" onClick={onDone} className="flex size-6 items-center justify-center text-muted hover:bg-raised hover:text-fg">
+      <button
+        type="button"
+        aria-label="Stop highlighting"
+        onClick={onDone}
+        className="flex size-6 items-center justify-center text-muted hover:bg-raised hover:text-fg"
+      >
         x
       </button>
     </div>

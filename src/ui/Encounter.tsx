@@ -196,8 +196,15 @@ export function EncounterPage({ campaignId, id }: { campaignId: string; id: stri
               onChange={(change) => setEnemy(x.id, change)}
               onCopy={() =>
                 save((e) => {
-                  const [copy] = enemiesFrom(x.stats, 1, e.enemies.map((y) => y.name));
-                  return { ...e, enemies: [...e.enemies, { ...x, id: copy!.id, name: copy!.name, hp: x.stats.hp, conditions: [], loot: [], gold: 0 }] };
+                  const [copy] = enemiesFrom(
+                    x.stats,
+                    1,
+                    e.enemies.map((y) => y.name),
+                  );
+                  return {
+                    ...e,
+                    enemies: [...e.enemies, { ...x, id: copy!.id, name: copy!.name, hp: x.stats.hp, conditions: [], loot: [], gold: 0 }],
+                  };
                 })
               }
               onRemove={() => save((e) => ({ ...e, enemies: e.enemies.filter((y) => y.id !== x.id) }))}
@@ -227,7 +234,17 @@ export function EncounterPage({ campaignId, id }: { campaignId: string; id: stri
           campaign={campaign}
           onClose={() => setAdding(false)}
           onAdd={(m, count) => {
-            save((e) => ({ ...e, enemies: [...e.enemies, ...enemiesFrom(m, count, e.enemies.map((x) => x.name))] }));
+            save((e) => ({
+              ...e,
+              enemies: [
+                ...e.enemies,
+                ...enemiesFrom(
+                  m,
+                  count,
+                  e.enemies.map((x) => x.name),
+                ),
+              ],
+            }));
             toast({ text: count === 1 ? `Added ${m.name || "an enemy"}` : `Added ${m.name} x${count}` });
           }}
         />
@@ -269,7 +286,13 @@ const SHOWN: { key: keyof Shown; label: string; hint: string }[] = [
   { key: "weaknesses", label: "Enemy weaknesses", hint: "Resistances, immunities and vulnerabilities" },
 ];
 
-function EnemyRow({ e, campaignId, onChange, onCopy, onRemove }: {
+function EnemyRow({
+  e,
+  campaignId,
+  onChange,
+  onCopy,
+  onRemove,
+}: {
   e: Enemy;
   campaignId: string;
   onChange: (change: (x: Enemy) => Enemy) => void;
@@ -327,7 +350,12 @@ function EnemyRow({ e, campaignId, onChange, onCopy, onRemove }: {
           <section className="border border-line bg-panel">
             <h4 className="border-b border-line px-2.5 py-1.5 text-[11px] font-medium uppercase tracking-wider text-muted">Players see</h4>
             <div className="divide-y divide-line">
-              <ShowRow label="This enemy" hint="Turn off to hide it until it appears" on={!e.hidden} onChange={(on) => onChange((x) => ({ ...x, hidden: !on }))} />
+              <ShowRow
+                label="This enemy"
+                hint="Turn off to hide it until it appears"
+                on={!e.hidden}
+                onChange={(on) => onChange((x) => ({ ...x, hidden: !on }))}
+              />
             </div>
           </section>
 
@@ -519,11 +547,7 @@ function StatBlock({ name, m }: { name: string; m: MonsterData }) {
   );
 }
 
-function MonsterPicker({ campaign, onAdd, onClose }: {
-  campaign: Campaign;
-  onAdd: (m: MonsterData, count: number) => void;
-  onClose: () => void;
-}) {
+function MonsterPicker({ campaign, onAdd, onClose }: { campaign: Campaign; onAdd: (m: MonsterData, count: number) => void; onClose: () => void }) {
   const monsters = useMonsters(campaign.packs);
   const [q, setQ] = useState("");
   const [count, setCount] = useState("1");
@@ -538,14 +562,24 @@ function MonsterPicker({ campaign, onAdd, onClose }: {
         <input autoFocus placeholder="Search, like goblin or undead" value={q} onChange={(e) => setQ(e.target.value)} className={`${input} flex-1`} />
         <label className="flex items-center gap-1.5 text-[12px] text-muted">
           How many
-          <input inputMode="numeric" value={count} onChange={(e) => setCount(e.target.value.replace(/\D/g, ""))} className={`${input} w-12 tabular-nums`} />
+          <input
+            inputMode="numeric"
+            value={count}
+            onChange={(e) => setCount(e.target.value.replace(/\D/g, ""))}
+            className={`${input} w-12 tabular-nums`}
+          />
         </label>
       </div>
       <div data-tour="monster-list" className="mt-2 max-h-[55vh] divide-y divide-line overflow-y-auto border border-line">
         {monsters === null && <p className="px-2.5 py-2 text-[13px] text-muted">Loading monsters...</p>}
         {monsters && matches.length === 0 && <p className="px-2.5 py-2 text-[13px] text-muted">No matches</p>}
         {matches.map((m) => (
-          <button key={m.id} type="button" onClick={() => onAdd(m, n)} className="flex w-full items-center gap-2 px-2.5 py-2 text-left hover:bg-raised">
+          <button
+            key={m.id}
+            type="button"
+            onClick={() => onAdd(m, n)}
+            className="flex w-full items-center gap-2 px-2.5 py-2 text-left hover:bg-raised"
+          >
             <span className="min-w-0 flex-1">
               <span className="block truncate text-[13px] font-medium">{m.name}</span>
               <span className="block truncate text-[11px] capitalize text-faint">
@@ -566,7 +600,11 @@ function MonsterPicker({ campaign, onAdd, onClose }: {
   );
 }
 
-const csv = (s: string) => s.split(",").map((x) => x.trim()).filter(Boolean);
+const csv = (s: string) =>
+  s
+    .split(",")
+    .map((x) => x.trim())
+    .filter(Boolean);
 
 function EnemyEditor({ e, onSave, onClose }: { e: Enemy; onSave: (e: Enemy) => void; onClose: () => void }) {
   const [d, setD] = useState(e);
@@ -584,13 +622,22 @@ function EnemyEditor({ e, onSave, onClose }: { e: Enemy; onSave: (e: Enemy) => v
       <div className="flex flex-col gap-3">
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
           {field("Name", <input value={d.name} onChange={(x) => setD({ ...d, name: x.target.value })} className={input} />)}
-          {field("Hit points now", <input inputMode="numeric" value={d.hp} onChange={(x) => setD({ ...d, hp: num(x.target.value) })} className={input} />)}
-          {field("Most hit points", <input inputMode="numeric" value={m.hp} onChange={(x) => setM({ hp: Math.max(1, num(x.target.value)) })} className={input} />)}
+          {field(
+            "Hit points now",
+            <input inputMode="numeric" value={d.hp} onChange={(x) => setD({ ...d, hp: num(x.target.value) })} className={input} />,
+          )}
+          {field(
+            "Most hit points",
+            <input inputMode="numeric" value={m.hp} onChange={(x) => setM({ hp: Math.max(1, num(x.target.value)) })} className={input} />,
+          )}
           {field("Armor Class", <input inputMode="numeric" value={m.ac} onChange={(x) => setM({ ac: num(x.target.value) })} className={input} />)}
           {field("Size", <input value={m.size} onChange={(x) => setM({ size: x.target.value })} className={input} />)}
           {field("Type", <input value={m.type} onChange={(x) => setM({ type: x.target.value })} className={input} />)}
           {field("Speed", <input value={m.speed} onChange={(x) => setM({ speed: x.target.value })} className={input} />)}
-          {field("Challenge", <input inputMode="decimal" value={m.cr} onChange={(x) => setM({ cr: Number(x.target.value) || 0 })} className={input} />)}
+          {field(
+            "Challenge",
+            <input inputMode="decimal" value={m.cr} onChange={(x) => setM({ cr: Number(x.target.value) || 0 })} className={input} />,
+          )}
         </div>
         <div className="grid grid-cols-6 gap-1">
           {ABILITIES.map(({ id: a }) => (
@@ -606,10 +653,32 @@ function EnemyEditor({ e, onSave, onClose }: { e: Enemy; onSave: (e: Enemy) => v
           ))}
         </div>
         <div className="grid gap-2 sm:grid-cols-2">
-          {field("Takes half damage from", <input value={m.resist.join(", ")} onChange={(x) => setM({ resist: csv(x.target.value) })} placeholder="fire, cold" className={input} />)}
-          {field("Takes no damage from", <input value={m.immune.join(", ")} onChange={(x) => setM({ immune: csv(x.target.value) })} placeholder="poison" className={input} />)}
-          {field("Takes extra damage from", <input value={m.vulnerable.join(", ")} onChange={(x) => setM({ vulnerable: csv(x.target.value) })} placeholder="radiant" className={input} />)}
-          {field("Can't be", <input value={m.conditionImmune.join(", ")} onChange={(x) => setM({ conditionImmune: csv(x.target.value) })} placeholder="Poisoned, Charmed" className={input} />)}
+          {field(
+            "Takes half damage from",
+            <input value={m.resist.join(", ")} onChange={(x) => setM({ resist: csv(x.target.value) })} placeholder="fire, cold" className={input} />,
+          )}
+          {field(
+            "Takes no damage from",
+            <input value={m.immune.join(", ")} onChange={(x) => setM({ immune: csv(x.target.value) })} placeholder="poison" className={input} />,
+          )}
+          {field(
+            "Takes extra damage from",
+            <input
+              value={m.vulnerable.join(", ")}
+              onChange={(x) => setM({ vulnerable: csv(x.target.value) })}
+              placeholder="radiant"
+              className={input}
+            />,
+          )}
+          {field(
+            "Can't be",
+            <input
+              value={m.conditionImmune.join(", ")}
+              onChange={(x) => setM({ conditionImmune: csv(x.target.value) })}
+              placeholder="Poisoned, Charmed"
+              className={input}
+            />,
+          )}
         </div>
         {field(
           "What players see",
@@ -670,8 +739,18 @@ function BlocksEditor({ title, list, onChange }: { title: string; list: MonsterB
         {list.map((b, i) => (
           <div key={i} className="flex flex-col gap-1 p-2">
             <div className="flex gap-2">
-              <input placeholder="Name, like Scimitar" value={b.name} onChange={(x) => set(i, { name: x.target.value })} className={`${input} flex-1`} />
-              <Btn variant="ghost" className="h-8 w-8 px-0 text-faint" title={`Remove ${b.name || "this"}`} onClick={() => onChange(list.filter((_, j) => j !== i))}>
+              <input
+                placeholder="Name, like Scimitar"
+                value={b.name}
+                onChange={(x) => set(i, { name: x.target.value })}
+                className={`${input} flex-1`}
+              />
+              <Btn
+                variant="ghost"
+                className="h-8 w-8 px-0 text-faint"
+                title={`Remove ${b.name || "this"}`}
+                onClick={() => onChange(list.filter((_, j) => j !== i))}
+              >
                 x
               </Btn>
             </div>

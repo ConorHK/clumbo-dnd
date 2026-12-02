@@ -97,7 +97,14 @@ function Option({ name, text, on, onPick, children }: { name: string; text?: str
   );
 }
 
-function TurnPanel({ c, s, send, view, campaignId, onClose }: {
+function TurnPanel({
+  c,
+  s,
+  send,
+  view,
+  campaignId,
+  onClose,
+}: {
   c: Character;
   s: SheetState;
   send: Send;
@@ -134,7 +141,6 @@ function TurnPanel({ c, s, send, view, campaignId, onClose }: {
         </label>
       }
     >
-
       {!helper ? (
         <Enemies c={c} view={view} campaignId={campaignId} concentration={s.concentration} />
       ) : (
@@ -162,11 +168,21 @@ function TurnPanel({ c, s, send, view, campaignId, onClose }: {
           </Step>
 
           <Step n={2} title="What do you do?">
-            <Option name="Attack" text={perAction.count > 1 ? `Make ${perAction.count} attacks.` : "Make one attack with a weapon."} on={turn.action === "Attack"} onPick={() => set({ action: "Attack" })}>
+            <Option
+              name="Attack"
+              text={perAction.count > 1 ? `Make ${perAction.count} attacks.` : "Make one attack with a weapon."}
+              on={turn.action === "Attack"}
+              onPick={() => set({ action: "Attack" })}
+            >
               <AttackCard c={c} s={s} send={send} readyOnly />
             </Option>
             {actionSpells.length > 0 && (
-              <Option name="Cast a spell" text="Cast a spell that takes an action." on={turn.action === "Cast a spell"} onPick={() => set({ action: "Cast a spell" })}>
+              <Option
+                name="Cast a spell"
+                text="Cast a spell that takes an action."
+                on={turn.action === "Cast a spell"}
+                onPick={() => set({ action: "Cast a spell" })}
+              >
                 <div className="divide-y divide-line">
                   {actionSpells.map((sp) => (
                     <SpellRow key={sp.id} c={c} s={s} sp={sp} send={send} />
@@ -204,19 +220,37 @@ function TurnPanel({ c, s, send, view, campaignId, onClose }: {
               </div>
             ))}
             {bonusFeatures.map((f) => (
-              <Option key={f.name} name={f.name} text={f.text.length > 160 ? `${f.text.slice(0, 160)}...` : f.text} on={turn.bonus === f.name} onPick={() => set({ bonus: turn.bonus === f.name ? undefined : f.name })} />
+              <Option
+                key={f.name}
+                name={f.name}
+                text={f.text.length > 160 ? `${f.text.slice(0, 160)}...` : f.text}
+                on={turn.bonus === f.name}
+                onPick={() => set({ bonus: turn.bonus === f.name ? undefined : f.name })}
+              />
             ))}
             {bonusItems.map((i) => (
-              <Option key={i.id} name={i.name} text={i.description} on={turn.bonus === i.id} onPick={() => set({ bonus: turn.bonus === i.id ? undefined : i.id })} />
+              <Option
+                key={i.id}
+                name={i.name}
+                text={i.description}
+                on={turn.bonus === i.id}
+                onPick={() => set({ bonus: turn.bonus === i.id ? undefined : i.id })}
+              />
             ))}
             {potions.length > 0 && (
-              <Option name="Drink a potion" text={[...new Set(potions.map((p) => p.name))].join(", ")} on={turn.bonus === "potion"} onPick={() => set({ bonus: turn.bonus === "potion" ? undefined : "potion" })} />
+              <Option
+                name="Drink a potion"
+                text={[...new Set(potions.map((p) => p.name))].join(", ")}
+                on={turn.bonus === "potion"}
+                onPick={() => set({ bonus: turn.bonus === "potion" ? undefined : "potion" })}
+              />
             )}
           </Step>
 
           <Step n={4} title="Where do you go?">
             <p className="text-[12px] text-muted">
-              Move up to {turn.action === "Dash" ? speed * 2 : speed} ft, before or after your action. Look around: cover, high ground and loose objects all help.
+              Move up to {turn.action === "Dash" ? speed * 2 : speed} ft, before or after your action. Look around: cover, high ground and loose
+              objects all help.
             </p>
           </Step>
 
@@ -307,9 +341,7 @@ function Enemies({ c, view, campaignId, concentration }: { c: Character; view: E
           )}
           {e.defeated && (e.loot?.length || e.gold) ? (
             <div className="mt-1 divide-y divide-line border border-line">
-              {e.gold ? (
-                <LootRow name={`${e.gold} gold pieces`} busy={busy} onMe={() => take(e, "me")} onGroup={() => take(e, "group")} />
-              ) : null}
+              {e.gold ? <LootRow name={`${e.gold} gold pieces`} busy={busy} onMe={() => take(e, "me")} onGroup={() => take(e, "group")} /> : null}
               {e.loot?.map((i) => (
                 <LootRow key={i.id} name={i.name} busy={busy} onMe={() => take(e, "me", i.id)} onGroup={() => take(e, "group", i.id)} />
               ))}

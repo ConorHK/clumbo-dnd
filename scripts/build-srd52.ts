@@ -176,8 +176,7 @@ function clean(text: string) {
 
 const shortRange = (r: string) => r.replace(/ feet/g, " ft").replace(/ foot/g, " ft");
 const ability = (r: Ref) => r.index as Ability;
-const skillId = (index: string) =>
-  index.replace(/^skill-/, "").replace(/-(\w)/g, (_, c: string) => c.toUpperCase()) as Skill;
+const skillId = (index: string) => index.replace(/^skill-/, "").replace(/-(\w)/g, (_, c: string) => c.toUpperCase()) as Skill;
 const plain = (name: string) => name.replace(/^(Tool|Skill): /, "");
 
 function itemOf(ref: Ref, count = 1): PackItem {
@@ -326,8 +325,7 @@ const species: SpeciesData[] = srdSpecies.map((s) => {
   return data;
 });
 
-const orList = (names: string[]) =>
-  names.length > 1 ? `${names.slice(0, -1).join(", ")} or ${names[names.length - 1]}` : (names[0] ?? "");
+const orList = (names: string[]) => (names.length > 1 ? `${names.slice(0, -1).join(", ")} or ${names[names.length - 1]}` : (names[0] ?? ""));
 
 const backgrounds: BackgroundData[] = srdBackgrounds.map((b) => {
   const { items, gold } = bundle(b.equipment_options);

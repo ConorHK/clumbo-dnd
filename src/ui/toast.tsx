@@ -69,31 +69,28 @@ export function ToastHost({ children }: { children: ReactNode }) {
     },
     [add],
   );
-  const showRoll = useCallback<ShowRollFn>(
-    (label, result, notes) => add({ kind: "roll", id: ++next, label, result, notes }, 6000),
-    [add],
-  );
+  const showRoll = useCallback<ShowRollFn>((label, result, notes) => add({ kind: "roll", id: ++next, label, result, notes }, 6000), [add]);
 
   return (
     <ShowCtx.Provider value={show}>
       <ShowRollCtx.Provider value={showRoll}>
-      <RollCtx.Provider value={roll}>
-        {children}
-        <div className="pointer-events-none fixed inset-x-0 bottom-20 z-[60] flex flex-col items-center gap-2 px-4 lg:bottom-6">
-          {list.map((t) => (
-            <div
-              key={t.id}
-              role="status"
-              onClick={() => dismiss(t.id)}
-              className={`toast-in pointer-events-auto w-full cursor-pointer border border-line bg-raised shadow-2xl shadow-black/40 ${
-                t.kind === "roll" || t.hint ? "max-w-md" : "max-w-sm"
-              }`}
-            >
-              {t.kind === "roll" ? <RollBody t={t} /> : t.hint ? <HintBody t={t} hint={t.hint} /> : <NoteBody t={t} dismiss={dismiss} />}
-            </div>
-          ))}
-        </div>
-      </RollCtx.Provider>
+        <RollCtx.Provider value={roll}>
+          {children}
+          <div className="pointer-events-none fixed inset-x-0 bottom-20 z-[60] flex flex-col items-center gap-2 px-4 lg:bottom-6">
+            {list.map((t) => (
+              <div
+                key={t.id}
+                role="status"
+                onClick={() => dismiss(t.id)}
+                className={`toast-in pointer-events-auto w-full cursor-pointer border border-line bg-raised shadow-2xl shadow-black/40 ${
+                  t.kind === "roll" || t.hint ? "max-w-md" : "max-w-sm"
+                }`}
+              >
+                {t.kind === "roll" ? <RollBody t={t} /> : t.hint ? <HintBody t={t} hint={t.hint} /> : <NoteBody t={t} dismiss={dismiss} />}
+              </div>
+            ))}
+          </div>
+        </RollCtx.Provider>
       </ShowRollCtx.Provider>
     </ShowCtx.Provider>
   );

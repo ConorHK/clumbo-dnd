@@ -4,7 +4,10 @@ import { derive } from "./reduce";
 import { sample } from "./sample";
 
 const index = buildIndex(sample, derive(sample, []), () => true);
-const top = (q: string, n = 1) => search(index, q).slice(0, n).map((e) => `${e.label}: ${e.kind}`);
+const top = (q: string, n = 1) =>
+  search(index, q)
+    .slice(0, n)
+    .map((e) => `${e.label}: ${e.kind}`);
 
 test("exact names come first", () => {
   expect(top("insight")).toEqual(["Insight: Skill"]);

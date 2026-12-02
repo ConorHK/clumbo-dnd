@@ -58,7 +58,15 @@ export function useD20() {
     if (m.adv.length && m.dis.length) notes.push("Advantage and disadvantage cancel");
     for (const d of m.dice) notes.push(`${d.source} ${d.expr.startsWith("-") ? d.expr : `+${d.expr}`}`);
     for (const f of m.flatParts) notes.push(`${f.source} ${sign(f.n)}`);
-    showRoll(label, rollD20(bonus + m.flat, mode, m.dice.map((d) => d.expr)), notes);
+    showRoll(
+      label,
+      rollD20(
+        bonus + m.flat,
+        mode,
+        m.dice.map((d) => d.expr),
+      ),
+      notes,
+    );
   };
 }
 

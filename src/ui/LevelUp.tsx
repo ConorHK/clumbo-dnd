@@ -114,7 +114,10 @@ function LevelUpSheet({ c, packs, cls, onClose }: { c: Character; packs: Content
               />
               {tableOk ? (
                 <span>
-                  +{hp} HP <span className="text-faint">({dieValue} {sign(conMod)} Constitution)</span>
+                  +{hp} HP{" "}
+                  <span className="text-faint">
+                    ({dieValue} {sign(conMod)} Constitution)
+                  </span>
                 </span>
               ) : (
                 tableDie && <span className="text-danger">Enter 1 to {cls.hitDie}</span>
@@ -123,17 +126,20 @@ function LevelUpSheet({ c, packs, cls, onClose }: { c: Character; packs: Content
           )}
           {hpMode === "roll" && (
             <div className="mt-2 flex items-center gap-2">
-              <Btn onClick={() => setRolled(Math.max(1, roll(`1d${cls.hitDie}`).total + conMod))}>
-                {rolled === null ? "Roll" : "Roll again"}
-              </Btn>
+              <Btn onClick={() => setRolled(Math.max(1, roll(`1d${cls.hitDie}`).total + conMod))}>{rolled === null ? "Roll" : "Roll again"}</Btn>
               {rolled !== null && (
                 <span className="text-[13px]">
-                  +{rolled} HP <span className="text-faint">(d{cls.hitDie} {sign(mod(c.abilities.con))} Constitution)</span>
+                  +{rolled} HP{" "}
+                  <span className="text-faint">
+                    (d{cls.hitDie} {sign(mod(c.abilities.con))} Constitution)
+                  </span>
                 </span>
               )}
             </div>
           )}
-          <p className="mt-1 text-[11px] text-faint">Max HP goes from {c.maxHp} to {c.maxHp + (hp ?? 0)}.</p>
+          <p className="mt-1 text-[11px] text-faint">
+            Max HP goes from {c.maxHp} to {c.maxHp + (hp ?? 0)}.
+          </p>
         </Section>
 
         {needsSubclass && (
@@ -178,7 +184,11 @@ function LevelUpSheet({ c, packs, cls, onClose }: { c: Character; packs: Content
             <div className="divide-y divide-line border border-line">
               {gained.map((f) => (
                 <div key={f.id} className="px-3 py-2">
-                  <button type="button" onClick={() => setOpen(open === f.id ? null : f.id)} className="flex w-full items-center justify-between text-left">
+                  <button
+                    type="button"
+                    onClick={() => setOpen(open === f.id ? null : f.id)}
+                    className="flex w-full items-center justify-between text-left"
+                  >
                     <span className="text-[13px] font-medium">{f.name}</span>
                     <span className="text-[11px] text-faint">{open === f.id ? "Hide" : "Read"}</span>
                   </button>
@@ -258,7 +268,12 @@ function Choice({ on, onClick, children }: { on: boolean; onClick: () => void; c
   );
 }
 
-function AbilitySelect({ c, value, onChange, exclude }: {
+function AbilitySelect({
+  c,
+  value,
+  onChange,
+  exclude,
+}: {
   c: Character;
   value: Ability | "";
   onChange: (a: Ability | "") => void;

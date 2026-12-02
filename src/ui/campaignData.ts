@@ -20,7 +20,16 @@ export function useMember(id: string) {
   const found = useLiveQuery(() => db.characters.get(id), [id]);
   const c = found?.deleted ? undefined : found;
   const rows = useLiveQuery(() => liveEvents(id), [id]);
-  const s = useMemo(() => (c && rows ? derive(c, rows.map((r) => r.ev)) : null), [c, rows]);
+  const s = useMemo(
+    () =>
+      c && rows
+        ? derive(
+            c,
+            rows.map((r) => r.ev),
+          )
+        : null,
+    [c, rows],
+  );
   return c && s ? { c, s } : null;
 }
 

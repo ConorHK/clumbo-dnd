@@ -171,7 +171,10 @@ export function docStore(db: Database, changed: (cursor: number) => void) {
       characters: parseAll<Character>(charsSince.all(from)).filter((c) => vis.characters.has(c.id)),
       library: parseAll<LibraryItem>(librarySince.all(from)).filter(seesLib),
       campaigns: parseAll<Campaign>(campaignsSince.all(from)).filter((c) => vis.campaigns.has(c.id)),
-      events: eventsSince.all(from).filter((r) => seesLog(r.charId)).map((r) => ({ ...r, ev: JSON.parse(r.ev) })),
+      events: eventsSince
+        .all(from)
+        .filter((r) => seesLog(r.charId))
+        .map((r) => ({ ...r, ev: JSON.parse(r.ev) })),
       rejected,
     };
     for (const id of rejected.docs) {

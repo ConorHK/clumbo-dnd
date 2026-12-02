@@ -61,7 +61,13 @@ export function Admin() {
         <div className="divide-y divide-line">
           {accounts === null && <p className="px-3 py-2.5 text-[13px] text-muted">Loading players...</p>}
           {players.map((p) => (
-            <PlayerRow key={p.id} p={p} self={p.id === user.id} onRename={(name) => update(p.id, { name })} onAdmin={(admin) => update(p.id, { admin })} />
+            <PlayerRow
+              key={p.id}
+              p={p}
+              self={p.id === user.id}
+              onRename={(name) => update(p.id, { name })}
+              onAdmin={(admin) => update(p.id, { admin })}
+            />
           ))}
         </div>
       </Card>
@@ -131,7 +137,12 @@ export function Admin() {
   );
 }
 
-function PlayerRow({ p, self, onRename, onAdmin }: {
+function PlayerRow({
+  p,
+  self,
+  onRename,
+  onAdmin,
+}: {
   p: Account;
   self: boolean;
   onRename: (name: string) => void;
@@ -168,7 +179,12 @@ function PlayerRow({ p, self, onRename, onAdmin }: {
   );
 }
 
-function PlayerSelect({ players, value, empty, onChange }: {
+function PlayerSelect({
+  players,
+  value,
+  empty,
+  onChange,
+}: {
   players: Account[];
   value?: string;
   empty: string;

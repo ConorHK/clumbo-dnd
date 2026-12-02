@@ -29,19 +29,54 @@ const STATS: Stat[] = [
     ];
   }),
   ...ABILITIES.flatMap((a): Stat[] => [
-    { id: `save:${a.id}`, label: `${a.name} save`, words: ["save", "saving throw", a.name.toLowerCase(), a.id], value: (c) => bonus(saveBonus(c, a.id)) },
-    { id: `check:${a.id}`, label: `${a.name} check`, words: ["check", "ability", a.name.toLowerCase(), a.id], value: (c) => bonus(abilityMod(c, a.id)) },
+    {
+      id: `save:${a.id}`,
+      label: `${a.name} save`,
+      words: ["save", "saving throw", a.name.toLowerCase(), a.id],
+      value: (c) => bonus(saveBonus(c, a.id)),
+    },
+    {
+      id: `check:${a.id}`,
+      label: `${a.name} check`,
+      words: ["check", "ability", a.name.toLowerCase(), a.id],
+      value: (c) => bonus(abilityMod(c, a.id)),
+    },
     { id: `score:${a.id}`, label: `${a.name} score`, words: ["score", "ability", a.name.toLowerCase(), a.id], value: (c) => num(c.abilities[a.id]) },
   ]),
-  { id: "ac", label: "Armor Class", words: ["armor class", "ac", "defense", "defence", "armour"], value: (c, s) => num(armorClass(c, s.items).total) },
+  {
+    id: "ac",
+    label: "Armor Class",
+    words: ["armor class", "ac", "defense", "defence", "armour"],
+    value: (c, s) => num(armorClass(c, s.items).total),
+  },
   { id: "init", label: "Initiative", words: ["initiative", "init", "combat", "order"], value: (c) => bonus(initiative(c)) },
-  { id: "hp", label: "Hit points now", words: ["hit points", "hp", "health", "wounded", "damage"], value: (c, s) => ({ n: s.hp, text: `${s.hp} of ${c.maxHp}` }) },
+  {
+    id: "hp",
+    label: "Hit points now",
+    words: ["hit points", "hp", "health", "wounded", "damage"],
+    value: (c, s) => ({ n: s.hp, text: `${s.hp} of ${c.maxHp}` }),
+  },
   { id: "speed", label: "Speed", words: ["speed", "move", "movement", "fast", "run"], value: (c) => ({ n: c.speed, text: `${c.speed} ft` }) },
-  { id: "dc", label: "Spell save difficulty", words: ["spell save", "dc", "difficulty", "spell"], value: (c) => (spellDc(c) === null ? null : num(spellDc(c)!)) },
-  { id: "spellatk", label: "Spell attack bonus", words: ["spell attack", "spell", "attack"], value: (c) => (spellAttack(c) === null ? null : bonus(spellAttack(c)!)) },
+  {
+    id: "dc",
+    label: "Spell save difficulty",
+    words: ["spell save", "dc", "difficulty", "spell"],
+    value: (c) => (spellDc(c) === null ? null : num(spellDc(c)!)),
+  },
+  {
+    id: "spellatk",
+    label: "Spell attack bonus",
+    words: ["spell attack", "spell", "attack"],
+    value: (c) => (spellAttack(c) === null ? null : bonus(spellAttack(c)!)),
+  },
   { id: "prof", label: "Proficiency bonus", words: ["proficiency", "prof"], value: (c) => bonus(profBonus(c.level)) },
   { id: "level", label: "Level", words: ["level", "lvl"], value: (c) => num(c.level) },
-  { id: "dark", label: "Darkvision", words: ["darkvision", "dark", "night", "see in the dark", "vision"], value: (c) => ({ n: darkvision(c), text: darkvision(c) ? `${darkvision(c)} ft` : "None" }) },
+  {
+    id: "dark",
+    label: "Darkvision",
+    words: ["darkvision", "dark", "night", "see in the dark", "vision"],
+    value: (c) => ({ n: darkvision(c), text: darkvision(c) ? `${darkvision(c)} ft` : "None" }),
+  },
 ];
 
 export function matches(q: string) {
@@ -52,7 +87,11 @@ export function matches(q: string) {
     const all = words.every((w) => label.includes(w) || st.words.some((x) => x.startsWith(w)));
     return { st, score: all ? (words.every((w) => label.includes(w)) ? 2 : 1) : 0 };
   });
-  return scored.filter((x) => x.score > 0).sort((a, b) => b.score - a.score).map((x) => x.st).slice(0, 8);
+  return scored
+    .filter((x) => x.score > 0)
+    .sort((a, b) => b.score - a.score)
+    .map((x) => x.st)
+    .slice(0, 8);
 }
 
 export function PartyLookup({ campaign }: { campaign: Campaign }) {
@@ -60,14 +99,18 @@ export function PartyLookup({ campaign }: { campaign: Campaign }) {
   const [picked, setPicked] = useState<Stat | null>(null);
   const party = useLiveQuery(async () => {
     const chars = (await db.characters.bulkGet(campaign.members)).filter((c): c is Character => !!c && !c.deleted);
-    return Promise.all(chars.map(async (c) => ({ c, s: derive(c, (await liveEvents(c.id)).map((r) => r.ev)) })));
+    return Promise.all(
+      chars.map(async (c) => ({
+        c,
+        s: derive(
+          c,
+          (await liveEvents(c.id)).map((r) => r.ev),
+        ),
+      })),
+    );
   }, [campaign.members]);
   const found = useMemo(() => matches(q), [q]);
-  const rows = picked && party
-    ? party
-        .map(({ c, s }) => ({ c, v: picked.value(c, s) }))
-        .sort((a, b) => (b.v?.n ?? -999) - (a.v?.n ?? -999))
-    : [];
+  const rows = picked && party ? party.map(({ c, s }) => ({ c, v: picked.value(c, s) })).sort((a, b) => (b.v?.n ?? -999) - (a.v?.n ?? -999)) : [];
   const top = rows[0]?.v?.n;
 
   return (

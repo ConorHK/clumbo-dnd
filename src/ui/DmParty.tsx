@@ -51,7 +51,10 @@ function DmMember({ id, campaignId }: { id: string; campaignId: string }) {
         {open && (
           <div className="mt-3 flex flex-col gap-3">
             <div className="flex flex-wrap gap-2">
-              <a href={href.sheet(c.id)} className="inline-flex h-8 items-center border border-line bg-raised px-3 text-[13px] font-medium hover:border-faint">
+              <a
+                href={href.sheet(c.id)}
+                className="inline-flex h-8 items-center border border-line bg-raised px-3 text-[13px] font-medium hover:border-faint"
+              >
                 Open sheet
               </a>
               <Btn onClick={() => setGiving(true)}>Give item</Btn>

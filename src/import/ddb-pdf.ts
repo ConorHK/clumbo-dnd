@@ -15,11 +15,7 @@ export interface Field {
   page: number;
 }
 
-const ascii = (s: string) =>
-  s
-    .replace(/[‘’]/g, "'")
-    .replace(/[“”]/g, '"')
-    .replace(/[–—]/g, "-");
+const ascii = (s: string) => s.replace(/[‘’]/g, "'").replace(/[“”]/g, '"').replace(/[–—]/g, "-");
 
 const key = (name: string) => name.replace(/\s+/g, "");
 
@@ -123,7 +119,10 @@ function parseSpells(fields: Field[], warnings: string[]) {
         school: "",
         castingTime: castingTime(row.get("spellCastingTime") ?? ""),
         range: feet((row.get("spellRange") ?? "").split("/")[0]!.trim()),
-        components: (row.get("spellComponents") ?? "").split(/\s*,\s*/).filter(Boolean).join(", "),
+        components: (row.get("spellComponents") ?? "")
+          .split(/\s*,\s*/)
+          .filter(Boolean)
+          .join(", "),
         duration,
         description: "",
       };

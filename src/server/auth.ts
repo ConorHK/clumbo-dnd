@@ -42,7 +42,12 @@ export function createAuth(db: Database, cfg: AuthConfig) {
     create table if not exists sessions (token text primary key, user_id text not null, created integer not null);
     create table if not exists logins (state text primary key, verifier text not null, return_to text not null, created integer not null);
   `);
-  if (!db.query<{ name: string }, []>("pragma table_info(users)").all().some((c) => c.name === "welcomed")) {
+  if (
+    !db
+      .query<{ name: string }, []>("pragma table_info(users)")
+      .all()
+      .some((c) => c.name === "welcomed")
+  ) {
     db.exec("alter table users add column welcomed integer not null default 0");
   }
 
@@ -61,9 +66,7 @@ export function createAuth(db: Database, cfg: AuthConfig) {
   );
   const userBySubject = db.query<{ id: string }, [string]>("select id from users where subject = ?");
   const countUsers = db.query<{ n: number }, []>("select count(*) as n from users");
-  const insertUser = db.query(
-    "insert into users (id, subject, name, email, admin, created) values ($id, $subject, $name, $email, $admin, $created)",
-  );
+  const insertUser = db.query("insert into users (id, subject, name, email, admin, created) values ($id, $subject, $name, $email, $admin, $created)");
   const updateEmail = db.query("update users set email = $email where id = $id");
   const adminList = db.query<{ id: string; name: string; email: string | null; admin: number; created: number }, []>(
     "select id, name, email, admin, created from users order by created",
@@ -86,7 +89,10 @@ export function createAuth(db: Database, cfg: AuthConfig) {
 
   function cookieOf(req: Request) {
     const raw = req.headers.get("cookie") ?? "";
-    return raw.split(/;\s*/).find((c) => c.startsWith(`${COOKIE}=`))?.slice(COOKIE.length + 1);
+    return raw
+      .split(/;\s*/)
+      .find((c) => c.startsWith(`${COOKIE}=`))
+      ?.slice(COOKIE.length + 1);
   }
 
   function userOf(req: Request): User | null {
@@ -162,7 +168,9 @@ export function createAuth(db: Database, cfg: AuthConfig) {
     }
     if (path === "/api/auth/dev" && mode === "dev" && req.method === "POST") {
       const form = await req.formData();
-      const name = String(form.get("name") ?? "").trim().slice(0, 40);
+      const name = String(form.get("name") ?? "")
+        .trim()
+        .slice(0, 40);
       if (!name) return new Response("Enter a name.", { status: 400 });
       const userId = upsertUser(`dev|${name.toLowerCase()}`, name);
       return startSession(req, userId, `${origin(req)}${safeReturn(String(form.get("return") ?? "/"))}`);

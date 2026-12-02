@@ -1,6 +1,13 @@
 import type { ReactNode } from "react";
 
-export function Card({ title, right, children, className = "", find, tour }: {
+export function Card({
+  title,
+  right,
+  children,
+  className = "",
+  find,
+  tour,
+}: {
   title?: ReactNode;
   right?: ReactNode;
   children: ReactNode;
@@ -23,7 +30,9 @@ export function Card({ title, right, children, className = "", find, tour }: {
 
 export function Page({ children }: { children: ReactNode }) {
   return (
-    <div data-tour="page" className="mx-auto flex max-w-5xl flex-col gap-4 px-4 pb-16 pt-[max(1.5rem,env(safe-area-inset-top))]">{children}</div>
+    <div data-tour="page" className="mx-auto flex max-w-5xl flex-col gap-4 px-4 pb-16 pt-[max(1.5rem,env(safe-area-inset-top))]">
+      {children}
+    </div>
   );
 }
 
@@ -37,8 +46,7 @@ export function HpBar({ hp, max }: { hp: number; max: number }) {
   );
 }
 
-export const chipBtn =
-  "whitespace-nowrap border border-line bg-raised px-2 py-0.5 text-[12px] font-medium text-accent hover:border-faint";
+export const chipBtn = "whitespace-nowrap border border-line bg-raised px-2 py-0.5 text-[12px] font-medium text-accent hover:border-faint";
 
 const variants = {
   ghost: "text-muted hover:bg-raised hover:text-fg",
@@ -48,7 +56,15 @@ const variants = {
   ok: "bg-ok/15 text-ok hover:bg-ok/25",
 };
 
-export function Btn({ children, onClick, variant = "solid", disabled, className = "", title, find }: {
+export function Btn({
+  children,
+  onClick,
+  variant = "solid",
+  disabled,
+  className = "",
+  title,
+  find,
+}: {
   children: ReactNode;
   onClick?: () => void;
   variant?: keyof typeof variants;
@@ -71,7 +87,13 @@ export function Btn({ children, onClick, variant = "solid", disabled, className 
   );
 }
 
-export function Pips({ total, used, onUse, onRestore, color = "bg-accent" }: {
+export function Pips({
+  total,
+  used,
+  onUse,
+  onRestore,
+  color = "bg-accent",
+}: {
   total: number;
   used: number;
   onUse: () => void;
@@ -107,11 +129,7 @@ const badgeTones = {
 };
 
 export function Badge({ children, tone = "muted" }: { children: ReactNode; tone?: keyof typeof badgeTones }) {
-  return (
-    <span className={`shrink-0 px-1.5 py-0.5 text-[10px] font-semibold uppercase ${badgeTones[tone]}`}>
-      {children}
-    </span>
-  );
+  return <span className={`shrink-0 px-1.5 py-0.5 text-[10px] font-semibold uppercase ${badgeTones[tone]}`}>{children}</span>;
 }
 
 export function Switch({ on, onChange, label, disabled }: { on: boolean; onChange: (on: boolean) => void; label: string; disabled?: boolean }) {
@@ -130,7 +148,13 @@ export function Switch({ on, onChange, label, disabled }: { on: boolean; onChang
   );
 }
 
-export function Confirm({ title, text, action, onConfirm, onClose }: {
+export function Confirm({
+  title,
+  text,
+  action,
+  onConfirm,
+  onClose,
+}: {
   title: string;
   text: string;
   action: string;
@@ -158,7 +182,14 @@ export function Confirm({ title, text, action, onConfirm, onClose }: {
   );
 }
 
-export function Sheet({ open, onClose, title, children, wide, right }: {
+export function Sheet({
+  open,
+  onClose,
+  title,
+  children,
+  wide,
+  right,
+}: {
   open: boolean;
   onClose: () => void;
   title: string;

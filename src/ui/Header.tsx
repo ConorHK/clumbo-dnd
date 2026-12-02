@@ -18,13 +18,7 @@ import { armorClass } from "../model/items";
 import { CharacterFace } from "./Avatar";
 import { SpellDetails } from "./Spells";
 
-export function Header({ c, s, send, editable, search }: {
-  c: Character;
-  s: SheetState;
-  send: Send;
-  editable: boolean;
-  search?: ReactNode;
-}) {
+export function Header({ c, s, send, editable, search }: { c: Character; s: SheetState; send: Send; editable: boolean; search?: ReactNode }) {
   const d20 = useD20();
   const initMods = useMods("initiative", "dex");
   const [rest, setRest] = useState<"short" | "long" | null>(null);
@@ -55,8 +49,12 @@ export function Header({ c, s, send, editable, search }: {
           <SyncDot />
         </div>
         <div data-tour="rest" className="flex shrink-0 flex-col gap-2 sm:flex-row">
-          <Btn find="stat:shortRest" onClick={() => setRest("short")}>Short rest</Btn>
-          <Btn find="stat:longRest" onClick={() => setRest("long")}>Long rest</Btn>
+          <Btn find="stat:shortRest" onClick={() => setRest("short")}>
+            Short rest
+          </Btn>
+          <Btn find="stat:longRest" onClick={() => setRest("long")}>
+            Long rest
+          </Btn>
         </div>
       </div>
 
@@ -64,12 +62,7 @@ export function Header({ c, s, send, editable, search }: {
 
       <div data-tour="stats" className="grid grid-cols-3 gap-2 sm:grid-cols-6">
         <Stat label="Armor Class" value={ac.total} hint={ac.parts.join(" + ")} detail={`${ac.parts.join(" + ")} = ${ac.total}`} />
-        <Stat
-          label="Initiative"
-          value={sign(initiative(c) + initMods.flat)}
-          onClick={rollInit}
-          tags={<ModeTags kind="initiative" ability="dex" />}
-        />
+        <Stat label="Initiative" value={sign(initiative(c) + initMods.flat)} onClick={rollInit} tags={<ModeTags kind="initiative" ability="dex" />} />
         <Stat
           label="Speed"
           value={`${speed} ft`}
@@ -199,7 +192,15 @@ const FIND: Record<string, string> = {
   "Spell Attack Bonus": "stat:spellAttack",
 };
 
-function Stat({ label, value, hint, detail, onClick, tags, warn }: {
+function Stat({
+  label,
+  value,
+  hint,
+  detail,
+  onClick,
+  tags,
+  warn,
+}: {
   label: string;
   value: string | number;
   hint?: string;
@@ -241,17 +242,13 @@ function Stat({ label, value, hint, detail, onClick, tags, warn }: {
       {body}
     </button>
   ) : (
-    <div data-find={FIND[label]} className={cls}>{body}</div>
+    <div data-find={FIND[label]} className={cls}>
+      {body}
+    </div>
   );
 }
 
-function ShortRest({ c, s, open, onClose, send }: {
-  c: Character;
-  s: SheetState;
-  open: boolean;
-  onClose: () => void;
-  send: Send;
-}) {
+function ShortRest({ c, s, open, onClose, send }: { c: Character; s: SheetState; open: boolean; onClose: () => void; send: Send }) {
   const left = c.level - s.hitDiceUsed;
   const appRolls = useAppRolls();
   const [dice, setDice] = useState(0);

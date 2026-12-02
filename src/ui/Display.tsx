@@ -4,7 +4,12 @@ import { setAppRolls, useAppRolls } from "./dicePref";
 import { Btn, Sheet, chipBtn } from "./kit";
 import { startTour } from "./Tour";
 
-function Choices<T extends string | number>({ value, options, onChange, label }: {
+function Choices<T extends string | number>({
+  value,
+  options,
+  onChange,
+  label,
+}: {
   value: T;
   options: { value: T; label: string }[];
   onChange: (v: T) => void;
@@ -46,7 +51,14 @@ function SettingsPanel({ onClose }: { onClose: () => void }) {
   return (
     <Sheet open onClose={onClose} title="Settings">
       <div className="flex flex-col gap-4">
-        <Setting title="Dice" hint={appRolls ? "Tap a roll button and the app rolls for you, then shows the result." : "Roll your own dice. Roll buttons tell you which dice to roll and what to add."}>
+        <Setting
+          title="Dice"
+          hint={
+            appRolls
+              ? "Tap a roll button and the app rolls for you, then shows the result."
+              : "Roll your own dice. Roll buttons tell you which dice to roll and what to add."
+          }
+        >
           <Choices
             label="Dice"
             value={appRolls ? "app" : "own"}

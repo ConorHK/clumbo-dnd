@@ -6,7 +6,12 @@ import type { ItemTemplate } from "../model/types";
 import { Badge, Btn, Sheet } from "./kit";
 import { usePackItems } from "./Inventory";
 
-export function ItemPicker({ campaignId, title, onPick, onClose }: {
+export function ItemPicker({
+  campaignId,
+  title,
+  onPick,
+  onClose,
+}: {
   campaignId: string;
   title: string;
   onPick: (t: ItemTemplate & { libraryId?: string }) => void;

@@ -45,7 +45,13 @@ export function SpellEffects({ campaign }: { campaign: Campaign }) {
   );
 }
 
-function EffectRow({ campaign, e, known, onChange, onRemove }: {
+function EffectRow({
+  campaign,
+  e,
+  known,
+  onChange,
+  onRemove,
+}: {
   campaign: Campaign;
   e: SpellEffect;
   known: string[];

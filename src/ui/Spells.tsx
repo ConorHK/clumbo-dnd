@@ -20,8 +20,7 @@ const preparesDaily = (c: Character) => DAILY_PREP.includes(c.className.toLowerC
 export const isReady = (sp: Spell, s: SheetState, c: Character) =>
   !preparesDaily(c) || sp.level === 0 || !!sp.alwaysPrepared || s.prepared.includes(sp.id);
 
-const preparedCount = (s: SheetState, c: Character) =>
-  s.spells.filter((sp) => sp.level > 0 && !sp.alwaysPrepared && isReady(sp, s, c)).length;
+const preparedCount = (s: SheetState, c: Character) => s.spells.filter((sp) => sp.level > 0 && !sp.alwaysPrepared && isReady(sp, s, c)).length;
 
 function usePreparedMax(c: Character) {
   const packs = useCampaignPacks(c.id) ?? [];
@@ -118,9 +117,7 @@ function ManageRow({ sp, on, full, daily, send }: { sp: Spell; on: boolean; full
           onClick={() => send({ t: "prepare", spellId: sp.id, on: !on })}
           className="flex flex-1 items-center gap-3 text-left"
         >
-          <span
-            className={`size-4 shrink-0 border ${on ? "border-accent bg-accent" : "border-faint"} ${locked ? "opacity-60" : ""}`}
-          />
+          <span className={`size-4 shrink-0 border ${on ? "border-accent bg-accent" : "border-faint"} ${locked ? "opacity-60" : ""}`} />
           <span className={`flex-1 text-[13px] font-medium ${blocked ? "text-faint" : ""}`}>{sp.name}</span>
           {blocked && <span className="text-[11px] text-faint">Limit reached</span>}
         </button>
@@ -159,7 +156,14 @@ export function SpellDetails({ sp }: { sp: Spell }) {
   );
 }
 
-function SpellPicker({ c, s, send, full, max, onClose }: {
+function SpellPicker({
+  c,
+  s,
+  send,
+  full,
+  max,
+  onClose,
+}: {
   c: Character;
   s: SheetState;
   send: Send;
@@ -209,9 +213,7 @@ function SpellPicker({ c, s, send, full, max, onClose }: {
             </button>
           ))}
         </div>
-        {!daily && full && (
-          <p className="text-[11px] text-faint">You have {max} spells, your limit. Remove one under Change to add another.</p>
-        )}
+        {!daily && full && <p className="text-[11px] text-faint">You have {max} spells, your limit. Remove one under Change to add another.</p>}
         <label className="flex items-center gap-2 text-[12px] text-muted">
           <input type="checkbox" checked={allClasses} onChange={(e) => setAllClasses(e.target.checked)} />
           Show spells from every class, for feats like Magic Initiate
@@ -296,13 +298,21 @@ export function SpellRow({ c, s, sp, send }: { c: Character; s: SheetState; sp: 
           </div>
         </button>
         {sp.attack && (
-          <Btn className="w-16 shrink-0 tabular-nums" title={`${sp.name} to hit`} onClick={() => d20(`${sp.name} to hit`, spellAttack(c) ?? 0, "attack")}>
+          <Btn
+            className="w-16 shrink-0 tabular-nums"
+            title={`${sp.name} to hit`}
+            onClick={() => d20(`${sp.name} to hit`, spellAttack(c) ?? 0, "attack")}
+          >
             <Die className="size-3.5 text-accent" />
             {sign((spellAttack(c) ?? 0) + attackMods.flat)}
           </Btn>
         )}
         {dmg && (
-          <Btn className="min-w-20 shrink-0 whitespace-nowrap tabular-nums" title={`${sp.name} damage`} onClick={() => rollDamage(`${sp.name} damage`, dmg.expr, dmg.type)}>
+          <Btn
+            className="min-w-20 shrink-0 whitespace-nowrap tabular-nums"
+            title={`${sp.name} damage`}
+            onClick={() => rollDamage(`${sp.name} damage`, dmg.expr, dmg.type)}
+          >
             <Die sides={mainDie(dmg.expr)} className="size-3.5 text-accent" />
             {dmg.expr}
           </Btn>

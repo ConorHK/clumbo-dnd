@@ -20,10 +20,7 @@ export function featuresAt(packs: ContentPack[], cls: ClassData, level: number, 
     .filter((f): f is FeatureData => !!f && !f.subclass && !isSubclassMarker(f));
   const fromSubclass = subclass
     ? all.filter(
-        (f) =>
-          f.subclass?.toLowerCase() === subclass.toLowerCase() &&
-          f.level === level &&
-          f.className.toLowerCase() === cls.name.toLowerCase(),
+        (f) => f.subclass?.toLowerCase() === subclass.toLowerCase() && f.level === level && f.className.toLowerCase() === cls.name.toLowerCase(),
       )
     : [];
   return [...fromClass, ...fromSubclass];
@@ -73,4 +70,3 @@ export function applyLevel(c: Character, packs: ContentPack[], cls: ClassData, c
     ],
   };
 }
-

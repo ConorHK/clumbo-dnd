@@ -15,11 +15,13 @@ interface SrdSpell {
   casting_time: string;
   level: number;
   attack_type?: string | null;
-  damage?: {
-    damage_type?: { name: string };
-    damage_at_slot_level?: Record<string, string>;
-    damage_at_character_level?: Record<string, string>;
-  }[] | null;
+  damage?:
+    | {
+        damage_type?: { name: string };
+        damage_at_slot_level?: Record<string, string>;
+        damage_at_character_level?: Record<string, string>;
+      }[]
+    | null;
   dc?: { dc_type: { index: string } } | null;
   school: { name: string };
   classes: { name: string }[];

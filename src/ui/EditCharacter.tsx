@@ -56,8 +56,7 @@ function EditSheet({ c, onClose }: { c: Character; onClose: () => void }) {
       skillExpertise: r === "expert" ? [...d.skillExpertise, s] : d.skillExpertise.filter((x) => x !== s),
     });
   };
-  const toggleSave = (a: Ability) =>
-    set({ saveProfs: d.saveProfs.includes(a) ? d.saveProfs.filter((x) => x !== a) : [...d.saveProfs, a] });
+  const toggleSave = (a: Ability) => set({ saveProfs: d.saveProfs.includes(a) ? d.saveProfs.filter((x) => x !== a) : [...d.saveProfs, a] });
 
   const save = async () => {
     if (!d.name.trim()) return;
@@ -205,7 +204,9 @@ function EditSheet({ c, onClose }: { c: Character; onClose: () => void }) {
               <input
                 inputMode="numeric"
                 value={d.preparedMax ?? ""}
-                onChange={(e) => set({ preparedMax: e.target.value.trim() === "" ? undefined : num(e.target.value.replace(/\D/g, ""), d.preparedMax ?? 0) })}
+                onChange={(e) =>
+                  set({ preparedMax: e.target.value.trim() === "" ? undefined : num(e.target.value.replace(/\D/g, ""), d.preparedMax ?? 0) })
+                }
                 className={field}
               />
             </Field>

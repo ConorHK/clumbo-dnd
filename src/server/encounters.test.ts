@@ -20,14 +20,25 @@ const store = encounterStore(new Database(":memory:"), {
   changed: (id) => changed.push(id),
 });
 
-const orc = { ...blankMonster(), id: "orc", name: "Orc", hp: 15, ac: 13, resist: ["fire"], actions: [{ name: "Greataxe", text: "Melee Attack Roll: +5" }] };
+const orc = {
+  ...blankMonster(),
+  id: "orc",
+  name: "Orc",
+  hp: 15,
+  ac: 13,
+  resist: ["fire"],
+  actions: [{ name: "Greataxe", text: "Melee Attack Roll: +5" }],
+};
 const [a, b] = enemiesFrom(orc, 2, []);
 const enc: Encounter = {
   id: "e1",
   campaignId: "camp",
   name: "Road ambush",
   state: "draft",
-  enemies: [{ ...a!, loot: [{ id: "i1", name: "Greataxe", qty: 1 }], gold: 5 }, { ...b!, hidden: true }],
+  enemies: [
+    { ...a!, loot: [{ id: "i1", name: "Greataxe", qty: 1 }], gold: 5 },
+    { ...b!, hidden: true },
+  ],
   updatedAt: 0,
 
   marks: [],
@@ -35,7 +46,8 @@ const enc: Encounter = {
 
 const call = (u: typeof dm, method: string, path: string, body?: unknown) =>
   store.route(new Request(`http://x${path}`, { method, body: body === undefined ? undefined : JSON.stringify(body) }), path, u);
-const list = async (u: typeof dm) => (await (await call(u, "GET", "/api/campaigns/camp/encounters"))!.json()) as { dm: boolean; encounters: Record<string, unknown>[] };
+const list = async (u: typeof dm) =>
+  (await (await call(u, "GET", "/api/campaigns/camp/encounters"))!.json()) as { dm: boolean; encounters: Record<string, unknown>[] };
 const act = (u: typeof dm, body: unknown) => call(u, "POST", "/api/encounters/e1/act", body);
 
 let saved: Encounter;
@@ -101,11 +113,19 @@ test("one setting decides what players see about every enemy", () => {
   const [x, y] = enemiesFrom(orc, 2, []);
   const base: Encounter = { ...enc, enemies: [x!, y!] };
   const seen = (e: Encounter) => playerView(e, []).enemies.map((v) => [!!v.status, !!v.type]);
-  expect(seen(base)).toEqual([[true, true], [true, true]]);
-  expect(seen({ ...base, shown: { status: false, type: false, weaknesses: false } })).toEqual([[false, false], [false, false]]);
+  expect(seen(base)).toEqual([
+    [true, true],
+    [true, true],
+  ]);
+  expect(seen({ ...base, shown: { status: false, type: false, weaknesses: false } })).toEqual([
+    [false, false],
+    [false, false],
+  ]);
 });
 
 test("monster actions show dice, not averages", () => {
   const text = "Melee Attack Roll: +4, reach 5 ft. Hit: 5 (1d6 + 2) Slashing damage, plus 2 (1d4) Slashing damage if the attack roll had Advantage.";
-  expect(diceOnly(text)).toBe("Melee Attack Roll: +4, reach 5 ft. Hit: 1d6 + 2 Slashing damage, plus 1d4 Slashing damage if the attack roll had Advantage.");
+  expect(diceOnly(text)).toBe(
+    "Melee Attack Roll: +4, reach 5 ft. Hit: 1d6 + 2 Slashing damage, plus 1d4 Slashing damage if the attack roll had Advantage.",
+  );
 });

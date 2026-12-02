@@ -30,7 +30,10 @@ export function encounterStore(db: Database, look: Lookup) {
     look.changed(e.campaignId);
   };
   const mine = (u: User, camp: Campaign) =>
-    look.characters().filter((c) => c.owner === u.id && camp.members.includes(c.id)).map((c) => c.id);
+    look
+      .characters()
+      .filter((c) => c.owner === u.id && camp.members.includes(c.id))
+      .map((c) => c.id);
 
   async function act(u: User, e: Encounter, camp: Campaign, a: Act) {
     if (e.state !== "open") return err("This encounter is not running.", 409);

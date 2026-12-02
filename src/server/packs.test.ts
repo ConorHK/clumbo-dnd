@@ -38,7 +38,11 @@ test("entries other packs already have are skipped", async () => {
     id: "book-a",
     name: "A",
     attribution: "",
-    spells: [{ id: "ice-knife", name: "Ice Knife", level: 1 }, { id: "frostbite", name: "Frostbite", level: 0 }, { id: "frost-bite", name: "frostbite", level: 0 }],
+    spells: [
+      { id: "ice-knife", name: "Ice Knife", level: 1 },
+      { id: "frostbite", name: "Frostbite", level: 0 },
+      { id: "frost-bite", name: "frostbite", level: 0 },
+    ],
   }))!.json();
   expect(first.skipped).toEqual({ spells: ["Ice Knife", "frostbite"] });
   expect(first.counts).toEqual({ spells: 1 });

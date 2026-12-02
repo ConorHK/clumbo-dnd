@@ -6,8 +6,7 @@ import type { Send } from "./App";
 import { Btn, Sheet } from "./kit";
 import { useTip } from "./tips";
 
-const EXHAUSTION_TEXT =
-  "Each level gives -2 to every d20 roll and -5 ft speed. A long rest removes one level. Level 6 is death.";
+const EXHAUSTION_TEXT = "Each level gives -2 to every d20 roll and -5 ft speed. A long rest removes one level. Level 6 is death.";
 
 export function AddCondition({ s, send }: { s: SheetState; send: Send }) {
   const [open, setOpen] = useState(false);

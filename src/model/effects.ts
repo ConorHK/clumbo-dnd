@@ -186,13 +186,7 @@ export interface D20Mods {
   autoFail: string[];
 }
 
-export function d20Mods(
-  effects: ActiveEffect[],
-  exhaustion: number,
-  kind: RollKind,
-  ability?: Ability,
-  skill?: Skill,
-): D20Mods {
+export function d20Mods(effects: ActiveEffect[], exhaustion: number, kind: RollKind, ability?: Ability, skill?: Skill): D20Mods {
   const m: D20Mods = { adv: [], dis: [], dice: [], flat: 0, flatParts: [], autoFail: [] };
   const addFlat = (n: number, source: string) => {
     m.flat += n;
@@ -221,8 +215,7 @@ export function d20Mods(
   return m;
 }
 
-export const modeOf = (m: D20Mods): Mode | undefined =>
-  m.adv.length && !m.dis.length ? "adv" : m.dis.length && !m.adv.length ? "dis" : undefined;
+export const modeOf = (m: D20Mods): Mode | undefined => (m.adv.length && !m.dis.length ? "adv" : m.dis.length && !m.adv.length ? "dis" : undefined);
 
 export function speedOf(base: number, effects: ActiveEffect[], exhaustion: number) {
   if (effects.some((e) => e.def.speedZero)) return 0;
@@ -263,7 +256,11 @@ export function effectTags(def: EffectDef): Tag[] {
 }
 
 export function summarize(def: EffectDef): string {
-  return effectTags(def).map((t) => t.text).join(", ") || "No roll changes";
+  return (
+    effectTags(def)
+      .map((t) => t.text)
+      .join(", ") || "No roll changes"
+  );
 }
 
 export function itemEffects(items: Item[]): ActiveEffect[] {

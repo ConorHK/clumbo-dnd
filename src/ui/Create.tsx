@@ -42,8 +42,7 @@ export function Create({ campaignId }: { campaignId?: string }) {
   const bg = backgrounds.find((b) => b.id === d.backgroundId);
   const scores = finalScores(d, bg);
   const assigned = Object.values(d.scores).filter(Boolean);
-  const bonusOk =
-    !!bg && (d.bonusMode === "threeOnes" || (!!d.plusTwo && !!d.plusOne && d.plusTwo !== d.plusOne));
+  const bonusOk = !!bg && (d.bonusMode === "threeOnes" || (!!d.plusTwo && !!d.plusOne && d.plusTwo !== d.plusOne));
   const classSkills = cls ? cls.skillChoices.from.filter((s) => !bg?.skills.includes(s)) : [];
 
   const done = [
@@ -93,7 +92,9 @@ export function Create({ campaignId }: { campaignId?: string }) {
             id: c.id,
             name: c.name,
             detail: `Hit die d${c.hitDie}. Saves: ${c.saves.map(abilityName).join(", ")}.${c.spellcasting ? ` Casts spells with ${abilityName(c.spellcasting.ability)}.` : ""}`,
-            more: featuresAt(packs, c, 1).map((f) => f.name).join(", "),
+            more: featuresAt(packs, c, 1)
+              .map((f) => f.name)
+              .join(", "),
           }))}
           value={d.classId}
           onPick={(id) => set({ classId: id, skills: [] })}
@@ -108,7 +109,10 @@ export function Create({ campaignId }: { campaignId?: string }) {
             id: s.id,
             name: s.name,
             detail: `${s.size}, speed ${s.speed} ft.`,
-            more: s.traits.filter((t) => (t.level ?? 1) <= 1).map((t) => t.name).join(", "),
+            more: s.traits
+              .filter((t) => (t.level ?? 1) <= 1)
+              .map((t) => t.name)
+              .join(", "),
           }))}
           value={d.speciesId}
           onPick={(id) => set({ speciesId: id, lineageId: undefined })}
@@ -182,7 +186,9 @@ export function Create({ campaignId }: { campaignId?: string }) {
             </div>
             {bg ? (
               <div className="flex flex-col gap-2">
-                <p className="text-[13px] text-muted">{bg.name} raises {bg.abilities.map(abilityName).join(", ")}. Choose how:</p>
+                <p className="text-[13px] text-muted">
+                  {bg.name} raises {bg.abilities.map(abilityName).join(", ")}. Choose how:
+                </p>
                 <div className="flex gap-2">
                   <Toggle on={d.bonusMode === "twoOne"} onClick={() => set({ bonusMode: "twoOne" })}>
                     +2 to one, +1 to another
@@ -194,7 +200,12 @@ export function Create({ campaignId }: { campaignId?: string }) {
                 {d.bonusMode === "twoOne" && (
                   <div className="flex gap-2">
                     <BonusSelect label="+2" options={bg.abilities} value={d.plusTwo} onChange={(a) => set({ plusTwo: a })} />
-                    <BonusSelect label="+1" options={bg.abilities.filter((a) => a !== d.plusTwo)} value={d.plusOne} onChange={(a) => set({ plusOne: a })} />
+                    <BonusSelect
+                      label="+1"
+                      options={bg.abilities.filter((a) => a !== d.plusTwo)}
+                      value={d.plusOne}
+                      onChange={(a) => set({ plusOne: a })}
+                    />
                   </div>
                 )}
               </div>
@@ -213,14 +224,18 @@ export function Create({ campaignId }: { campaignId?: string }) {
             ) : (
               <>
                 <p className="text-[13px] text-muted">
-                  Pick {cls.skillChoices.count} skills you are trained in. {bg && `${bg.name} already gives ${bg.skills.map(skillName).join(" and ")}.`}
+                  Pick {cls.skillChoices.count} skills you are trained in.{" "}
+                  {bg && `${bg.name} already gives ${bg.skills.map(skillName).join(" and ")}.`}
                 </p>
                 <div className="grid grid-cols-2 gap-1.5">
                   {classSkills.map((s) => {
                     const on = d.skills.includes(s);
                     const full = d.skills.length >= cls.skillChoices.count;
                     return (
-                      <label key={s} className={`flex items-center gap-2 border border-line px-2 py-1.5 text-[13px] ${!on && full ? "opacity-50" : ""}`}>
+                      <label
+                        key={s}
+                        className={`flex items-center gap-2 border border-line px-2 py-1.5 text-[13px] ${!on && full ? "opacity-50" : ""}`}
+                      >
                         <input
                           type="checkbox"
                           checked={on}
@@ -255,18 +270,18 @@ export function Create({ campaignId }: { campaignId?: string }) {
                 <li>
                   Level 1 {sp.name} {cls.name}, {bg.name}
                 </li>
-                <li>Hit points {Math.max(1, cls.hitDie + mod(scores.con))}, speed {sp.speed} ft</li>
+                <li>
+                  Hit points {Math.max(1, cls.hitDie + mod(scores.con))}, speed {sp.speed} ft
+                </li>
                 <li>{ABILITIES.map((a) => `${a.id.toUpperCase()} ${scores[a.id]}`).join(", ")}</li>
                 <li>Skills: {[...new Set([...bg.skills, ...d.skills])].map(skillName).join(", ")}</li>
-                <li>{cls.startingEquipment.length + bg.equipment.length} kinds of starting gear, {cls.startingGold + bg.gold} gp</li>
+                <li>
+                  {cls.startingEquipment.length + bg.equipment.length} kinds of starting gear, {cls.startingGold + bg.gold} gp
+                </li>
                 {cls.spellcasting && <li>Pick your spells in the Spells tab after creating.</li>}
               </ul>
             )}
-            {!done.every(Boolean) && (
-              <p className="text-[12px] text-danger">
-                Still to do: {STEPS.filter((_, i) => !done[i]).join(", ")}
-              </p>
-            )}
+            {!done.every(Boolean) && <p className="text-[12px] text-danger">Still to do: {STEPS.filter((_, i) => !done[i]).join(", ")}</p>}
             <Btn variant="accent" className="h-10 text-[14px]" disabled={!done.every(Boolean)} onClick={create}>
               Create character
             </Btn>
@@ -292,7 +307,13 @@ function Page({ children }: { children: ReactNode }) {
   return <div className="mx-auto flex max-w-2xl flex-col gap-4 px-4 pb-16 pt-[max(1.5rem,env(safe-area-inset-top))]">{children}</div>;
 }
 
-function Pick({ title, hint, options, value, onPick }: {
+function Pick({
+  title,
+  hint,
+  options,
+  value,
+  onPick,
+}: {
   title: string;
   hint: string;
   options: { id: string; name: string; detail: string; more?: string }[];
@@ -332,12 +353,7 @@ function Toggle({ on, onClick, children }: { on: boolean; onClick: () => void; c
   );
 }
 
-function BonusSelect({ label, options, value, onChange }: {
-  label: string;
-  options: Ability[];
-  value?: Ability;
-  onChange: (a: Ability) => void;
-}) {
+function BonusSelect({ label, options, value, onChange }: { label: string; options: Ability[]; value?: Ability; onChange: (a: Ability) => void }) {
   return (
     <label className="flex flex-1 items-center gap-2 text-[13px]">
       <span className="w-6 font-semibold text-accent">{label}</span>

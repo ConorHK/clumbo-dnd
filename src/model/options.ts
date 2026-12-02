@@ -6,7 +6,10 @@ export interface FeatureOption {
 const OPTION = /^([A-Z][^.]{1,40})\.\s+(.+)$/s;
 
 export function featureOptions(text: string): { intro: string; options: FeatureOption[]; after: string } {
-  const paras = text.split(/\n\s*\n/).map((p) => p.trim()).filter(Boolean);
+  const paras = text
+    .split(/\n\s*\n/)
+    .map((p) => p.trim())
+    .filter(Boolean);
   const at = paras.findIndex((p) => /one of the following[^.]*of your choice/i.test(p));
   if (at < 0) return { intro: text, options: [], after: "" };
   const options: FeatureOption[] = [];

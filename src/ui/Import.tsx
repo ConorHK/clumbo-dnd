@@ -13,7 +13,19 @@ interface Parsed {
   warnings: string[];
 }
 
-const LISTS = ["saveProfs", "skillProfs", "skillExpertise", "otherSpeeds", "slots", "spells", "items", "resources", "features", "attacks", "proficiencies"] as const;
+const LISTS = [
+  "saveProfs",
+  "skillProfs",
+  "skillExpertise",
+  "otherSpeeds",
+  "slots",
+  "spells",
+  "items",
+  "resources",
+  "features",
+  "attacks",
+  "proficiencies",
+] as const;
 
 async function readJson(file: File): Promise<Parsed> {
   let c: Character;
@@ -156,26 +168,26 @@ function ImportForm({ campaignId, onDone }: { campaignId?: string; onDone: () =>
 
   return (
     <div className="flex max-h-[70vh] flex-col gap-3 overflow-y-auto">
-        {parsed ? (
-          <Preview data={parsed} onAdd={add} onCancel={() => setParsed(null)} busy={busy} />
-        ) : (
-          <>
-            <p className="text-[13px] text-muted">Upload a PDF exported from D&D Beyond, or a character file.</p>
-            <div>
-              <input
-                ref={input}
-                type="file"
-                accept="application/pdf,.pdf,application/json,.json"
-                className="hidden"
-                onChange={(e) => pick(e.target.files?.[0])}
-              />
-              <Btn onClick={() => input.current?.click()} disabled={busy}>
-                {busy ? "Reading..." : "Choose file"}
-              </Btn>
-            </div>
-          </>
-        )}
-        {error && <p className="text-[13px] text-danger">{error}</p>}
+      {parsed ? (
+        <Preview data={parsed} onAdd={add} onCancel={() => setParsed(null)} busy={busy} />
+      ) : (
+        <>
+          <p className="text-[13px] text-muted">Upload a PDF exported from D&D Beyond, or a character file.</p>
+          <div>
+            <input
+              ref={input}
+              type="file"
+              accept="application/pdf,.pdf,application/json,.json"
+              className="hidden"
+              onChange={(e) => pick(e.target.files?.[0])}
+            />
+            <Btn onClick={() => input.current?.click()} disabled={busy}>
+              {busy ? "Reading..." : "Choose file"}
+            </Btn>
+          </div>
+        </>
+      )}
+      {error && <p className="text-[13px] text-danger">{error}</p>}
     </div>
   );
 }

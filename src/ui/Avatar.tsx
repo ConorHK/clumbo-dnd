@@ -6,8 +6,7 @@ const CLASSES = ["barbarian", "bard", "cleric", "druid", "fighter", "monk", "pal
 
 const find = (text: string, keys: string[], fallback: string) => keys.find((k) => text.toLowerCase().includes(k)) ?? fallback;
 
-const portraitFor = (race: string, className: string) =>
-  `/portraits/${find(race, SPECIES, "human")}-${find(className, CLASSES, "fighter")}.webp`;
+const portraitFor = (race: string, className: string) => `/portraits/${find(race, SPECIES, "human")}-${find(className, CLASSES, "fighter")}.webp`;
 
 function Bloodied() {
   return (

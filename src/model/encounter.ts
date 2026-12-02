@@ -85,12 +85,15 @@ export function statusOf(hp: number, max: number): Status {
 }
 
 const REVEALERS = [
-  { feature: "Hunter's Lore", needs: "hunters-mark", hint: "While your Hunter's Mark is on a creature, you know its immunities, resistances and vulnerabilities." },
+  {
+    feature: "Hunter's Lore",
+    needs: "hunters-mark",
+    hint: "While your Hunter's Mark is on a creature, you know its immunities, resistances and vulnerabilities.",
+  },
   { feature: "Know Your Enemy", hint: "Learn a creature's immunities, resistances and vulnerabilities." },
 ] as const;
 
-export const revealerOf = (c: Character) =>
-  REVEALERS.find((r) => c.features.some((f) => f.name.toLowerCase() === r.feature.toLowerCase()));
+export const revealerOf = (c: Character) => REVEALERS.find((r) => c.features.some((f) => f.name.toLowerCase() === r.feature.toLowerCase()));
 
 const weaknessesOf = (m: MonsterData): Weaknesses => ({
   resist: m.resist,

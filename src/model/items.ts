@@ -145,22 +145,56 @@ export interface CatalogMatch {
 }
 
 const MASTERY_OF: Record<string, string> = {
-  club: "Slow", dagger: "Nick", greatclub: "Push", handaxe: "Vex", javelin: "Slow", "light hammer": "Nick", mace: "Sap",
-  quarterstaff: "Topple", sickle: "Nick", spear: "Sap", dart: "Vex", "light crossbow": "Slow", shortbow: "Vex", sling: "Slow",
-  battleaxe: "Topple", flail: "Sap", glaive: "Graze", greataxe: "Cleave", greatsword: "Graze", halberd: "Cleave", lance: "Topple",
-  longsword: "Sap", maul: "Topple", morningstar: "Sap", pike: "Push", rapier: "Vex", scimitar: "Nick", shortsword: "Vex",
-  trident: "Topple", warhammer: "Push", "war pick": "Sap", whip: "Slow", blowgun: "Vex", "hand crossbow": "Vex",
-  "heavy crossbow": "Push", longbow: "Slow", musket: "Slow", pistol: "Vex",
+  club: "Slow",
+  dagger: "Nick",
+  greatclub: "Push",
+  handaxe: "Vex",
+  javelin: "Slow",
+  "light hammer": "Nick",
+  mace: "Sap",
+  quarterstaff: "Topple",
+  sickle: "Nick",
+  spear: "Sap",
+  dart: "Vex",
+  "light crossbow": "Slow",
+  shortbow: "Vex",
+  sling: "Slow",
+  battleaxe: "Topple",
+  flail: "Sap",
+  glaive: "Graze",
+  greataxe: "Cleave",
+  greatsword: "Graze",
+  halberd: "Cleave",
+  lance: "Topple",
+  longsword: "Sap",
+  maul: "Topple",
+  morningstar: "Sap",
+  pike: "Push",
+  rapier: "Vex",
+  scimitar: "Nick",
+  shortsword: "Vex",
+  trident: "Topple",
+  warhammer: "Push",
+  "war pick": "Sap",
+  whip: "Slow",
+  blowgun: "Vex",
+  "hand crossbow": "Vex",
+  "heavy crossbow": "Push",
+  longbow: "Slow",
+  musket: "Slow",
+  pistol: "Vex",
 };
 
 const MASTERY_TEXT: Record<string, string> = {
-  Cleave: "Once per turn, when you hit with a melee attack, attack a second creature within 5 ft of the first. Don't add your ability modifier to that damage.",
+  Cleave:
+    "Once per turn, when you hit with a melee attack, attack a second creature within 5 ft of the first. Don't add your ability modifier to that damage.",
   Graze: "When you miss, still deal damage equal to the ability modifier you attacked with.",
   Nick: "Make the extra attack from the Light property as part of the Attack action instead of a bonus action, once per turn.",
   Push: "When you hit, push a Large or smaller creature up to 10 ft straight away from you.",
   Sap: "When you hit, the target has disadvantage on its next attack roll before the start of your next turn.",
   Slow: "When you hit and deal damage, reduce the target's speed by 10 ft until the start of your next turn.",
-  Topple: "When you hit, the target makes a Constitution save or falls Prone. Difficulty: 8 + the ability modifier you attacked with + proficiency bonus.",
+  Topple:
+    "When you hit, the target makes a Constitution save or falls Prone. Difficulty: 8 + the ability modifier you attacked with + proficiency bonus.",
   Vex: "When you hit and deal damage, you have advantage on your next attack against that creature before the end of your next turn.",
 };
 
@@ -197,9 +231,7 @@ export function searchCatalog(query: string, library: LibraryItem[], packItems: 
   const q = query.trim().toLowerCase();
   if (q.length < 2) return [];
   const hit = (t: ItemTemplate) => t.name.toLowerCase().includes(q);
-  const campaign = library
-    .filter((l) => !l.deleted && hit(l))
-    .map(({ id, updatedAt, deleted, ...template }) => ({ template, libraryId: id }));
+  const campaign = library.filter((l) => !l.deleted && hit(l)).map(({ id, updatedAt, deleted, ...template }) => ({ template, libraryId: id }));
   const known = [...ITEM_CATALOG, ...packItems].filter(hit).map((template) => ({ template }));
   return [...campaign, ...known].slice(0, 8);
 }

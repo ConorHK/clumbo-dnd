@@ -4,14 +4,24 @@ import type { SheetState } from "../model/reduce";
 import type { Ability, ArmorType, Item, ItemTemplate, Skill } from "../model/types";
 import { ABILITIES, SKILLS } from "../model/rules";
 import { db, uid } from "../model/db";
-import { CATEGORIES, ITEM_CATALOG, baseItems, baseOf, categoryOf, itemSummary, itemTags, matchItem, searchCatalog, type CatalogMatch } from "../model/items";
+import {
+  CATEGORIES,
+  ITEM_CATALOG,
+  baseItems,
+  baseOf,
+  categoryOf,
+  itemSummary,
+  itemTags,
+  matchItem,
+  searchCatalog,
+  type CatalogMatch,
+} from "../model/items";
 import type { EffectDef, Tag } from "../model/effects";
 import type { Send } from "./App";
 import { Badge, Btn, Card, Sheet } from "./kit";
 import { Choose, type Choice } from "./Effects";
 import { Term } from "./tips";
 import { useCampaignPacks } from "./packs";
-
 
 export function Gold({ gold, onChange }: { gold: number; onChange: (delta: number) => void }) {
   const [open, setOpen] = useState(false);
@@ -139,7 +149,14 @@ export function Inventory({ s, send, charId }: { s: SheetState; send: Send; char
           </Btn>
         </div>
       )}
-      <Card title="Add equipment" right={<span data-find="stat:gold"><Gold gold={s.gold} onChange={(delta) => send({ t: "gold", delta })} /></span>}>
+      <Card
+        title="Add equipment"
+        right={
+          <span data-find="stat:gold">
+            <Gold gold={s.gold} onChange={(delta) => send({ t: "gold", delta })} />
+          </span>
+        }
+      >
         <div className="p-2">
           <div className="flex gap-2">
             <input
@@ -217,7 +234,13 @@ export function Inventory({ s, send, charId }: { s: SheetState; send: Send; char
   );
 }
 
-function ItemRow({ i, send, onEdit, suggest, onUse }: {
+function ItemRow({
+  i,
+  send,
+  onEdit,
+  suggest,
+  onUse,
+}: {
   i: Item;
   send: Send;
   onEdit: () => void;
@@ -228,47 +251,52 @@ function ItemRow({ i, send, onEdit, suggest, onUse }: {
   const [open, setOpen] = useState(false);
   return (
     <div data-find={`item:${i.id}`} className="px-3 py-2">
-    <div className={`flex items-center gap-2 ${i.qty === 0 ? "opacity-50" : ""}`}>
-      <button
-        type="button"
-        title={i.equipped ? "Unequip" : "Equip"}
-        onClick={() => send({ t: "itemEquip", id: i.id, on: !i.equipped, name: i.name })}
-        className={`size-4 shrink-0 border ${i.equipped ? "border-accent bg-accent" : "border-faint"}`}
-      />
-      <button type="button" onClick={() => setOpen(!open)} aria-expanded={open} className="min-w-0 flex-1 text-left">
-        <ItemName i={i} />
-        {tags.length > 0 && (
-          <div className="mt-1 flex flex-wrap gap-1">
-            {tags.map((t) => (
-              <Pill key={t.text} tag={t} dim={!i.equipped && i.kind !== "gear"} />
-            ))}
-          </div>
-        )}
-        {i.notes && <div className="mt-0.5 truncate text-[11px] text-faint">{i.notes}</div>}
-      </button>
-      <div className="flex items-center">
-        <Btn variant="ghost" className="h-7 w-7 px-0" onClick={() => send({ t: "itemQty", id: i.id, qty: i.qty - 1 })}>
-          -
-        </Btn>
-        <span className="w-7 text-center text-[13px] tabular-nums">{i.qty}</span>
-        <Btn variant="ghost" className="h-7 w-7 px-0" onClick={() => send({ t: "itemQty", id: i.id, qty: i.qty + 1 })}>
-          +
+      <div className={`flex items-center gap-2 ${i.qty === 0 ? "opacity-50" : ""}`}>
+        <button
+          type="button"
+          title={i.equipped ? "Unequip" : "Equip"}
+          onClick={() => send({ t: "itemEquip", id: i.id, on: !i.equipped, name: i.name })}
+          className={`size-4 shrink-0 border ${i.equipped ? "border-accent bg-accent" : "border-faint"}`}
+        />
+        <button type="button" onClick={() => setOpen(!open)} aria-expanded={open} className="min-w-0 flex-1 text-left">
+          <ItemName i={i} />
+          {tags.length > 0 && (
+            <div className="mt-1 flex flex-wrap gap-1">
+              {tags.map((t) => (
+                <Pill key={t.text} tag={t} dim={!i.equipped && i.kind !== "gear"} />
+              ))}
+            </div>
+          )}
+          {i.notes && <div className="mt-0.5 truncate text-[11px] text-faint">{i.notes}</div>}
+        </button>
+        <div className="flex items-center">
+          <Btn variant="ghost" className="h-7 w-7 px-0" onClick={() => send({ t: "itemQty", id: i.id, qty: i.qty - 1 })}>
+            -
+          </Btn>
+          <span className="w-7 text-center text-[13px] tabular-nums">{i.qty}</span>
+          <Btn variant="ghost" className="h-7 w-7 px-0" onClick={() => send({ t: "itemQty", id: i.id, qty: i.qty + 1 })}>
+            +
+          </Btn>
+        </div>
+        <Btn variant="ghost" className="h-7 w-7 px-0 text-faint" title="Remove" onClick={() => send({ t: "itemRemove", id: i.id })}>
+          x
         </Btn>
       </div>
-      <Btn variant="ghost" className="h-7 w-7 px-0 text-faint" title="Remove" onClick={() => send({ t: "itemRemove", id: i.id })}>
-        x
-      </Btn>
-    </div>
-    {open && (
-      <div className="pl-6">
-        <ItemInfo i={i} onEdit={onEdit} suggest={suggest} onUse={onUse} />
-      </div>
-    )}
+      {open && (
+        <div className="pl-6">
+          <ItemInfo i={i} onEdit={onEdit} suggest={suggest} onUse={onUse} />
+        </div>
+      )}
     </div>
   );
 }
 
-export function ItemInfo({ i, onEdit, suggest, onUse }: {
+export function ItemInfo({
+  i,
+  onEdit,
+  suggest,
+  onUse,
+}: {
   i: Item;
   onEdit: () => void;
   suggest?: { t: ItemTemplate; from: string };
@@ -277,27 +305,27 @@ export function ItemInfo({ i, onEdit, suggest, onUse }: {
   const base = baseOf(i);
   return (
     <div className="flex flex-col gap-2 pt-2">
-        {suggest && onUse && (
-          <div className="flex flex-col gap-2 border border-accent/40 bg-accent/10 px-3 py-2">
-            <p className="text-[13px]">
-              Is this <b className="font-semibold">{suggest.t.name}</b> from {suggest.from}?
-            </p>
-            {suggest.t.description && <p className="text-[12px] text-muted">{suggest.t.description}</p>}
-            <Btn variant="accent" className="self-start" onClick={() => onUse(suggest.t)}>
-              Use its details
-            </Btn>
-          </div>
-        )}
-        {base && <p className="text-[12px] text-muted">{base}</p>}
-        {i.description ? (
-          <p className="whitespace-pre-wrap text-[13px]">{i.description}</p>
-        ) : (
-          !suggest && <p className="text-[12px] text-muted">No description. Tap Edit to add one.</p>
-        )}
-        {i.notes && <p className="text-[12px] text-muted">{i.notes}</p>}
-        <Btn className="h-7 self-start" onClick={onEdit}>
-          Edit
-        </Btn>
+      {suggest && onUse && (
+        <div className="flex flex-col gap-2 border border-accent/40 bg-accent/10 px-3 py-2">
+          <p className="text-[13px]">
+            Is this <b className="font-semibold">{suggest.t.name}</b> from {suggest.from}?
+          </p>
+          {suggest.t.description && <p className="text-[12px] text-muted">{suggest.t.description}</p>}
+          <Btn variant="accent" className="self-start" onClick={() => onUse(suggest.t)}>
+            Use its details
+          </Btn>
+        </div>
+      )}
+      {base && <p className="text-[12px] text-muted">{base}</p>}
+      {i.description ? (
+        <p className="whitespace-pre-wrap text-[13px]">{i.description}</p>
+      ) : (
+        !suggest && <p className="text-[12px] text-muted">No description. Tap Edit to add one.</p>
+      )}
+      {i.notes && <p className="text-[12px] text-muted">{i.notes}</p>}
+      <Btn className="h-7 self-start" onClick={onEdit}>
+        Edit
+      </Btn>
     </div>
   );
 }
@@ -320,11 +348,7 @@ const pillTones = {
 };
 
 export function Pill({ tag, dim }: { tag: Tag; dim?: boolean }) {
-  return (
-    <span className={`px-1.5 py-0.5 text-[11px] font-medium ${pillTones[tag.tone]} ${dim ? "opacity-60" : ""}`}>
-      {tag.text}
-    </span>
-  );
+  return <span className={`px-1.5 py-0.5 text-[11px] font-medium ${pillTones[tag.tone]} ${dim ? "opacity-60" : ""}`}>{tag.text}</span>;
 }
 
 const KINDS: { v: NonNullable<Item["kind"]>; label: string }[] = [
@@ -344,7 +368,13 @@ const BONUSES = [0, 1, 2, 3].map((n) => ({ v: n, label: n ? `+${n}` : "None" }))
 
 const field = "h-8 w-full border border-line bg-bg px-2 outline-none focus:border-accent";
 
-export function ItemEditor({ item, onClose, onSave, heading, saveLabel }: {
+export function ItemEditor({
+  item,
+  onClose,
+  onSave,
+  heading,
+  saveLabel,
+}: {
   item: Item;
   onClose: () => void;
   onSave: (i: Item) => void;
@@ -493,8 +523,8 @@ export function ItemEditor({ item, onClose, onSave, heading, saveLabel }: {
         <div className="border border-line p-3">
           <div className="text-[11px] font-semibold uppercase tracking-wide text-muted">While equipped</div>
           <p className="mb-2 mt-1 text-[11px] text-faint">
-            Leave these on Normal unless the item says otherwise. <Term k="Advantage" />: roll two d20s, keep the higher.{" "}
-            <Term k="Disadvantage" />: keep the lower.
+            Leave these on Normal unless the item says otherwise. <Term k="Advantage" />: roll two d20s, keep the higher. <Term k="Disadvantage" />:
+            keep the lower.
           </p>
           <div className="flex flex-col gap-2">
             <Choose label="Attack rolls" value={(fx.attack ?? "none") as Choice} onChange={(v) => setFx({ attack: v === "none" ? undefined : v })} />
@@ -586,7 +616,11 @@ function Bonus({ label, value, onChange }: { label: string; value: number; onCha
   );
 }
 
-function Segments<T extends string | number>({ options, value, onChange }: {
+function Segments<T extends string | number>({
+  options,
+  value,
+  onChange,
+}: {
   options: { v: T; label: string }[];
   value: T;
   onChange: (v: T) => void;

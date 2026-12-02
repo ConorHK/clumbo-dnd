@@ -17,7 +17,11 @@ export interface Entry {
   text: string;
 }
 
-const tokens = (s: string) => s.toLowerCase().split(/[^a-z0-9]+/).filter(Boolean);
+const tokens = (s: string) =>
+  s
+    .toLowerCase()
+    .split(/[^a-z0-9]+/)
+    .filter(Boolean);
 
 function entry(key: string, label: string, kind: string, tab: FindTab | undefined, text = ""): Entry {
   const concepts = CONCEPTS.filter((c) => c.triggers.test(`${label} ${text}`)).flatMap((c) => c.words);
@@ -56,7 +60,9 @@ export function buildIndex(c: Character, s: SheetState, readySpell: (id: string)
   }
   for (const sp of s.spells.filter((x) => readySpell(x.id))) {
     const level = sp.level ? `level ${sp.level} spell` : "cantrip";
-    out.push(entry(`spell:${sp.id}`, sp.name, sp.level ? "Spell" : "Cantrip", "spells", `${level} ${sp.school} ${sp.damage ?? ""} ${sp.description}`));
+    out.push(
+      entry(`spell:${sp.id}`, sp.name, sp.level ? "Spell" : "Cantrip", "spells", `${level} ${sp.school} ${sp.damage ?? ""} ${sp.description}`),
+    );
   }
   for (const i of s.items) {
     out.push(entry(`item:${i.id}`, i.name, "Item", "inventory", `${baseOf(i) ?? ""} ${itemSummary(i)} ${i.description ?? ""} ${i.notes ?? ""}`));
