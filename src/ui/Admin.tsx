@@ -1,11 +1,11 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { usePlayerList } from "./players";
 import { useLiveQuery } from "dexie-react-hooks";
-import { db, liveCharacters, saveCampaign, saveCharacter } from "../model/db";
+import { bumpCharacter, db, liveCharacters, saveCampaign } from "../model/db";
 import { scheduleSync } from "../model/sync";
 import { loadAuth, useAuth } from "../model/auth";
-import type { Campaign, Character } from "../model/types";
-import { Badge, Btn, Card } from "./kit";
+import type { Campaign } from "../model/types";
+import { Badge, Btn, Card, Page } from "./kit";
 import { href } from "./route";
 import { useToast } from "./toast";
 import { SpellEffects } from "./SpellEffects";
@@ -28,7 +28,7 @@ export function Admin() {
 
   if (!user?.admin) {
     return (
-      <Page>
+      <Page narrow>
         <p className="text-[13px] text-muted">Only admins can open this page.</p>
       </Page>
     );
@@ -39,9 +39,9 @@ export function Admin() {
       method: "POST",
       headers: { "content-type": "application/json" },
       body: JSON.stringify({ id, ...patch }),
-    });
-    const body = await res.json().catch(() => ({}));
-    if (!res.ok) toast({ text: body.error ?? "Could not save that change." });
+    }).catch(() => null);
+    const body = (await res?.json().catch(() => ({}))) ?? { error: "Could not reach the server." };
+    if (!res?.ok) toast({ text: body.error ?? "Could not save that change." });
     else toast({ text: patch.name ? `Renamed to ${patch.name}` : patch.admin ? "Made admin" : "Removed admin" });
     await reload();
     if (id === user.id) await loadAuth();
@@ -51,7 +51,7 @@ export function Admin() {
   const nameOf = (id?: string) => players.find((p) => p.id === id)?.name;
 
   return (
-    <Page>
+    <Page narrow>
       <a href={href.home} className="text-[12px] text-muted hover:text-fg">
         Home
       </a>
@@ -116,7 +116,7 @@ export function Admin() {
                 value={c.owner}
                 empty="No player"
                 onChange={async (owner) => {
-                  await saveCharacter({ ...c, owner, rev: (c.rev ?? 0) + 1 } as Character);
+                  await bumpCharacter(c, { owner });
                   scheduleSync();
                   toast({ text: owner ? `${nameOf(owner)} now plays ${c.name}` : `${c.name} has no player` });
                 }}
@@ -124,7 +124,7 @@ export function Admin() {
               <DeleteButton
                 name={c.name}
                 onDelete={async () => {
-                  await saveCharacter({ ...c, deleted: true, rev: (c.rev ?? 0) + 1 });
+                  await bumpCharacter(c, { deleted: true });
                   scheduleSync();
                   toast({ text: `Deleted ${c.name}` });
                 }}
@@ -217,10 +217,6 @@ function Row({ label, hint, children }: { label: string; hint: string; children:
       {children}
     </div>
   );
-}
-
-function Page({ children }: { children: ReactNode }) {
-  return <div className="mx-auto flex max-w-2xl flex-col gap-4 px-4 pb-16 pt-[max(1.5rem,env(safe-area-inset-top))]">{children}</div>;
 }
 
 function DeleteButton({ name, onDelete }: { name: string; onDelete: () => void }) {

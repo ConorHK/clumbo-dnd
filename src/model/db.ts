@@ -92,6 +92,8 @@ export async function saveCharacter(c: Character) {
   await markPending("pendingChars", c.id);
 }
 
+export const bumpCharacter = (c: Character, patch: Partial<Character> = {}) => saveCharacter({ ...c, ...patch, rev: (c.rev ?? 0) + 1 });
+
 export const liveCharacters = () => db.characters.filter((c) => !c.deleted).toArray();
 
 export async function joinCampaign(campaignId: string, charId: string) {

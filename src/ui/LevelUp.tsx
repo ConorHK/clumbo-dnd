@@ -16,7 +16,7 @@ export function LevelUpButton({ c }: { c: Character }) {
   const packs = useCampaignPacks(c.id);
   const [open, setOpen] = useState(false);
   const cls = packs ? classFor(packs, c.className) : undefined;
-  if (!packs || !cls || c.level >= 20) return null;
+  if (!packs || !cls?.levels[c.level]) return null;
   return (
     <>
       <button type="button" onClick={() => setOpen(true)} className={chipBtn}>

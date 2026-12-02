@@ -15,7 +15,7 @@ import { DmParty } from "./DmParty";
 import { ItemPicker } from "./ItemPicker";
 import { useCampaign } from "./campaignData";
 import { PartyLookup } from "./PartyLookup";
-import { ItemName } from "./Inventory";
+import { ItemName } from "./itemKit";
 import { EnemyCard, StatusBadge } from "./EnemyCard";
 import { deleteEncounter, updateEncounter, useEncounters } from "./encounters";
 import { HpEntry } from "./HpEntry";

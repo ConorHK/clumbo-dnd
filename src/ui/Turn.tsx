@@ -11,6 +11,7 @@ import type { Send } from "./App";
 import { Badge, Btn, Sheet, Switch } from "./kit";
 import { setTurnHelper, useTurnHelper } from "./turnPref";
 import { useToast } from "./toast";
+import { BONUS_ACTION, featuresUsing, isAction, isBonus, isReaction, itemsUsing } from "../model/actions";
 import { allEffects } from "./roller";
 import { AttackCard } from "./Actions";
 import { SpellRow, isReady } from "./Spells";
@@ -29,10 +30,6 @@ const ACTIONS = [
   { name: "Study", text: "Make an Intelligence check to recall what you know about a creature or thing." },
   { name: "Utilize", text: "Use an object, like opening a door or pulling a lever." },
 ];
-
-const isBonus = (castingTime: string) => /bonus/i.test(castingTime);
-const isReaction = (castingTime: string) => /reaction/i.test(castingTime);
-const isAction = (castingTime: string) => /^(1 )?action/i.test(castingTime.trim());
 
 function useRunning(c: Character) {
   const campaign = useLiveQuery(() => db.campaigns.filter((x) => !x.deleted && x.members.includes(c.id)).first(), [c.id]);
@@ -122,9 +119,9 @@ function TurnPanel({
   const actionSpells = ready.filter((sp) => isAction(sp.castingTime));
   const bonusSpells = ready.filter((sp) => isBonus(sp.castingTime));
   const reactionSpells = ready.filter((sp) => isReaction(sp.castingTime));
-  const bonusFeatures = c.features.filter((f) => /bonus action/i.test(f.text) && !c.spells.some((sp) => sp.name === f.name));
+  const bonusFeatures = featuresUsing(c, s, BONUS_ACTION);
   const potions = s.items.filter((i) => /potion/i.test(i.name) && i.qty > 0);
-  const bonusItems = s.items.filter((i) => i.equipped && i.qty > 0 && /bonus action/i.test(i.description ?? ""));
+  const bonusItems = itemsUsing(s, BONUS_ACTION);
   const set = (patch: Partial<Turn>) => setTurn((t) => ({ ...t, ...patch }));
   const chosen = ACTIONS.find((a) => a.name === turn.action);
 
@@ -257,13 +254,7 @@ function TurnPanel({
           <Step n={5} title="Tell the table">
             <p className="text-[12px] text-muted">Describe what your character does, out loud.</p>
             <div className="flex justify-end">
-              <Btn
-                variant="accent"
-                onClick={() => {
-                  setTurn({});
-                  onClose();
-                }}
-              >
+              <Btn variant="accent" onClick={onClose}>
                 Done
               </Btn>
             </div>

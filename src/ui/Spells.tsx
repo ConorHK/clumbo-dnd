@@ -326,7 +326,7 @@ export function SpellRow({ c, s, sp, send }: { c: Character; s: SheetState; sp: 
           <Btn onClick={() => send({ t: "cast", spellId: sp.id, slot: null })}>Cast</Btn>
         ) : (
           <Btn disabled={slot === null} onClick={() => slot && send({ t: "cast", spellId: sp.id, slot })}>
-            {slot && slot > sp.level ? `Cast L${slot}` : "Cast"}
+            {slot && slot > sp.level ? `Cast at level ${slot}` : "Cast"}
           </Btn>
         )}
       </div>

@@ -4,7 +4,7 @@ import { db } from "../model/db";
 import { searchCatalog, type CatalogMatch } from "../model/items";
 import type { ItemTemplate } from "../model/types";
 import { Badge, Btn, Sheet } from "./kit";
-import { usePackItems } from "./Inventory";
+import { usePackItems } from "./itemKit";
 
 export function ItemPicker({
   campaignId,

@@ -7,7 +7,7 @@ import { authStore } from "../model/auth";
 import { ABILITIES, SKILLS, mod, sign } from "../model/rules";
 import { STANDARD_ARRAY, buildCharacter, finalScores, type Draft } from "../model/create";
 import { featuresAt } from "../model/progression";
-import { Btn, Card } from "./kit";
+import { Btn, Card, Page } from "./kit";
 import { href } from "./route";
 
 const STEPS = ["Class", "Species", "Background", "Ability scores", "Skills", "Name and review"];
@@ -31,11 +31,11 @@ export function Create({ campaignId }: { campaignId?: string }) {
   const [d, setD] = useState<Draft>(empty);
   const set = (patch: Partial<Draft>) => setD((x) => ({ ...x, ...patch }));
 
-  if (!packs) return <Page>Loading rules...</Page>;
+  if (!packs) return <Page narrow>Loading rules...</Page>;
   const classes = packs.flatMap((p) => p.classes ?? []);
   const species = packs.flatMap((p) => p.species ?? []);
   const backgrounds = packs.flatMap((p) => p.backgrounds ?? []);
-  if (!classes.length) return <Page>The loaded rules have no classes yet.</Page>;
+  if (!classes.length) return <Page narrow>The loaded rules have no classes yet.</Page>;
 
   const cls = classes.find((c) => c.id === d.classId);
   const sp = species.find((s) => s.id === d.speciesId);
@@ -64,7 +64,7 @@ export function Create({ campaignId }: { campaignId?: string }) {
   };
 
   return (
-    <Page>
+    <Page narrow>
       <a href={campaignId ? href.campaign(campaignId) : href.home} className="text-[12px] text-muted hover:text-fg">
         {campaignId ? "Back to campaign" : "Home"}
       </a>
@@ -273,7 +273,7 @@ export function Create({ campaignId }: { campaignId?: string }) {
                 <li>
                   Hit points {Math.max(1, cls.hitDie + mod(scores.con))}, speed {sp.speed} ft
                 </li>
-                <li>{ABILITIES.map((a) => `${a.id.toUpperCase()} ${scores[a.id]}`).join(", ")}</li>
+                <li>{ABILITIES.map((a) => `${a.name} ${scores[a.id]}`).join(", ")}</li>
                 <li>Skills: {[...new Set([...bg.skills, ...d.skills])].map(skillName).join(", ")}</li>
                 <li>
                   {cls.startingEquipment.length + bg.equipment.length} kinds of starting gear, {cls.startingGold + bg.gold} gp
@@ -301,10 +301,6 @@ export function Create({ campaignId }: { campaignId?: string }) {
       </div>
     </Page>
   );
-}
-
-function Page({ children }: { children: ReactNode }) {
-  return <div className="mx-auto flex max-w-2xl flex-col gap-4 px-4 pb-16 pt-[max(1.5rem,env(safe-area-inset-top))]">{children}</div>;
 }
 
 function Pick({

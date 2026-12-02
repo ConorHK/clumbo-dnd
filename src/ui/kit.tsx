@@ -28,9 +28,12 @@ export function Card({
   );
 }
 
-export function Page({ children }: { children: ReactNode }) {
+export function Page({ children, narrow }: { children: ReactNode; narrow?: boolean }) {
   return (
-    <div data-tour="page" className="mx-auto flex max-w-5xl flex-col gap-4 px-4 pb-16 pt-[max(1.5rem,env(safe-area-inset-top))]">
+    <div
+      data-tour="page"
+      className={`mx-auto flex ${narrow ? "max-w-2xl" : "max-w-5xl"} flex-col gap-4 px-4 pb-16 pt-[max(1.5rem,env(safe-area-inset-top))]`}
+    >
       {children}
     </div>
   );

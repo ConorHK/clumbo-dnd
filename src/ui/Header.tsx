@@ -257,19 +257,23 @@ function ShortRest({ c, s, open, onClose, send }: { c: Character; s: SheetState;
 
   const doRoll = () => {
     let total = 0;
-    for (let i = 0; i < dice; i++) total += Math.max(0, roll(`1d${c.hitDie}`).total + con);
+    for (let i = 0; i < dice; i++) total += Math.max(1, roll(`1d${c.hitDie}`).total + con);
     setHealed(String(total));
   };
 
-  const finish = () => {
-    send({ t: "shortRest", spent: dice, healed: Number(healed) || 0 });
+  const close = () => {
     setDice(0);
     setHealed("");
     onClose();
   };
 
+  const finish = () => {
+    send({ t: "shortRest", spent: dice, healed: Number(healed) || 0 });
+    close();
+  };
+
   return (
-    <Sheet open={open} onClose={onClose} title="Short rest">
+    <Sheet open={open} onClose={close} title="Short rest">
       <p className="mb-2 text-[13px] text-muted">
         One hour of downtime. Spend <Term k="Hit Dice">hit dice</Term> to heal. Some abilities refill.
       </p>
@@ -300,7 +304,7 @@ function ShortRest({ c, s, open, onClose, send }: { c: Character; s: SheetState;
         className="mb-4 h-10 w-full border border-line bg-bg px-3 outline-none focus:border-accent"
       />
       <div className="flex justify-end gap-2">
-        <Btn variant="ghost" onClick={onClose}>
+        <Btn variant="ghost" onClick={close}>
           Cancel
         </Btn>
         <Btn variant="accent" onClick={finish}>

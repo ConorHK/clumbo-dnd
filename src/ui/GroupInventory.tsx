@@ -6,7 +6,8 @@ import { itemTags } from "../model/items";
 import type { Campaign, Character, Ev, Item } from "../model/types";
 import { Btn, Card } from "./kit";
 import { useToast } from "./toast";
-import { Gold, ItemEditor, ItemInfo, ItemName, Pill } from "./Inventory";
+import { ItemEditor } from "./ItemEditor";
+import { Gold, ItemInfo, ItemName, Pill } from "./itemKit";
 import { ItemPicker } from "./ItemPicker";
 import { useParty, useSendTo } from "./campaignData";
 

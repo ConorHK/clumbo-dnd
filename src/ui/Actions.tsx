@@ -11,30 +11,28 @@ import { useRoll, useShowRoll, useToast } from "./toast";
 import { sumParts, useAppRolls } from "./dicePref";
 import { liveAttack, masteryOf, unarmedDc, weaponAttacks } from "../model/items";
 import { ModeTags, useD20, useMods } from "./roller";
+import { BONUS_ACTION, REACTION, featuresUsing, isBonus, isReaction, itemsUsing } from "../model/actions";
 import { SpellRow, isReady } from "./Spells";
-import { ItemEditor, ItemInfo } from "./Inventory";
+import { ItemEditor } from "./ItemEditor";
+import { ItemInfo } from "./itemKit";
 
 const OPPORTUNITY = {
   name: "Opportunity Attack",
   text: "When an enemy you can see leaves your reach, make one melee attack against it.",
 };
 
-function usesOf(c: Character, s: SheetState, re: RegExp) {
-  const spellNames = new Set(s.spells.map((sp) => sp.name.toLowerCase()));
-  const features = c.features.filter((f) => re.test(f.text) && !spellNames.has(f.name.toLowerCase()));
-  const items = s.items.filter((i) => i.equipped && i.qty > 0 && re.test(i.description ?? "")).map((i) => ({ name: i.name, text: i.description! }));
-  return [...features, ...items];
-}
+const usesOf = (c: Character, s: SheetState, re: RegExp) => [
+  ...featuresUsing(c, s, re),
+  ...itemsUsing(s, re).map((i) => ({ name: i.name, text: i.description ?? "" })),
+];
 
 export function Actions({ c, s, send }: { c: Character; s: SheetState; send: Send }) {
   const ready = s.spells.filter((x) => isReady(x, s, c));
-  const bonus = /bonus/i;
-  const reaction = /reaction/i;
-  const cantrips = ready.filter((x) => x.level === 0 && !bonus.test(x.castingTime) && !reaction.test(x.castingTime));
-  const bonusSpells = ready.filter((x) => bonus.test(x.castingTime));
-  const reactionSpells = ready.filter((x) => reaction.test(x.castingTime));
-  const bonusUses = usesOf(c, s, /\bbonus action\b/i);
-  const reactionUses = usesOf(c, s, /\breaction\b/i);
+  const cantrips = ready.filter((x) => x.level === 0 && !isBonus(x.castingTime) && !isReaction(x.castingTime));
+  const bonusSpells = ready.filter((x) => isBonus(x.castingTime));
+  const reactionSpells = ready.filter((x) => isReaction(x.castingTime));
+  const bonusUses = usesOf(c, s, BONUS_ACTION);
+  const reactionUses = usesOf(c, s, REACTION);
   return (
     <div className="flex flex-col gap-4">
       <AttackCard c={c} s={s} send={send} />
@@ -194,7 +192,6 @@ export function AttackCard({ c, s, send, readyOnly }: { c: Character; s: SheetSt
                 <div className="flex items-center gap-3">
                   <button
                     type="button"
-                    disabled={!item && !unarmed && !mastery}
                     aria-expanded={open}
                     onClick={() => setOpenRow(open ? null : rowKey)}
                     className={`min-w-0 flex-1 text-left ${ready ? "" : "opacity-50"}`}
@@ -264,6 +261,13 @@ export function AttackCard({ c, s, send, readyOnly }: { c: Character; s: SheetSt
                         </p>
                       </>
                     )}
+                  </div>
+                )}
+                {open && ready && hasDice(a.damage) && (
+                  <div className="pt-2">
+                    <Btn className="h-7" onClick={() => rollDamage(a, live, true)}>
+                      Critical hit damage: {critExpr(a.damage)}
+                    </Btn>
                   </div>
                 )}
                 {open && item && <ItemInfo i={item} onEdit={() => setEditing(item)} />}

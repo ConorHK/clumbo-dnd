@@ -7,7 +7,7 @@ import type { Send } from "./App";
 import { Btn, Card, Pips } from "./kit";
 import { Term, useTip } from "./tips";
 import { useToast } from "./toast";
-import { saveCharacter } from "../model/db";
+import { bumpCharacter } from "../model/db";
 import { scheduleSync } from "../model/sync";
 import { resourcesOf } from "../model/resources";
 
@@ -38,7 +38,7 @@ export function Features({ c, s, send, editable }: { c: Character; s: SheetState
   const toast = useToast();
   const choose = async (i: number, choice: string) => {
     const f = c.features[i]!;
-    await saveCharacter({ ...c, features: c.features.map((x, j) => (j === i ? { ...x, choice } : x)), rev: (c.rev ?? 0) + 1 });
+    await bumpCharacter(c, { features: c.features.map((x, j) => (j === i ? { ...x, choice } : x)) });
     scheduleSync();
     toast({ text: `${f.name}: ${choice}` });
   };

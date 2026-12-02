@@ -1,13 +1,14 @@
 import { useState } from "react";
 import { useLiveQuery } from "dexie-react-hooks";
-import { db, liveCharacters, saveCampaign, saveCharacter, saveLibraryItem, uid } from "../model/db";
+import { db, liveCharacters, bumpCharacter, saveCampaign, saveCharacter, saveLibraryItem, uid } from "../model/db";
 import { scheduleSync } from "../model/sync";
 import { itemTags } from "../model/items";
 import type { Campaign, Character, LibraryItem } from "../model/types";
 import { Badge, Btn, Card, Confirm, HpBar, Page, chipBtn } from "./kit";
 import { useToast } from "./toast";
 import { href } from "./route";
-import { ItemEditor, Pill } from "./Inventory";
+import { ItemEditor } from "./ItemEditor";
+import { Pill } from "./itemKit";
 import { useAuth } from "../model/auth";
 import { inCampaign, isDm } from "../model/perm";
 import { ImportButton } from "./Import";
@@ -138,7 +139,7 @@ function MemberRow({ id, player, players, onRemove }: { id: string; player: (own
   const hand = async (owner: string) => {
     if (!owner || owner === c.owner) return;
     const before = c.owner;
-    await saveCharacter({ ...c, owner, rev: (c.rev ?? 0) + 1 });
+    await bumpCharacter(c, { owner });
     scheduleSync();
     toast({
       text: `${players?.find((p) => p.id === owner)?.name ?? "Someone"} now plays ${c.name}`,
