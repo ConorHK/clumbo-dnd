@@ -1,5 +1,5 @@
 import { useRef, useState } from "react";
-import { db, getMeta, joinCampaign, setMeta, uid } from "../model/db";
+import { joinCampaign, saveCharacter, uid } from "../model/db";
 import { scheduleSync } from "../model/sync";
 import { authStore } from "../model/auth";
 import { ABILITIES, mod, sign } from "../model/rules";
@@ -13,6 +13,8 @@ interface Parsed {
   warnings: string[];
 }
 
+const LISTS = ["saveProfs", "skillProfs", "skillExpertise", "otherSpeeds", "slots", "spells", "items", "resources", "features", "attacks", "proficiencies"] as const;
+
 async function readJson(file: File): Promise<Parsed> {
   let c: Character;
   try {
@@ -20,7 +22,8 @@ async function readJson(file: File): Promise<Parsed> {
   } catch {
     throw new Error("This file is not valid JSON.");
   }
-  if (!c || typeof c.name !== "string" || typeof c.className !== "string" || typeof c.level !== "number" || !c.abilities) {
+  const named = !!c && typeof c.name === "string" && typeof c.className === "string" && typeof c.level === "number";
+  if (!named || ABILITIES.some((a) => typeof c.abilities?.[a.id] !== "number") || LISTS.some((k) => !Array.isArray(c[k]))) {
     throw new Error("This file is not a character.");
   }
   const { owner, deleted, ...rest } = c;
@@ -41,10 +44,7 @@ async function upload(file: File): Promise<Parsed> {
 
 async function save(c: Character, campaignId?: string) {
   const owner = authStore.get().user?.id;
-  c = owner ? { ...c, owner } : c;
-  await db.characters.put(c);
-  const pending = await getMeta<string[]>("pendingChars", []);
-  await setMeta("pendingChars", [...new Set([...pending, c.id])]);
+  await saveCharacter(owner ? { ...c, owner } : c);
   if (campaignId) await joinCampaign(campaignId, c.id);
   scheduleSync();
 }
@@ -121,7 +121,7 @@ export function ImportButton({ campaignId }: { campaignId?: string }) {
   );
 }
 
-function ImportForm({ campaignId, onDone }: { campaignId?: string; onDone?: () => void }) {
+function ImportForm({ campaignId, onDone }: { campaignId?: string; onDone: () => void }) {
   const input = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -145,8 +145,12 @@ function ImportForm({ campaignId, onDone }: { campaignId?: string; onDone?: () =
   const add = async () => {
     if (!parsed) return;
     setBusy(true);
-    await save(parsed.character, campaignId);
-    onDone?.();
+    try {
+      await save(parsed.character, campaignId);
+    } finally {
+      setBusy(false);
+    }
+    onDone();
     location.hash = campaignId ? href.campaign(campaignId) : href.sheet(parsed.character.id);
   };
 

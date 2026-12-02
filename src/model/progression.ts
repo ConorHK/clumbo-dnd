@@ -49,7 +49,7 @@ export function applyLevel(c: Character, packs: ContentPack[], cls: ClassData, c
 
   const abilities = { ...c.abilities };
   for (const [a, n] of Object.entries(choice.asi ?? {}) as [Ability, number][]) abilities[a] = Math.min(20, abilities[a] + n);
-  const conGain = (mod(abilities.con) - mod(c.abilities.con)) * c.level;
+  const conGain = (mod(abilities.con) - mod(c.abilities.con)) * to;
 
   return {
     ...c,

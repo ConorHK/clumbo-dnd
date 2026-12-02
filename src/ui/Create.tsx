@@ -136,7 +136,10 @@ export function Create({ campaignId }: { campaignId?: string }) {
             more: [b.feat && `Feat: ${b.feat}`, b.tool && `Tool: ${b.tool}`].filter(Boolean).join(". "),
           }))}
           value={d.backgroundId}
-          onPick={(id) => set({ backgroundId: id, plusTwo: undefined, plusOne: undefined })}
+          onPick={(id) => {
+            const granted = backgrounds.find((b) => b.id === id)?.skills ?? [];
+            set({ backgroundId: id, plusTwo: undefined, plusOne: undefined, skills: d.skills.filter((s) => !granted.includes(s)) });
+          }}
         />
       )}
 

@@ -58,6 +58,8 @@ export function Expansions({ campaign }: { campaign: Campaign }) {
         });
         reload();
       }
+    } catch {
+      toast({ text: "Upload failed", detail: "Could not reach the server." });
     } finally {
       setBusy(false);
       if (input.current) input.current.value = "";

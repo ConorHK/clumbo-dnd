@@ -51,7 +51,10 @@ export function ToastHost({ children }: { children: ReactNode }) {
 
   const add = useCallback(
     (t: Toast, ms: number) => {
-      setList((l) => [...l.slice(-2), t]);
+      setList((l) => {
+        const plain = l.filter((x) => x.kind !== "note" || !x.undo).slice(-2);
+        return [...l.filter((x) => plain.includes(x) || (x.kind === "note" && x.undo)), t];
+      });
       setTimeout(() => dismiss(t.id), ms);
     },
     [dismiss],

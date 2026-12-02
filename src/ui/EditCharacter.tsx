@@ -205,7 +205,7 @@ function EditSheet({ c, onClose }: { c: Character; onClose: () => void }) {
               <input
                 inputMode="numeric"
                 value={d.preparedMax ?? ""}
-                onChange={(e) => set({ preparedMax: e.target.value.trim() === "" ? undefined : num(e.target.value, d.preparedMax ?? 0) })}
+                onChange={(e) => set({ preparedMax: e.target.value.trim() === "" ? undefined : num(e.target.value.replace(/\D/g, ""), d.preparedMax ?? 0) })}
                 className={field}
               />
             </Field>

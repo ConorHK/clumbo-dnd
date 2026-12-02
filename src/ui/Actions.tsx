@@ -102,11 +102,11 @@ export function AttackCard({ c, s, send, readyOnly }: { c: Character; s: SheetSt
   const offered = riders.filter((r) => !r.spellId || s.concentration === r.spellId);
 
   const rollDamage = (a: { name: string; damage: string; type: string }, picked: Rider[], crit: boolean) => {
+    const parts = [
+      { expr: a.damage, type: a.type, source: "" },
+      ...picked.map((r) => ({ expr: r.dice, type: r.type ?? a.type, source: r.name })),
+    ].map((p) => ({ ...p, expr: crit ? critExpr(p.expr) : p.expr }));
     if (!appRolls) {
-      const parts = [
-        { expr: a.damage, type: a.type, source: "" },
-        ...picked.map((r) => ({ expr: r.dice, type: r.type ?? a.type, source: r.name })),
-      ].map((p) => ({ ...p, expr: crit ? critExpr(p.expr) : p.expr }));
       const types = [...new Set(parts.map((p) => p.type).filter(Boolean))].map((t) => `${t[0]!.toUpperCase()}${t.slice(1)}`);
       const sum = sumParts(parts.map((p) => p.expr));
       toast({
@@ -121,10 +121,6 @@ export function AttackCard({ c, s, send, readyOnly }: { c: Character; s: SheetSt
       roll(`${a.name} damage`, a.damage);
       return;
     }
-    const parts = [
-      { expr: a.damage, type: a.type, source: "" },
-      ...picked.map((r) => ({ expr: r.dice, type: r.type ?? a.type, source: r.name })),
-    ].map((p) => ({ ...p, expr: crit ? critExpr(p.expr) : p.expr }));
     const rolls = parts.map((p) => rollExpr(p.expr));
     const result: Roll = {
       expr: parts.map((p) => p.expr).join("+"),
@@ -185,15 +181,16 @@ export function AttackCard({ c, s, send, readyOnly }: { c: Character; s: SheetSt
           {attacks.map(({ a, item, ready }) => {
             const unarmed = /^unarmed strike/i.test(a.name);
             const mastery = masteryOf(c, a, item);
-            const open = openRow === a.name;
+            const rowKey = `${a.itemId ?? ""}:${a.name}`;
+            const open = openRow === rowKey;
             return (
-            <div key={a.name} data-find={`attack:${a.name}`} className="px-3 py-2.5">
+            <div key={rowKey} data-find={`attack:${a.name}`} className="px-3 py-2.5">
             <div className="flex items-center gap-3">
               <button
                 type="button"
                 disabled={!item && !unarmed && !mastery}
                 aria-expanded={open}
-                onClick={() => setOpenRow(open ? null : a.name)}
+                onClick={() => setOpenRow(open ? null : rowKey)}
                 className={`min-w-0 flex-1 text-left ${ready ? "" : "opacity-50"}`}
               >
                 <div className="flex items-center gap-1.5">
@@ -258,7 +255,7 @@ export function AttackCard({ c, s, send, readyOnly }: { c: Character; s: SheetSt
                 )}
               </div>
             )}
-            {open && item && <ItemInfo i={s.items.find((x) => x.id === item.id) ?? item} onEdit={() => setEditing(item)} />}
+            {open && item && <ItemInfo i={item} onEdit={() => setEditing(item)} />}
             </div>
             );
           })}

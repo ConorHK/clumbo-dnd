@@ -34,7 +34,8 @@ export function Spells({ c, s, send }: { c: Character; s: SheetState; send: Send
   const [managing, setManaging] = useState(false);
   const [adding, setAdding] = useState(false);
   const shown = managing ? s.spells : s.spells.filter((sp) => isReady(sp, s, c));
-  const levels = [...new Set(shown.map((x) => x.level))].sort((a, b) => a - b);
+  const slotLevels = c.slots.flatMap((n, i) => (n > 0 ? [i + 1] : []));
+  const levels = [...new Set([...shown.map((x) => x.level), ...slotLevels])].sort((a, b) => a - b);
   const count = preparedCount(s, c);
   const daily = preparesDaily(c);
   const max = usePreparedMax(c);
@@ -68,6 +69,7 @@ export function Spells({ c, s, send }: { c: Character; s: SheetState; send: Send
       {levels.map((l) => {
         const total = c.slots[l - 1] ?? 0;
         const used = s.slotsUsed[l - 1] ?? 0;
+        const rows = shown.filter((x) => x.level === l);
         return (
           <Card
             key={l}
@@ -84,15 +86,14 @@ export function Spells({ c, s, send }: { c: Character; s: SheetState; send: Send
             }
           >
             <div className="divide-y divide-line">
-              {shown
-                .filter((x) => x.level === l)
-                .map((sp) =>
-                  managing ? (
-                    <ManageRow key={sp.id} sp={sp} on={isReady(sp, s, c)} full={full} daily={daily} send={send} />
-                  ) : (
-                    <SpellRow key={sp.id} c={c} s={s} sp={sp} send={send} />
-                  ),
-                )}
+              {rows.length === 0 && <p className="px-3 py-2.5 text-[13px] text-muted">Empty</p>}
+              {rows.map((sp) =>
+                managing ? (
+                  <ManageRow key={sp.id} sp={sp} on={isReady(sp, s, c)} full={full} daily={daily} send={send} />
+                ) : (
+                  <SpellRow key={sp.id} c={c} s={s} sp={sp} send={send} />
+                ),
+              )}
             </div>
           </Card>
         );
@@ -171,7 +172,7 @@ function SpellPicker({ c, s, send, full, max, onClose }: {
   const [level, setLevel] = useState<number | "all">("all");
   const [allClasses, setAllClasses] = useState(false);
   const [open, setOpen] = useState<string | null>(null);
-  const maxLevel = c.slots.length;
+  const maxLevel = allClasses ? Math.max(1, c.slots.length) : c.slots.length;
   const known = new Set(s.spells.map((x) => x.id));
   const q = query.trim().toLowerCase();
   const list = packs

@@ -533,6 +533,7 @@ function parseFields(all: Field[]): ImportResult {
     proficiencies: parseProficiencies(get("ProficienciesLang")),
     backstory: parts.filter(Boolean).join("\n\n"),
   };
+  if (rangedBonus > 0) character.rangedAttackBonus = rangedBonus;
   character.attacks = pinAttacks(character);
   if (!wearToMatch(character)) {
     character.acFromSheet = true;
@@ -543,7 +544,6 @@ function parseFields(all: Field[]): ImportResult {
   if (subclass) character.subclass = subclass;
   if (get("BACKGROUND")) character.background = get("BACKGROUND");
   if (ability) character.spellcasting = ability;
-  if (rangedBonus > 0) character.rangedAttackBonus = rangedBonus;
   if (ability && leveled) character.preparedMax = leveled;
   if (!character.maxHp) warnings.push("No max hit points found.");
   if (!get("AC")) warnings.push("No armor class found. Set to 10.");

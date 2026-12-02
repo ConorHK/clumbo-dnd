@@ -53,7 +53,7 @@ export function Gold({ gold, onChange }: { gold: number; onChange: (delta: numbe
       <Btn variant="ok" className="h-7 px-2 text-[12px]" disabled={!(n > 0)} onClick={() => apply(1)}>
         Add
       </Btn>
-      <Btn variant="danger" className="h-7 px-2 text-[12px]" disabled={!(n > 0)} onClick={() => apply(-1)}>
+      <Btn variant="danger" className="h-7 px-2 text-[12px]" disabled={!(n > 0) || n > gold} onClick={() => apply(-1)}>
         Spend
       </Btn>
       <Btn variant="ghost" className="h-7 w-7 px-0 text-faint" title="Close" onClick={() => setOpen(false)}>
@@ -371,12 +371,14 @@ export function ItemEditor({ item, onClose, onSave, heading, saveLabel }: {
     else clean.armor = armor;
     if (kind !== "weapon") delete clean.weapon;
     else clean.weapon = weapon;
+    if (kind !== "armor" && kind !== "weapon") delete clean.base;
     if (!clean.bonus) delete clean.bonus;
     if (!clean.description) delete clean.description;
     if (clean.effect) {
       const e = clean.effect;
       const flat = Object.fromEntries(Object.entries(e.flat ?? {}).filter(([, v]) => v));
-      const changes = e.attack || e.check || e.save || e.initiative || Object.keys(flat).length;
+      const dice = Object.keys(e.dice ?? {}).length;
+      const changes = e.attack || e.check || e.save || e.initiative || e.autoFail?.length || e.speedZero || dice || Object.keys(flat).length;
       if (changes) clean.effect = { ...e, name: clean.name, flat };
       else delete clean.effect;
     }

@@ -28,12 +28,12 @@ test("subclass is offered at its level and adds its features", () => {
   expect(at3.some((f) => f.subclass === subs[0]!.name)).toBe(true);
 });
 
-test("ability score improvement raises HP for past levels when Constitution's modifier rises", () => {
+test("ability score improvement raises HP for every level when Constitution's modifier rises", () => {
   const asiLevel = ranger.levels.find((l) => grantsAsi(featuresAt(packs, ranger, l.level)))!.level;
   const c = { ...sample, level: asiLevel - 1, abilities: { ...sample.abilities, con: 13 } };
   const next = applyLevel(c, packs, ranger, { hp: 6, asi: { con: 1 } });
   expect(next.abilities.con).toBe(14);
-  expect(next.maxHp).toBe(c.maxHp + 6 + (asiLevel - 1));
+  expect(next.maxHp).toBe(c.maxHp + 6 + asiLevel);
 });
 
 test("builds a level 1 Wizard from the pack", () => {
