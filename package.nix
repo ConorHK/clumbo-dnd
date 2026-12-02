@@ -45,7 +45,7 @@ let
     impureEnvVars = lib.fetchers.proxyImpureEnvVars;
     outputHashMode = "recursive";
     outputHashAlgo = "sha256";
-    outputHash = "sha256-rnJfx+38roh3XVqqmJ5PYuuVcdcbtnnDlzl6K96npj0=";
+    outputHash = "sha256-lOqggWtRxcM+fjj8EKf0vt74xpZvIQ5dYfRQ27LiPGM=";
   };
   check =
     name: command:

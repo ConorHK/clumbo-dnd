@@ -20,6 +20,25 @@ AUTH_DEV=1 DATA_DIR=<scratch>/testdata PORT=8125 bun server.ts
 HOST=127.0.0.1 PORT=8126 API_PORT=8125 bunx vite --bypass-lock
 ```
 
+## Lint, format and checks
+
+`nix flake check` runs four checks: treefmt formatting, `biome lint` with warnings as errors, `tsc`, and `bun test`. Run them one at a time in `nix develop`:
+
+```bash
+nix fmt
+biome lint --error-on-warnings
+bunx tsc --noEmit
+bun test
+```
+
+`biome.json` holds the lint and format rules. The code has no comments, so never add a `biome-ignore` comment: fix the code, or turn the rule off for that file under `overrides` in `biome.json`.
+
+After `bun.lock` changes, reset `outputHash` in `package.nix`: set it to a wrong hash, run `nix build .#default.nodeModules`, and copy the hash it prints.
+
+## Server layout
+
+`server.ts` only wires routes. Each store in `src/server/` owns its tables and permission checks: `docs.ts` (sync of characters, campaigns, library items and events), `auth.ts`, `packs.ts`, `encounters.ts` and `sounds.ts`. Types the browser shares with the server live in `src/model/`; `src/ui/` never imports from `src/server/`.
+
 ## Content packs
 
 Rules content (spells for now) loads from JSON packs in `public/packs/`, shaped as `ContentPack` in `src/model/content.ts`. Imported expansions will use the same shape. Rebuild the SRD pack from the 5e-bits export:
