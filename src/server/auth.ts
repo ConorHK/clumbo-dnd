@@ -91,11 +91,9 @@ export function createAuth(db: Database, cfg: AuthConfig) {
     return row ? { id: row.id, name: row.name, admin: !!row.admin, welcomed: !!row.welcomed } : null;
   }
 
-  // The first account on a fresh server becomes the admin.
   function upsertUser(subject: string, name: string, email?: string) {
     const found = userBySubject.get(subject);
     if (found) {
-      // Keep the display name an admin may have set; only the email follows the provider.
       updateEmail.run({ id: found.id, email: email ?? null });
       return found.id;
     }
@@ -117,7 +115,6 @@ export function createAuth(db: Database, cfg: AuthConfig) {
     try {
       return await handle(req, path);
     } catch (e) {
-      // Retry provider discovery on the next attempt instead of caching a failure.
       discovered = null;
       console.error("sign-in failed", e);
       return new Response("Sign-in failed. Try again, or ask the server admin to check the sign-in settings.", { status: 502 });
@@ -154,7 +151,6 @@ export function createAuth(db: Database, cfg: AuthConfig) {
       const callback = new URL(`${origin(req)}${url.pathname}${url.search}`);
       const tokens = await oidc.authorizationCodeGrant(cfgd, callback, { pkceCodeVerifier: login.verifier, expectedState: state });
       const claims = tokens.claims()!;
-      // Never default to the full email: display names are visible to every player.
       const name = String(claims.name ?? claims.preferred_username ?? String(claims.email ?? "Player").split("@")[0]);
       const userId = upsertUser(`${cfg.issuer}|${claims.sub}`, name, claims.email as string | undefined);
       return startSession(req, userId, `${origin(req)}${login.return_to}`);

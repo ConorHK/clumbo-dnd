@@ -18,7 +18,6 @@ export function Home() {
   const mine = user ? campaigns.filter((c) => inCampaign(user, c, characters)) : [];
   const campaignOf = (id: string) => campaigns.find((camp) => !camp.deleted && camp.members.includes(id));
   const own = characters.filter((c) => !!user && c.owner === user.id);
-  // Admins also see characters nobody plays yet, so they can hand them out.
   const loose = characters.filter((c) => user?.admin && c.owner !== user.id && !campaignOf(c.id));
   const runs = mine.some((c) => c.dm === user?.id);
   const welcome = !!user && !user.welcomed && (runs || own.length > 0);

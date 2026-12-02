@@ -1,7 +1,6 @@
 import type { Character } from "../model/types";
 import type { SheetState } from "../model/reduce";
 
-// Longer names come first so a race like "Half-Orc" never matches a shorter key by accident.
 const SPECIES = ["dragonborn", "tiefling", "halfling", "goliath", "dwarf", "gnome", "elf", "orc", "human"];
 const CLASSES = ["barbarian", "bard", "cleric", "druid", "fighter", "monk", "paladin", "ranger", "rogue", "sorcerer", "warlock", "wizard"];
 
@@ -33,7 +32,6 @@ export function Bloodied() {
 
 export const isBloodied = (hp: number, maxHp: number) => maxHp > 0 && hp / maxHp < 0.25;
 
-// Fills a round, relatively positioned frame with the upload or the default portrait.
 export function CharacterFace({ c, s }: { c: Character; s: SheetState }) {
   return (
     <>

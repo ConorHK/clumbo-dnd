@@ -41,14 +41,12 @@ const putChar = db.query(
    on conflict(id) do update set body = excluded.body, seq = excluded.seq
    where coalesce(json_extract(excluded.body, '$.rev'), 0) > coalesce(json_extract(characters.body, '$.rev'), 0)`,
 );
-// Deletion only moves 0 -> 1, so an undo can never be revived by a stale client.
 const putEvent = db.query(`
   insert into events (id, char_id, ts, ev, deleted, seq) values ($id, $charId, $ts, $ev, $deleted, $seq)
   on conflict(id) do update set deleted = excluded.deleted, seq = excluded.seq
   where events.deleted < excluded.deleted
 `);
 const charsSince = db.query<{ body: string }, [number]>("select body from characters where seq > ?");
-// Shared documents keep whichever copy has the newest updatedAt.
 function lwwTable(table: "library" | "campaigns") {
   return {
     since: db.query<{ body: string }, [number]>(`select body from ${table} where seq > ?`),
@@ -92,7 +90,6 @@ const write = db.transaction((u: User, req: SyncRequest, rejected: Rejected) => 
     const cur = parse<Character>(getChar.get(c.id));
     let body = c;
     if (cur) {
-      // Clients that never knew the owner keep it rather than clearing it.
       if (body.owner === undefined) body = { ...body, owner: cur.owner };
       const camps = campaigns();
       const ownerOk = body.owner === cur.owner || canSetOwner(u, cur, camps);
@@ -107,11 +104,9 @@ const write = db.transaction((u: User, req: SyncRequest, rejected: Rejected) => 
     }
     changed += putChar.run({ id: c.id, body: JSON.stringify(body), seq: bump.get()!.v }).changes;
   }
-  // Campaigns come after characters so a player can create a character and join with it in one sync.
   for (const c of req.campaigns ?? []) {
     const cur = parse<Campaign>(getCampaign.get(c.id));
     let body = c;
-    // Only admins delete campaigns or change their DM.
     let ok = cur
       ? isDm(u, cur) && (u.admin || (c.dm === cur.dm && !c.deleted && !cur.deleted))
       : u.admin || (c.dm === u.id && !c.deleted);
@@ -122,7 +117,6 @@ const write = db.transaction((u: User, req: SyncRequest, rejected: Rejected) => 
         ok = true;
       }
     }
-    // Spell effects belong to admins; anyone else keeps the saved ones.
     if (ok && !u.admin) body = { ...body, effects: cur?.effects, soundAt: cur?.soundAt };
     if (!ok) deny(c.id);
     else changed += campaignTable.put.run({ id: c.id, body: JSON.stringify(body), seq: bump.get()!.v }).changes;
@@ -181,7 +175,6 @@ async function importRoute(req: Request) {
 
 const auth = createAuth(db, authConfigFromEnv());
 let srdPack: Promise<ContentPack[]> | null = null;
-// The built-in SRD pack the app serves, so uploads skip anything it already has.
 const builtInPacks = () =>
   (srdPack ??= (async () => {
     const out: ContentPack[] = [];
@@ -237,7 +230,6 @@ async function api(req: Request, path: string, server: Server<undefined>) {
       allChars.all().map((r) => JSON.parse(r.body) as Character),
     );
     const scope = Bun.hash([...vis.campaigns].sort().join() + "|" + [...vis.characters].sort().join()).toString(36);
-    // A changed scope means older documents may have become visible, so send everything visible again.
     const reset = body.scope !== scope;
     const from = reset ? 0 : (body.cursor ?? 0);
     const seesLog = (id: string) => vis.characters.has(id) || vis.campaigns.has(id);
@@ -252,7 +244,6 @@ async function api(req: Request, path: string, server: Server<undefined>) {
       events: eventsSince.all(from).filter((r) => seesLog(r.charId)).map((r) => ({ ...r, ev: JSON.parse(r.ev) })),
       rejected,
     };
-    // Send the server copy of anything refused so the client can roll back.
     for (const id of rejected.docs) {
       const ch = parse<Character>(getChar.get(id));
       const camp = parse<Campaign>(getCampaign.get(id));
@@ -291,7 +282,6 @@ Bun.serve({
     const path = new URL(req.url).pathname;
     if (path.startsWith("/api/")) return api(req, path, server);
     const file = Bun.file(`dist${path}`);
-    // Unknown paths get the SPA shell so client routes still load.
     return new Response((await file.exists()) && path !== "/" ? file : Bun.file("dist/index.html"));
   },
 });

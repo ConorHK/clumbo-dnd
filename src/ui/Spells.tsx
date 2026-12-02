@@ -23,7 +23,6 @@ export const isReady = (sp: Spell, s: SheetState, c: Character) =>
 const preparedCount = (s: SheetState, c: Character) =>
   s.spells.filter((sp) => sp.level > 0 && !sp.alwaysPrepared && isReady(sp, s, c)).length;
 
-// The character's own limit, or the class table's prepared spells at this level when none was saved.
 function usePreparedMax(c: Character) {
   const packs = useCampaignPacks(c.id) ?? [];
   if (c.preparedMax !== undefined) return c.preparedMax;
@@ -268,7 +267,6 @@ export function SpellRow({ c, s, sp, send }: { c: Character; s: SheetState; sp: 
   const attackMods = useMods("attack");
   const save = sp.save ? `Difficulty ${spellDc(c)} ${abilityName(sp.save)} save` : null;
   const dmg = spellDamage(c, sp, sp.level === 0 ? null : (slot ?? sp.level));
-  // Rider damage like Hunter's Mark's +1d6 is added to weapon hits instead.
   const rider = !dmg && sp.damage?.trim().startsWith("+") ? sp.damage : null;
 
   return (

@@ -19,7 +19,6 @@ const OPPORTUNITY = {
   text: "When an enemy you can see leaves your reach, make one melee attack against it.",
 };
 
-// Features and equipped items whose text says they use a bonus action or a reaction.
 function usesOf(c: Character, s: SheetState, re: RegExp) {
   const spellNames = new Set(s.spells.map((sp) => sp.name.toLowerCase()));
   const features = c.features.filter((f) => re.test(f.text) && !spellNames.has(f.name.toLowerCase()));
@@ -77,7 +76,6 @@ export function Actions({ c, s, send }: { c: Character; s: SheetState; send: Sen
   );
 }
 
-// A feature or item use: one line until tapped, then the full text.
 function UseRow({ name, text }: { name: string; text: string }) {
   const [open, setOpen] = useState(false);
   return (
@@ -141,7 +139,6 @@ export function AttackCard({ c, s, send, readyOnly }: { c: Character; s: SheetSt
   const attackMods = useMods("attack");
 
   const str = abilityMod(c, "str");
-  // Everyone can make an Unarmed Strike, so sheets without one get the basic version.
   const basicUnarmed = c.attacks.some((a) => /^unarmed strike/i.test(a.name))
     ? []
     : [{ name: "Unarmed Strike", bonus: profBonus(c.level) + str, damage: String(Math.max(1, 1 + str)), type: "bludgeoning", range: "5 ft" } as Attack];
@@ -292,7 +289,6 @@ export function AttackCard({ c, s, send, readyOnly }: { c: Character; s: SheetSt
   );
 }
 
-// A fixed icon column keeps icons and numbers lined up across rows.
 function IconLabel({ icon, children }: { icon: ReactNode; children: ReactNode }) {
   return (
     <span className="grid w-full grid-cols-[14px_1fr] items-center gap-1.5 text-left">
@@ -308,7 +304,6 @@ function DamagePanel({ attack, riders, onRoll, onClose }: {
   onRoll: (picked: Rider[], crit: boolean) => void;
   onClose: () => void;
 }) {
-  // Spells you are concentrating on start ticked; situational features start unticked.
   const [picked, setPicked] = useState<string[]>(riders.filter((r) => r.spellId).map((r) => r.id));
   const [crit, setCrit] = useState(false);
   const chosen = riders.filter((r) => picked.includes(r.id));

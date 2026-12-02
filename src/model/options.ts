@@ -5,7 +5,6 @@ export interface FeatureOption {
 
 const OPTION = /^([A-Z][^.]{1,40})\.\s+(.+)$/s;
 
-// Lasting choices follow an intro like "one of the following options of your choice"; per-use effects do not say "of your choice".
 export function featureOptions(text: string): { intro: string; options: FeatureOption[]; after: string } {
   const paras = text.split(/\n\s*\n/).map((p) => p.trim()).filter(Boolean);
   const at = paras.findIndex((p) => /one of the following[^.]*of your choice/i.test(p));

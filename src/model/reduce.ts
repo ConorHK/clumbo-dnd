@@ -113,7 +113,6 @@ export function apply(c: Character, s: SheetState, e: Ev): SheetState {
       return { ...s, items: s.items.map((i) => (i.id === e.id ? { ...i, qty: Math.max(0, e.qty) } : i)) };
     case "itemEquip": {
       const target = s.items.find((i) => i.id === e.id);
-      // Only one body armor and one shield can be worn at a time.
       const slot = target?.kind === "armor" || target?.kind === "shield" ? target.kind : null;
       const items = s.items.map((i) => {
         if (i.id === e.id) return { ...i, equipped: e.on };

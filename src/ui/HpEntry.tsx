@@ -9,7 +9,6 @@ const KINDS: { kind: HpKind; label: string; short: string; hint: string; variant
   { kind: "temp", label: "Temp HP", short: "Temp HP", hint: "Temporary hit points", variant: "solid" },
 ];
 
-// Damage and Heal open a number box in place; the buttons then become Confirm and Cancel.
 export function HpEntry({ onApply, temp, wide }: { onApply: (kind: HpKind, n: number) => void; temp?: boolean; wide?: boolean }) {
   const [kind, setKind] = useState<HpKind | null>(null);
   const [value, setValue] = useState("");

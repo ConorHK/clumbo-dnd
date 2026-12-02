@@ -5,7 +5,6 @@ export interface Rider {
   id: string;
   name: string;
   dice: string;
-  // Without a type the extra damage matches the weapon's.
   type?: string;
   spellId?: string;
   oncePerTurn?: boolean;

@@ -12,7 +12,6 @@ interface Stat {
   id: string;
   label: string;
   words: string[];
-  // A number to sort by, highest first, and the text to show.
   value: (c: Character, s: SheetState) => { n: number; text: string } | null;
 }
 
@@ -56,7 +55,6 @@ export function matches(q: string) {
   return scored.filter((x) => x.score > 0).sort((a, b) => b.score - a.score).map((x) => x.st).slice(0, 8);
 }
 
-// Looks up one stat across the whole party, like everyone's Passive Perception.
 export function PartyLookup({ campaign }: { campaign: Campaign }) {
   const [q, setQ] = useState("");
   const [picked, setPicked] = useState<Stat | null>(null);

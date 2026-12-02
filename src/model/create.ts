@@ -11,9 +11,7 @@ export interface Draft {
   speciesId: string;
   backgroundId: string;
   lineageId?: string;
-  // Base scores before the background bonus.
   scores: Record<Ability, number>;
-  // +2/+1 picks one ability for each; +1/+1/+1 raises all three background abilities.
   bonusMode: "twoOne" | "threeOnes";
   plusTwo?: Ability;
   plusOne?: Ability;

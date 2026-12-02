@@ -77,7 +77,6 @@ export function SheetSearch({ index, onPick }: { index: Entry[]; onPick: (e: Ent
 export const visibleFind = (key: string) =>
   [...document.querySelectorAll<HTMLElement>(`[data-find="${CSS.escape(key)}"]`)].find((el) => el.getClientRects().length > 0);
 
-// Pulses the found row until a tap on a phone, or the x in the bottom bar or Escape on desktop.
 export function Flash({ target, label, onDone }: { target: string; label: string; onDone: () => void }) {
   const [el, setEl] = useState<HTMLElement | null>(null);
   const coarse = matchMedia("(pointer: coarse)").matches;

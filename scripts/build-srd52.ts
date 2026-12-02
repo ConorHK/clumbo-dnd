@@ -1,5 +1,3 @@
-// Builds public/packs/srd-5.2.json from the 5e-bits 2024 SRD export.
-// Usage: bun scripts/build-srd52.ts <directory holding the 5e-SRD-*.json files>
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import type { Ability, Skill, Spell } from "../src/model/types";
@@ -168,7 +166,6 @@ const traits = new Map(srdTraits.map((t) => [t.index, t]));
 const srdProficiencyType = new Map(load<{ index: string; type: string }>("Proficiencies").map((p) => [p.index, p.type]));
 const TOOL_TYPES = new Set(["Artisan's Tools", "Musical Instruments", "Other", "Tools"]);
 
-// The export comes from PDF text, so it keeps line-break hyphens ("Blud- geoning") and indented paragraphs.
 function clean(text: string) {
   return text
     .replace(/â€™|[‘’]/g, "'")
@@ -219,7 +216,6 @@ function template(e: SrdEquipment): PackItem {
 
 const GOLD_PER: Record<string, number> = { gp: 1, sp: 0.1, cp: 0.01 };
 
-// Each set offers a gear bundle or gold only; take the first bundle.
 function bundle(choices: Choice[]) {
   const items: PackItem[] = [];
   let gold = 0;
@@ -394,7 +390,6 @@ const spells: Spell[] = srdSpells.map((s) => {
   if (s.concentration) spell.concentration = true;
   if (s.ritual) spell.ritual = true;
   if (s.attack_type) spell.attack = true;
-  // The 2024 export has no save field, so read the ability from the text.
   const save = description.match(SAVE_RE)?.[1];
   if (save) spell.save = save.slice(0, 3).toLowerCase() as Ability;
   const damage = damageOf(s);

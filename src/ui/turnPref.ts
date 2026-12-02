@@ -27,5 +27,4 @@ const subscribe = (f: () => void) => {
   return () => listeners.delete(f);
 };
 
-// Off by default, so an open encounter shows only the enemies.
 export const useTurnHelper = () => useSyncExternalStore(subscribe, () => on);

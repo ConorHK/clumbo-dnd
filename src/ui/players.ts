@@ -1,7 +1,6 @@
 import { useEffect, useState } from "react";
 import { syncStore } from "../model/sync";
 
-// Loads a player list and keeps retrying, so a server restart never leaves the page thinking nobody exists.
 export function usePlayerList<T>(url: string): { list: T[] | null; reload: () => void } {
   const [list, setList] = useState<T[] | null>(null);
   const [tick, setTick] = useState(0);

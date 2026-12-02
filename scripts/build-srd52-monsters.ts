@@ -1,5 +1,3 @@
-// Builds public/packs/srd-5.2-monsters.json from the 5e-bits 2024 SRD monster export.
-// Usage: bun scripts/build-srd52-monsters.ts <directory holding 5e-SRD-Monsters.json>
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import type { ContentPack, MonsterBlock, MonsterData } from "../src/model/content";

@@ -34,7 +34,6 @@ function WeakLines({ w }: { w: Weaknesses }) {
   );
 }
 
-// One enemy as players see it; children hold buttons such as loot or Hunter's Lore.
 export function EnemyCard({ e, children }: { e: EnemyView; children?: ReactNode }) {
   return (
     <div className={`flex flex-col gap-1.5 px-3 py-2.5 ${e.defeated ? "opacity-70" : ""}`}>

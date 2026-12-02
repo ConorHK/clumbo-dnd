@@ -2,7 +2,6 @@ import { createContext, useCallback, useContext, useEffect, useState, type React
 import { hasDice, mainDie, roll as rollExpr, type Roll } from "../model/rules";
 import { Die } from "./dice";
 
-// What a player rolls with their own dice.
 export interface Hint {
   roll: string;
   add: number;

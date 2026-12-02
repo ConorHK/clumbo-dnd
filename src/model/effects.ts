@@ -29,7 +29,6 @@ export interface ActiveEffect {
 
 const STR_DEX: Ability[] = ["str", "dex"];
 
-// Rules follow the 2024 SRD 5.2 condition text.
 export const CATALOG: EffectDef[] = [
   {
     key: "blinded",

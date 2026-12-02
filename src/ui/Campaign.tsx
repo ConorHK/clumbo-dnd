@@ -611,7 +611,6 @@ function EffectRow({ campaign, e, known, onChange, onRemove }: {
   );
 }
 
-// The party as compact rows, the same shape as enemy rows in an encounter.
 export function DmParty({ campaign }: { campaign: Campaign }) {
   return (
     <Card title="Party" tour="party">

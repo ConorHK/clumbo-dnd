@@ -73,7 +73,6 @@ export function EncountersCard({ campaign }: { campaign: Campaign }) {
   );
 }
 
-// Keeps a local copy so DM edits show at once, and saves them one after another.
 function useEditable(server: Encounter | undefined) {
   const [shown, setShown] = useState<Encounter | undefined>(server);
   const latest = useRef(server);

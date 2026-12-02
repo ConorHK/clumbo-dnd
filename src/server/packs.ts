@@ -15,7 +15,6 @@ const MAX_BYTES = 20_000_000;
 
 type Named = { id?: string; name?: string; className?: string };
 
-// Two entries match on id, or on name; feature names repeat across subclasses, so features match on id only.
 const keys = (list: (typeof LISTS)[number], e: Named) => {
   const out = e.id ? [`id:${e.id}`] : [];
   if (list === "subclasses") out.push(`name:${e.className?.toLowerCase()}|${e.name?.toLowerCase()}`);
@@ -23,7 +22,6 @@ const keys = (list: (typeof LISTS)[number], e: Named) => {
   return out;
 };
 
-// Drops entries another pack already provides, and repeats within the pack itself.
 export function dedupe(pack: ContentPack, others: ContentPack[]) {
   const skipped: Record<string, string[]> = {};
   for (const k of LISTS) {
@@ -44,7 +42,6 @@ export function dedupe(pack: ContentPack, others: ContentPack[]) {
   return skipped;
 }
 
-// Uploaded rules packs, shared by the whole instance; campaigns pick which ones apply.
 export function packStore(db: Database, builtIn: () => Promise<ContentPack[]> = async () => []) {
   db.exec("create table if not exists packs (id text primary key, body text not null, info text not null, uploaded_by text not null)");
   const list = db.query<{ info: string }, []>("select info from packs order by id");

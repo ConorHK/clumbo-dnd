@@ -3,7 +3,6 @@ import type { Campaign, SpellEffect } from "../model/types";
 const COLORS = ["#ff4d00", "#ffb000", "#ffe14d", "#ff2a6d", "#4dd2ff", "#7cff6b", "#b388ff", "#ffffff"];
 const MS = 5000;
 
-// The one fire spell sound from before effects existed reads as an effect of its own.
 const LEGACY = "legacy";
 
 export function effectsOf(c?: Campaign): SpellEffect[] {
@@ -31,7 +30,6 @@ interface Bit {
   round: boolean;
 }
 
-// Wave after wave of confetti fills the screen for five seconds; the canvas ignores taps.
 export function confetti() {
   const canvas = document.createElement("canvas");
   canvas.setAttribute("aria-hidden", "true");
@@ -61,7 +59,6 @@ export function confetti() {
       round: Math.random() < 0.3,
     });
   };
-  // Cannons from both lower corners and the bottom middle, plus a shower from the top edge.
   const speed = Math.max(16, h / 38);
   const wave = () => {
     for (let i = 0; i < 160; i++) add(0, h, 62, 40, speed);
@@ -110,7 +107,6 @@ export function playEffect(c: Campaign, e: SpellEffect) {
   if (e.confetti) confetti();
 }
 
-// Plays every effect the campaign set up for this spell, confetti once at most.
 export function onCast(c: Campaign | undefined, spellName: string) {
   if (!c) return;
   const name = spellName.trim().toLowerCase();

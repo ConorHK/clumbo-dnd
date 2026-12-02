@@ -18,19 +18,12 @@ interface Step {
   text: string;
   at?: (x: Ctx) => string | undefined;
   when?: (x: Ctx) => boolean;
-  // A control to click when the target is hidden, like a tab or the Add enemies button.
   open?: string;
-  // The whole page, shown first so the reader sees what the page is for.
   overview?: boolean;
-  // Stays right after the step before it when a page's steps are sorted by position.
   follows?: boolean;
-  // Typed into the target's box to show how it works.
   type?: string;
-  // Moves on once the reader closes what the step points at, like the monster book.
   doneWhenGone?: boolean;
-  // Closes an open pop-up first, so the page behind it shows.
   closePopup?: boolean;
-  // The control a pointer taps when the reader presses Next, like the link to the next page.
   tap?: (x: Ctx) => string | undefined;
 }
 
@@ -44,7 +37,6 @@ const home = () => href.home;
 const RUN = "Running your campaign";
 const PLAY = "Playing your character";
 
-// The main path only; each page opens with an overview, then its parts top to bottom.
 const STEPS: Step[] = [
   { chapter: RUN, when: dm, at: home, target: "page", overview: true, title: "Your home page", text: "Your campaigns and characters, all in one place." },
   { chapter: RUN, when: dm, at: home, target: "campaigns", tap: (x) => `[data-tour="campaigns"] a[href="${dmPage(x)}"]`, title: "Open your campaign", text: "Tap your campaign to start." },
@@ -68,11 +60,9 @@ const STEPS: Step[] = [
 
 interface State {
   ctx: Ctx;
-  // Step indexes in visiting order; each page's run is sorted top to bottom on arrival.
   order: number[];
   pos: number;
   dir: 1 | -1;
-  // Steps whose control is not on the page, like an enemy row in an empty fight.
   missing: number[];
   sorted: string[];
 }
@@ -109,7 +99,6 @@ function move(dir: 1 | -1) {
 const visible = (target: string) =>
   [...document.querySelectorAll<HTMLElement>(`[data-tour="${target}"]`)].find((el) => el.getClientRects().length > 0 && el.offsetWidth > 0);
 
-// Fixed bars, like the phone tab bar, sit at the bottom whatever the scroll.
 function placeOf(i: number): [number, number] {
   const step = STEPS[i]!;
   if (step.overview) return [-Infinity, 0];
@@ -120,7 +109,6 @@ function placeOf(i: number): [number, number] {
   return [Math.round((r.top + window.scrollY) / 8), r.left];
 }
 
-// Reorders this page's steps by where their controls sit, keeping follow-on steps behind their lead.
 function sortPage(page: string) {
   const s = state;
   if (!s || s.sorted.includes(page)) return;
@@ -151,7 +139,6 @@ export const tourActive = () => !!state;
 
 let starting = false;
 
-// Picks the DM's campaign, a character the player owns, and an encounter to show.
 export async function startTour() {
   const user = authStore.get().user;
   if (!user || state || starting) return;
@@ -180,7 +167,6 @@ async function begin(userId: string) {
   move(1);
 }
 
-// Types into a box one letter at a time, the way a person would.
 function typeInto(el: HTMLElement, text: string) {
   const box = el.querySelector("input");
   if (!box || box.value) return () => {};
@@ -204,7 +190,6 @@ interface Box {
 
 const PAD = 6;
 
-// Dims the page around one real control and lets taps reach it.
 export function TourHost() {
   const t = useSyncExternalStore(subscribe, () => state);
   const [box, setBox] = useState<Box | null>(null);
@@ -213,7 +198,6 @@ export function TourHost() {
   const [ready, setReady] = useState(-1);
   const [tapAt, setTapAt] = useState<{ x: number; y: number } | null>(null);
   const [pressing, setPressing] = useState(false);
-  // While the reader types in the highlighted box, its results stay bright and tappable.
   const [engaged, setEngaged] = useState(false);
   const index = t && t.pos >= 0 ? stepAt(t) : -1;
   const step = STEPS[index];
@@ -253,12 +237,10 @@ export function TourHost() {
         }
         const vh = window.innerHeight / z;
         const r = el.getBoundingClientRect();
-        // Tall targets, like a whole page, are framed to the part on screen.
         const top = Math.max(r.top / z - PAD, 4);
         const bottom = Math.min(r.bottom / z + PAD, vh - 4);
         const next = { top, left: r.left / z - PAD, width: r.width / z + PAD * 2, height: Math.max(0, bottom - top) };
         setBox((b) => (b && b.top === next.top && b.left === next.left && b.width === next.width && b.height === next.height ? b : next));
-        // The card picks its side once scrolling stops, so it never flips mid-scroll.
         const key = `${next.top},${next.height}`;
         still = key === last ? still + 1 : 0;
         last = key;
@@ -278,7 +260,6 @@ export function TourHost() {
 
   useEffect(() => {
     if (!t) return;
-    // Doing what a step asks, like opening a campaign, moves the tour on.
     const onHash = () => {
       const m = location.hash.match(/^#\/campaign\/([^/]+)\/encounter\/([^/]+)/);
       if (step?.target === "encounters" && m && decodeURIComponent(m[1]!) === t.ctx.campaign) {
@@ -303,7 +284,6 @@ export function TourHost() {
   const last = n === shown.length;
   const block = "pointer-events-auto fixed";
 
-  // Plays a tap on the step's control, then really taps it so the app moves on.
   const next = () => {
     const sel = step.tap?.(t.ctx);
     const el = sel ? document.querySelector<HTMLElement>(sel) : null;
@@ -317,7 +297,6 @@ export function TourHost() {
     }, 450);
   };
 
-  // The dimming sits under notices so roll results show; the card sits above them.
   return (
     <>
     <div className="fixed inset-0 z-[55]" style={{ pointerEvents: "none" }}>

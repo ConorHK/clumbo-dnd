@@ -9,7 +9,6 @@ export interface ImportResult {
   warnings: string[];
 }
 
-// One filled form field, in the order D&D Beyond wrote it.
 export interface Field {
   name: string;
   value: string;
@@ -22,7 +21,6 @@ const ascii = (s: string) =>
     .replace(/[“”]/g, '"')
     .replace(/[–—]/g, "-");
 
-// Field names carry stray and doubled spaces ("DEXmod ", "CLASS  LEVEL"), so keys drop all whitespace.
 const key = (name: string) => name.replace(/\s+/g, "");
 
 export async function readFields(data: Uint8Array): Promise<Field[]> {
@@ -242,7 +240,6 @@ function parseFeatures(text: string, className: string) {
       continue;
     }
     if (!target) continue;
-    // Lines inside a paragraph are soft wraps, and a blank line starts a new paragraph.
     if (blank || target.length === 0) target.push(line);
     else target[target.length - 1] += ` ${line}`;
   }
@@ -292,7 +289,6 @@ function parseProficiencies(text: string) {
 
 const escape = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
-// Exact SRD name first, then the longest SRD name inside it, like Half Plate in Mithral Half Plate.
 function catalogMatch(name: string) {
   const lower = name.toLowerCase();
   const exact = ITEM_CATALOG.find((t) => t.name.toLowerCase() === lower);
@@ -302,7 +298,6 @@ function catalogMatch(name: string) {
   )[0];
 }
 
-// Equips the armor and shield that reproduce the sheet's Armor Class, then stores the unarmored value.
 function wearToMatch(c: Character) {
   const sheet = c.ac;
   const unarmored = 10 + mod(c.abilities.dex);
@@ -344,7 +339,6 @@ function parseItems(fields: Map<string, Field>, all: Field[], warnings: string[]
       });
     }
   }
-  // Overflow pages repeat custom items already on the main equipment page.
   const firstPage = rows[0]?.page;
   const sig = (r: (typeof rows)[number]) => `${r.name.toLowerCase()}|${r.qty}|${r.weight}`;
   const main = new Set(rows.filter((r) => r.page === firstPage).map(sig));
@@ -397,7 +391,6 @@ function parseAttacks(fields: Map<string, Field>, items: Item[], spells: Spell[]
     notes.push(note);
   }
 
-  // Weapons the item catalog does not know get stats from their attack row.
   attacks.forEach((a, i) => {
     const item = items.find((x) => x.id === a.itemId);
     if (!item || item.kind || a.name.endsWith("(2H)")) return;

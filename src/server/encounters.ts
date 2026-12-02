@@ -19,7 +19,6 @@ const MAX_BYTES = 2_000_000;
 
 const err = (error: string, status: number) => Response.json({ error }, { status });
 
-// Encounters live outside the sync log so players only ever receive the redacted view.
 export function encounterStore(db: Database, look: Lookup) {
   db.exec("create table if not exists encounters (id text primary key, campaign_id text not null, body text not null)");
   const byCampaign = db.query<{ body: string }, [string]>("select body from encounters where campaign_id = ?");
@@ -102,7 +101,6 @@ export function encounterStore(db: Database, look: Lookup) {
         if (next.id !== id || !Array.isArray(next.enemies) || !["draft", "open", "done"].includes(next.state)) {
           return err("This is not an encounter.", 400);
         }
-        // A player act since the DM's copy was read makes the client redo its change on the newer copy.
         if (cur && cur.updatedAt !== next.updatedAt) return Response.json(cur, { status: 409 });
         const saved: Encounter = { ...next, campaignId: camp.id, marks: cur?.marks ?? [] };
         save(saved);

@@ -10,7 +10,6 @@ interface Lookup {
 const MAX_BYTES = 1_000_000;
 const err = (error: string, status: number) => Response.json({ error }, { status });
 
-// Short sounds for a campaign's spell effects, one per effect. Kept out of the repo like uploaded packs.
 export function soundStore(db: Database, look: Lookup) {
   db.exec("create table if not exists campaign_sounds (campaign_id text primary key, type text not null, data blob not null)");
   const get = db.query<{ type: string; data: Uint8Array }, [string]>("select type, data from campaign_sounds where campaign_id = ?");
@@ -19,7 +18,6 @@ export function soundStore(db: Database, look: Lookup) {
 
   return {
     async route(req: Request, path: string, u: User): Promise<Response | null> {
-      // The bare /sound path is the single sound from before effects had their own.
       const m = path.match(/^\/api\/campaigns\/([^/]+)\/sound(?:\/([\w-]+))?$/);
       if (!m) return null;
       const camp = look.campaign(decodeURIComponent(m[1]!));

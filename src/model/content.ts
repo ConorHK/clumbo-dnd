@@ -1,15 +1,12 @@
 import { useEffect, useState } from "react";
 import type { Ability, ItemTemplate, Skill, Spell } from "./types";
 
-// Pack gear carries a count, such as 20 arrows.
 export type PackItem = ItemTemplate & { qty?: number };
 
 export interface ClassLevel {
   level: number;
   profBonus: number;
-  // Ids into ContentPack.features gained at this level.
   features: string[];
-  // Slots per spell level, index 0 is 1st level; empty for non-casters.
   slots: number[];
   cantrips?: number;
   prepared?: number;
@@ -26,7 +23,6 @@ export interface ClassData {
   tools: string[];
   spellcasting?: { ability: Ability };
   subclassLevel: number;
-  // Exactly 20 entries, levels 1 to 20.
   levels: ClassLevel[];
   startingEquipment: PackItem[];
   startingGold: number;
@@ -54,21 +50,18 @@ export interface SpeciesData {
   size: string;
   speed: number;
   traits: SpeciesTrait[];
-  // Lineage or ancestry options; the player picks one.
   lineages?: { id: string; name: string; traits: SpeciesTrait[] }[];
 }
 
 export interface SpeciesTrait {
   name: string;
   text: string;
-  // Character level that unlocks the trait, when above 1.
   level?: number;
 }
 
 export interface BackgroundData {
   id: string;
   name: string;
-  // The three abilities a background lets you raise (+2/+1 or +1/+1/+1).
   abilities: Ability[];
   skills: Skill[];
   tool?: string;
@@ -117,7 +110,6 @@ export interface MonsterData {
   legendary?: MonsterBlock[];
 }
 
-// A content pack bundles rules content from one source; imported expansions use the same shape.
 export interface ContentPack {
   id: string;
   name: string;
@@ -130,12 +122,10 @@ export interface ContentPack {
   backgrounds?: BackgroundData[];
   feats?: FeatData[];
   monsters?: MonsterData[];
-  // Magic items and gear, matched to characters' items by name.
   items?: ItemTemplate[];
 }
 
 const BUILT_IN = "/packs/srd-5.2.json";
-// Monsters ship in their own file so player sheets never download them.
 export const SRD_MONSTERS = "/packs/srd-5.2-monsters.json";
 
 const cache = new Map<string, Promise<ContentPack | null>>();
@@ -143,7 +133,6 @@ const cache = new Map<string, Promise<ContentPack | null>>();
 function fetchPack(url: string) {
   if (!cache.has(url)) {
     const p = fetch(url).then((r) => (r.ok ? (r.json() as Promise<ContentPack>) : null), () => null);
-    // A failed fetch should be retried next time rather than cached as missing.
     p.then((x) => x === null && cache.delete(url));
     cache.set(url, p);
   }
@@ -156,7 +145,6 @@ export const SRD_ID = "srd-5.2";
 
 export const loadPack = (id: string) => fetchPack(id === SRD_ID ? BUILT_IN : `/api/packs/${encodeURIComponent(id)}`);
 
-// The built-in SRD pack plus any uploaded packs a campaign has switched on.
 export async function loadPacks(ids: string[] = []) {
   const all = await Promise.all([fetchPack(BUILT_IN), ...ids.map((id) => fetchPack(`/api/packs/${encodeURIComponent(id)}`))]);
   return all.filter((p): p is ContentPack => !!p);
@@ -178,7 +166,6 @@ export function usePacks(ids: string[] = []) {
   return packs;
 }
 
-// SRD monsters plus monsters from the campaign's uploaded packs.
 export function useMonsters(ids: string[] = []) {
   const packs = usePacks(ids);
   const [srd, setSrd] = useState<ContentPack | null>(null);

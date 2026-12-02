@@ -62,7 +62,6 @@ export function useD20() {
   };
 }
 
-// Rolls damage dice in the app, or tells the player what to roll with their own dice.
 export function useDamage() {
   const roll = useRoll();
   const toast = useToast();

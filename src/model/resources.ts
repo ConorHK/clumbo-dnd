@@ -4,7 +4,6 @@ const COUNTS: Record<string, number> = { once: 1, twice: 2, one: 1, two: 2, thre
 
 const USES = /\b(once|twice|\d+|one|two|three|four|five|six)(?:\s+times?)?\s+per\s+(long|short)\s+rest\b/i;
 
-// Features that say how often they work, like "2 times per Long Rest", become trackable uses.
 export function resourcesOf(c: Character): Resource[] {
   const extra: Resource[] = [];
   for (const f of c.features) {

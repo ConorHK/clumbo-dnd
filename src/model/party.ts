@@ -5,7 +5,6 @@ export interface PartyState {
   gold: number;
 }
 
-// The group inventory uses the shared event log with the campaign id as its owner.
 export function deriveParty(evs: Ev[]): PartyState {
   return evs.reduce<PartyState>(
     (s, e) => {

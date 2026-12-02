@@ -19,7 +19,6 @@ const ranged = (range: string) => ({ ranged: true, range });
 
 const magic = (key: string, name: string, def: Partial<EffectDef>): EffectDef => ({ key, name, text: "", group: "item", ...def });
 
-// Values from the SRD 5.2 equipment tables.
 export const ITEM_CATALOG: ItemTemplate[] = [
   armor("Padded Armor", 11, "light"),
   armor("Leather Armor", 11, "light"),
@@ -146,7 +145,6 @@ export interface CatalogMatch {
   libraryId?: string;
 }
 
-// Each SRD 5.2 weapon's mastery property, usable once a feature grants mastery with that weapon.
 const MASTERY_OF: Record<string, string> = {
   club: "Slow", dagger: "Nick", greatclub: "Push", handaxe: "Vex", javelin: "Slow", "light hammer": "Nick", mace: "Sap",
   quarterstaff: "Topple", sickle: "Nick", spear: "Sap", dart: "Vex", "light crossbow": "Slow", shortbow: "Vex", sling: "Slow",
@@ -167,7 +165,6 @@ export const MASTERY_TEXT: Record<string, string> = {
   Vex: "When you hit and deal damage, you have advantage on your next attack against that creature before the end of your next turn.",
 };
 
-// Weapons named in a Weapon Mastery feature, or in feature names like "Slow (Club)".
 export function masteredWeapons(c: Character) {
   const out = new Set<string>();
   for (const f of c.features) {
@@ -191,7 +188,6 @@ export function masteryOf(c: Character, a: Attack, item?: Item) {
   return { name, text: MASTERY_TEXT[name]! };
 }
 
-// Grapple and Shove use the same save difficulty; Martial Arts lets a monk use Dexterity.
 export function unarmedDc(c: Character) {
   const monk = c.features.some((f) => /^martial arts$/i.test(f.name));
   const mod = Math.max(abilityMod(c, "str"), monk ? abilityMod(c, "dex") : -99);
@@ -209,7 +205,6 @@ export function searchCatalog(query: string, library: LibraryItem[], packItems: 
   return [...campaign, ...known].slice(0, 8);
 }
 
-// Lowercase letters only, without a leading "cloak of" style wrapper word.
 const squash = (s: string) =>
   s
     .toLowerCase()
@@ -230,7 +225,6 @@ function distance(a: string, b: string) {
   return row[b.length]!;
 }
 
-// Finds the rules item a hand-typed name means, forgiving small typos like "Natures Mantel".
 export function matchItem(name: string, templates: ItemTemplate[]): ItemTemplate | undefined {
   const n = squash(name);
   if (n.length < 4) return undefined;
@@ -258,7 +252,6 @@ export function armorClass(c: Character, items: Item[]) {
     total = c.ac;
     parts.push(`Sheet ${c.ac}`);
   }
-  // An imported sheet value already counts the shield.
   const sheetOnly = !body && c.acFromSheet;
   for (const i of worn) {
     if (i.kind === "shield" && !sheetOnly) {
@@ -321,7 +314,6 @@ const sameStats = (a: ItemTemplate, b: ItemTemplate) =>
 
 export const baseItems = (kind: ItemTemplate["kind"]) => ITEM_CATALOG.filter((t) => t.kind === kind);
 
-// The SRD item a named weapon or armor is made from, like Longsword for Sword of Infidelity.
 export function baseOf(i: ItemTemplate): string | undefined {
   const name = i.name.toLowerCase();
   if (i.base) return i.base.toLowerCase() === name ? undefined : i.base;
@@ -360,7 +352,6 @@ export function categoryOf(i: ItemTemplate): Category {
 
 const isUnarmed = (a: Attack) => !a.itemId && /^unarmed strike$/i.test(a.name);
 
-// The to-hit and damage bonus an attack gets from current stats alone.
 function statBonus(c: Character, items: Item[], a: Attack) {
   const pb = profBonus(c.level);
   const str = abilityMod(c, "str");
@@ -380,7 +371,6 @@ function splitDamage(damage: string) {
   return { dice: m[1] ?? "", flat: Number(m[2] ?? 0) };
 }
 
-// Records what each stored attack adds beyond its stats, so later stat changes flow through.
 export function pinAttacks(c: Character): Attack[] {
   return c.attacks.map((a) => {
     if (a.hitAdj !== undefined) return a;

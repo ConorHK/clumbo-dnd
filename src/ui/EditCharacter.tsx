@@ -22,7 +22,6 @@ export function EditButton({ c }: { c: Character }) {
 const field = "h-9 w-full border border-line bg-bg px-2 text-[14px] outline-none focus:border-accent";
 const num = (v: string, fallback: number) => (v.trim() === "" || Number.isNaN(Number(v)) ? fallback : Number(v));
 
-// Keeps the typed text so the box can be cleared mid-edit; only whole numbers reach the draft.
 function NumInput({ value, onChange, min = -99, max = 999 }: { value: number; onChange: (n: number) => void; min?: number; max?: number }) {
   const [text, setText] = useState(String(value));
   return (

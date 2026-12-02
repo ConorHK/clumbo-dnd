@@ -27,10 +27,8 @@ const subscribe = (f: () => void) => {
   return () => listeners.delete(f);
 };
 
-// Off by default: the sheet shows what to roll so players use their own dice.
 export const useAppRolls = () => useSyncExternalStore(subscribe, () => appRolls);
 
-// Adds several expressions into dice and a flat number: "1d8+4" and "1d8" become 2d8 and 4.
 export function sumParts(exprs: string[]) {
   const dice = new Map<number, number>();
   let flat = 0;

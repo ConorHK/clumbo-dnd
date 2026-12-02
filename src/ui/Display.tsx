@@ -105,7 +105,6 @@ function SettingsPanel({ onClose }: { onClose: () => void }) {
   );
 }
 
-// Chip style matches Edit and Level up on the sheet; the plain style sits in the home page bar.
 export function SettingsButton({ chip }: { chip?: boolean }) {
   const [open, setOpen] = useState(false);
   return (

@@ -1,5 +1,3 @@
-// Builds public/packs/srd-5.1.json from the 5e-bits SRD spell export.
-// Usage: bun scripts/build-srd.ts <path to 5e-SRD-Spells.json>
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import type { Ability, Spell } from "../src/model/types";
 import type { ContentPack } from "../src/model/content";

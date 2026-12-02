@@ -33,7 +33,6 @@ class Store extends Dexie {
 
 export const db = new Store();
 
-// crypto.randomUUID only exists in secure contexts, and dev runs over plain http.
 export function uid() {
   const b = crypto.getRandomValues(new Uint8Array(16));
   return Array.from(b, (x) => x.toString(16).padStart(2, "0")).join("");

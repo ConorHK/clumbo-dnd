@@ -1,5 +1,3 @@
-// Generates default portraits with Flux on Cloudflare Workers AI. Needs CF_ACCOUNT_ID and CF_API_TOKEN.
-// Usage: bun scripts/gen-portraits.ts <rawDir> [species-class ...]. Existing files are skipped.
 import { existsSync, mkdirSync } from "node:fs";
 
 const SPECIES: Record<string, string> = {

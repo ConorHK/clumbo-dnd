@@ -10,10 +10,8 @@ export const subclassesFor = (packs: ContentPack[], cls: ClassData): SubclassDat
 
 export const averageHp = (hitDie: number, con: number) => Math.max(1, hitDie / 2 + 1 + mod(con));
 
-// The rules list "Ranger Subclass" at each subclass level as a marker; the subclass's own features replace it.
 const isSubclassMarker = (f: FeatureData) => !f.subclass && /\bsubclass\b/i.test(f.name);
 
-// Features the class grants at a level, plus the chosen subclass's features at that level.
 export function featuresAt(packs: ContentPack[], cls: ClassData, level: number, subclass?: string): FeatureData[] {
   const all = packs.flatMap((p) => p.features ?? []);
   const row = cls.levels[level - 1];
@@ -37,7 +35,6 @@ export interface LevelChoice {
   hp: number;
   subclass?: string;
   asi?: Partial<Record<Ability, number>>;
-  // Chosen option per gained feature name, for features like Defensive Tactics.
   options?: Record<string, string>;
 }
 
@@ -50,7 +47,6 @@ export function applyLevel(c: Character, packs: ContentPack[], cls: ClassData, c
 
   const abilities = { ...c.abilities };
   for (const [a, n] of Object.entries(choice.asi ?? {}) as [Ability, number][]) abilities[a] = Math.min(20, abilities[a] + n);
-  // A higher Constitution modifier raises HP for every level already gained, not just this one.
   const conGain = (mod(abilities.con) - mod(c.abilities.con)) * c.level;
 
   return {

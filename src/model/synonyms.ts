@@ -1,4 +1,3 @@
-// Related words for search, written ahead of time so "lie" finds Insight and "notice" finds Perception.
 export const SYNONYMS: Record<string, string[]> = {
   "skill:acrobatics": ["balance", "flip", "tumble", "jump", "dodge", "agile", "land", "fall", "tightrope"],
   "skill:animalHandling": ["animal", "horse", "beast", "pet", "calm", "tame", "ride", "mount", "dog"],
@@ -51,7 +50,6 @@ export const SYNONYMS: Record<string, string[]> = {
   "passive:investigation": ["passive investigation", "clue"],
 };
 
-// Concepts found in an item's, spell's or feature's own text, so "heal" finds Potion of Healing.
 export const CONCEPTS: { words: string[]; triggers: RegExp }[] = [
   { words: ["heal", "healing", "cure", "health"], triggers: /\b(regain|heal|healing|hit points)\b/i },
   { words: ["fire", "burn", "flame"], triggers: /\bfire\b/i },

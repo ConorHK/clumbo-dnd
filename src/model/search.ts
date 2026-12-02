@@ -25,7 +25,6 @@ function entry(key: string, label: string, kind: string, tab: FindTab | undefine
   return { key, label, kind, tab, words, phrases: (SYNONYMS[key] ?? []).map((p) => p.toLowerCase()), text: text.toLowerCase() };
 }
 
-// Everything on one character's sheet that search can jump to.
 export function buildIndex(c: Character, s: SheetState, readySpell: (id: string) => boolean): Entry[] {
   const out: Entry[] = [];
   for (const sk of SKILLS) out.push(entry(`skill:${sk.id}`, sk.name, "Skill", "skills"));
@@ -70,7 +69,6 @@ export function buildIndex(c: Character, s: SheetState, readySpell: (id: string)
   return out;
 }
 
-// One typo allowed in words of five letters or more.
 function near(a: string, b: string) {
   if (a.length < 5 || Math.abs(a.length - b.length) > 1) return false;
   let i = 0;

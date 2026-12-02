@@ -17,7 +17,6 @@ import { SpellRow, isReady } from "./Spells";
 import { EnemyCard, StatusBadge } from "./EnemyCard";
 import { actOn, useEncounters } from "./encounters";
 
-// Standard actions from the 2024 rules, in plain words.
 const ACTIONS = [
   { name: "Dash", text: "Move up to your speed again this turn." },
   { name: "Disengage", text: "Your movement doesn't provoke opportunity attacks this turn." },
@@ -35,7 +34,6 @@ const isBonus = (castingTime: string) => /bonus/i.test(castingTime);
 const isReaction = (castingTime: string) => /reaction/i.test(castingTime);
 const isAction = (castingTime: string) => /^(1 )?action/i.test(castingTime.trim());
 
-// The character's campaign and its running encounters, as this player may see them.
 function useRunning(c: Character) {
   const campaign = useLiveQuery(() => db.campaigns.filter((x) => !x.deleted && x.members.includes(c.id)).first(), [c.id]);
   const { list } = useEncounters(campaign?.id);

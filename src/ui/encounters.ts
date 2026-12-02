@@ -5,7 +5,6 @@ import type { Item } from "../model/types";
 
 export type EncounterList = { dm: true; encounters: Encounter[] } | { dm: false; encounters: EncounterView[] };
 
-// Encounters come from the server on demand; the stream says when one changed.
 export function useEncounters(campaignId: string | undefined) {
   const [list, setList] = useState<EncounterList | null>(null);
   const load = useCallback(() => {
@@ -26,7 +25,6 @@ export function useEncounters(campaignId: string | undefined) {
   return { list, reload: load };
 }
 
-// Applies a change to the newest server copy, redoing it if a player changed the encounter meanwhile.
 export async function updateEncounter(base: Encounter, change: (e: Encounter) => Encounter) {
   let cur = base;
   for (let i = 0; i < 4; i++) {

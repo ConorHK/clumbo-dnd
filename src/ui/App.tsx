@@ -47,7 +47,6 @@ export function App() {
     loadAuth();
   }, []);
   useEffect(() => {
-    // Only admins publish the bundled sample characters; the server would refuse anyone else.
     if (auth.status === "signedIn") (auth.user?.admin ? seed() : Promise.resolve()).then(startSync);
   }, [auth.status]);
   const route = useRoute();
@@ -109,7 +108,6 @@ function CharacterSheet({ c }: { c: Character }) {
   const mainRef = useRef<HTMLElement>(null);
   const [hold, setHold] = useState(0);
 
-  // Height the tab area needs so the current scroll position stays reachable.
   const neededHeight = () => {
     const el = mainRef.current;
     if (!el) return 0;
@@ -128,7 +126,6 @@ function CharacterSheet({ c }: { c: Character }) {
     [c, s],
   );
   const [flash, setFlash] = useState<{ key: string; label: string; n: number } | null>(null);
-  // Switch tabs only when the row is not already on screen, so desktop keeps skills in the side column.
   const find = (e: Entry) => {
     if (!visibleFind(e.key) && e.tab) switchTab(e.tab);
     setFlash({ key: e.key, label: e.label, n: Date.now() });

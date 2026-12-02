@@ -77,7 +77,6 @@ function LevelUpSheet({ c, packs, cls, onClose }: { c: Character; packs: Content
       text: `${c.name} is now level ${to}`,
       detail: "Undo is available for 30 seconds.",
       ms: 30_000,
-      // Restore the exact sheet from before, as a newer revision so every device takes it.
       undo: () => saveCharacter({ ...c, rev: (next.rev ?? 0) + 1 }).then(() => scheduleSync()),
     });
     onClose();

@@ -32,7 +32,6 @@ export function TipHost({ children }: { children: ReactNode }) {
 
   const show: ShowTip = (el, title, text) => {
     const r = el.getBoundingClientRect();
-    // Rects come back in screen pixels, but the tip's own position gets the page zoom applied again.
     const z = Number(document.documentElement.style.zoom) || 1;
     const below = r.bottom + 160 * z < window.innerHeight;
     setTip({

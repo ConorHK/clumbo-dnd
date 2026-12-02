@@ -3,7 +3,6 @@ import { existsSync } from "node:fs";
 import { castingTime, importPdf } from "./ddb-pdf";
 import type { ContentPack } from "../model/content";
 
-// Point DDB_PDF at a D&D Beyond PDF export to run the Clumbo checks; they skip without it.
 const PDF = process.env.DDB_PDF ?? "";
 const pack = (await Bun.file(`${import.meta.dir}/../../public/packs/srd-5.1.json`).json()) as ContentPack;
 
@@ -19,7 +18,6 @@ test("importPdf rejects a file that is not a PDF", async () => {
 });
 
 describe.skipIf(!existsSync(PDF))("Clumbo Nuts PDF", async () => {
-  // Bun still runs a skipped describe body, so bail before reading the file.
   if (!existsSync(PDF)) return;
   const { character: c, warnings } = await importPdf(new Uint8Array(await Bun.file(PDF).arrayBuffer()), [pack]);
 

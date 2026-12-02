@@ -13,7 +13,6 @@ interface Parsed {
   warnings: string[];
 }
 
-// A character file is the app's own Character shape, given a fresh id so it never overwrites anyone.
 async function readJson(file: File): Promise<Parsed> {
   let c: Character;
   try {

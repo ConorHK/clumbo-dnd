@@ -96,7 +96,6 @@ async function syncOnce() {
     }
     for (const r of data.events) {
       const cur = await db.log.get(r.id);
-      // A local undo made during the request wins until it is pushed.
       if (cur && cur.deleted > r.deleted) continue;
       await db.log.put({ ...r, synced: 1 });
     }
@@ -120,7 +119,6 @@ async function syncOnce() {
   });
 }
 
-// A reset response holds everything this account may see, so anything else local and already synced goes.
 async function dropHidden(data: SyncResponse) {
   const keep = (docs: { id: string }[], pending: string[]) => new Set([...docs.map((d) => d.id), ...pending]);
   const chars = keep(data.characters, await getMeta<string[]>("pendingChars", []));

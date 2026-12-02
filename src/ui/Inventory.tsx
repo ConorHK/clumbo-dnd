@@ -63,7 +63,6 @@ export function Gold({ gold, onChange }: { gold: number; onChange: (delta: numbe
   );
 }
 
-// Rules items the character's packs know, with the pack each came from.
 export function usePackItems(charId?: string, campaignId?: string) {
   const packs = useCampaignPacks(charId, campaignId) ?? [];
   const from = new Map<ItemTemplate, string>();
@@ -71,7 +70,6 @@ export function usePackItems(charId?: string, campaignId?: string) {
   return { items: [...from.keys()], from };
 }
 
-// Copies a rules item's details onto an item the player typed by hand, keeping their name and count.
 export function withDetails(i: Item, t: ItemTemplate): Item {
   const next: Item = { ...i };
   if (!i.description && t.description) next.description = t.description;
@@ -92,7 +90,6 @@ export function Inventory({ s, send, charId }: { s: SheetState; send: Send; char
   const library = useLiveQuery(() => db.library.toArray(), []) ?? [];
   const pack = usePackItems(charId);
   const matches = searchCatalog(name, library, pack.items);
-  // An item gets a suggestion when a rules item would give it a missing type or missing details.
   const suggestFor = (i: Item) => {
     const t = matchItem(i.name, [...pack.items, ...ITEM_CATALOG]);
     if (!t) return undefined;
@@ -271,7 +268,6 @@ function ItemRow({ i, send, onEdit, suggest, onUse }: {
   );
 }
 
-// An item's details, shown under its row when the row is tapped, like spells.
 export function ItemInfo({ i, onEdit, suggest, onUse }: {
   i: Item;
   onEdit: () => void;

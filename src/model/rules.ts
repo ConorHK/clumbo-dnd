@@ -38,7 +38,6 @@ export const profBonus = (level: number) => 2 + Math.floor((level - 1) / 4);
 
 export const abilityMod = (c: Character, a: Ability) => mod(c.abilities[a]);
 
-// Extra Attack lets one Attack action hold several attacks; fighters get more at levels 11 and 20.
 export function attacksPerAction(c: Character): { count: number; feature?: Feature } {
   const tiers: [number, RegExp][] = [
     [4, /three extra attacks|extra attack \(3\)/],
@@ -52,7 +51,6 @@ export function attacksPerAction(c: Character): { count: number; feature?: Featu
   return { count: 1 };
 }
 
-// Paladin Aura of Protection adds the Charisma modifier, at least +1, to every save.
 export const auraBonus = (c: Character) =>
   c.features.some((f) => /^aura of protection$/i.test(f.name)) ? Math.max(1, abilityMod(c, "cha")) : 0;
 
@@ -66,7 +64,6 @@ export const skillRank = (c: Character, s: Skill): SkillRank =>
 
 const hasFeature = (c: Character, name: string) => c.features.some((f) => f.name.toLowerCase() === name);
 
-// Jack of All Trades adds half proficiency to skills you lack; the Thaumaturge Divine Order adds Wisdom to Arcana and Religion.
 export function skillBonus(c: Character, s: (typeof SKILLS)[number]) {
   const rank = skillRank(c, s.id);
   const pb = profBonus(c.level);
@@ -78,13 +75,11 @@ export function skillBonus(c: Character, s: (typeof SKILLS)[number]) {
 
 export const initiative = (c: Character) => abilityMod(c, "dex") + c.initBonus;
 
-// The dice a damage spell rolls: cantrips gain a die at levels 5, 11 and 17, and slots above the spell's level add their listed dice.
 export function spellDamage(c: Character, sp: Spell, slot: number | null) {
   const m = sp.damage?.trim().match(/^(\d+)d(\d+)\s*([+-]\s*\d+)?\s*([a-z]+)?/i);
   if (!m) return null;
   let count = Number(m[1]);
   const sides = Number(m[2]);
-  // Several-beam cantrips like Eldritch Blast add beams, not dice.
   if (sp.level === 0 && count === 1 && !/\bbeams\b/i.test(`${sp.description} ${sp.higherLevel ?? ""}`)) {
     count *= 1 + Number(c.level >= 5) + Number(c.level >= 11) + Number(c.level >= 17);
   }

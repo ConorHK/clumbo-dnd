@@ -40,7 +40,6 @@ export async function loadAuth() {
       set({ status: "signedOut", user: null, mode: body.mode });
     }
   } catch {
-    // Offline: keep working as the last signed-in user.
     const cached = await getMeta<User | null>("user", null);
     set(cached ? { status: "signedIn", user: cached } : { status: "unreachable", user: null });
   }

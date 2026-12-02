@@ -1,7 +1,6 @@
 import type { MonsterData } from "./content";
 import type { Character, Item } from "./types";
 
-// What players may see about one enemy; stats are never in this list.
 export interface Shown {
   status: boolean;
   type: boolean;
@@ -10,18 +9,13 @@ export interface Shown {
 
 export interface Enemy {
   id: string;
-  // The tracking name, like "Goblin 2".
   name: string;
   stats: MonsterData;
   hp: number;
   conditions: string[];
-  // Text the players see, like what the creature looks like.
   description?: string;
-  // DM-only notes.
   notes?: string;
-  // Older encounters kept this per enemy; the encounter-wide setting wins.
   shown?: Shown;
-  // Hidden enemies stay off the player view until the DM reveals them.
   hidden?: boolean;
   loot: Item[];
   gold: number;
@@ -40,9 +34,7 @@ export interface Encounter {
   state: "draft" | "open" | "done";
   enemies: Enemy[];
   updatedAt: number;
-  // What players see about every enemy.
   shown?: Shown;
-  // Written by players through the act route; a DM save keeps the server copy.
   marks: Mark[];
 }
 
@@ -64,7 +56,6 @@ export interface EnemyView {
   description?: string;
   conditions: string[];
   weaknesses?: Weaknesses;
-  // Which feature revealed the weaknesses, when the DM did not.
   revealedBy?: string;
   loot?: Item[];
   gold?: number;
@@ -88,7 +79,6 @@ export function statusOf(hp: number, max: number): Status {
   return "Healthy";
 }
 
-// Features that tell a player an enemy's immunities, resistances and vulnerabilities.
 export const REVEALERS = [
   { feature: "Hunter's Lore", needs: "hunters-mark", hint: "While your Hunter's Mark is on a creature, you know its immunities, resistances and vulnerabilities." },
   { feature: "Know Your Enemy", hint: "Learn a creature's immunities, resistances and vulnerabilities." },
@@ -104,7 +94,6 @@ const weaknessesOf = (m: MonsterData): Weaknesses => ({
   conditionImmune: m.conditionImmune,
 });
 
-// The only shape of an encounter that leaves the server for players.
 export function playerView(e: Encounter, myChars: string[]): EncounterView {
   const enemies = e.enemies
     .filter((x) => !x.hidden)
@@ -128,7 +117,6 @@ export function playerView(e: Encounter, myChars: string[]): EncounterView {
   return { id: e.id, campaignId: e.campaignId, name: e.name, enemies };
 }
 
-// Monsters have their stats copied in, so the DM can change one enemy without touching the source.
 export function enemiesFrom(m: MonsterData, count: number, taken: string[]): Enemy[] {
   const out: Enemy[] = [];
   let n = 1;
@@ -168,5 +156,4 @@ export const blankMonster = (): MonsterData => ({
   actions: [],
 });
 
-// Drops the average before rolled dice, so "5 (1d6 + 2)" reads "1d6 + 2".
 export const diceOnly = (text: string) => text.replace(/\b\d+ \((\d+d\d+(?: ?[+-] ?\d+)?)\)/g, "$1");

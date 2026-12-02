@@ -169,7 +169,6 @@ export function Sheet({ open, onClose, title, children, wide, right }: {
   );
 }
 
-// Sits inside a relative wrapper, over the left padding of a search input.
 export function SearchIcon({ className = "" }: { className?: string }) {
   return (
     <svg
