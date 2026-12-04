@@ -17,11 +17,13 @@ const SIZES = [
 ] as const;
 const PEN_NAMES = ["Red", "Black", "White", "Blue", "Yellow"];
 
-const pointsAttr = (p: number[]) => {
-  const out: string[] = [];
-  for (let i = 0; i < p.length; i += 2) out.push(`${p[i]},${p[i + 1]}`);
-  return out.join(" ");
-};
+const SMALL_SIDE = 2048;
+
+function fitIn(el: HTMLElement, w: number, h: number): View {
+  const r = el.getBoundingClientRect();
+  const s = Math.min(r.width / w, r.height / h, 1);
+  return { s, x: (r.width - w * s) / 2, y: (r.height - h * s) / 2 };
+}
 
 export function MapViewer({ map, dm, onClose }: { map: MapInfo; dm?: boolean; onClose: () => void }) {
   const box = useRef<HTMLDivElement>(null);
@@ -43,12 +45,53 @@ export function MapViewer({ map, dm, onClose }: { map: MapInfo; dm?: boolean; on
   const me = user?.id ?? "";
   const [pageZoom] = useState(() => Number(getComputedStyle(document.documentElement).getPropertyValue("--zoom")) || 1);
   const mine = strokes.filter((s) => s.by === me);
+  const canvas = useRef<HTMLCanvasElement>(null);
+  const art = useRef<{ full: HTMLImageElement; small: ImageBitmap | null } | null>(null);
+  const [screen, setScreen] = useState({ w: 0, h: 0 });
+  const dpr = window.devicePixelRatio || 1;
 
-  const fitOf = (w: number, h: number) => {
-    const r = box.current!.getBoundingClientRect();
-    const s = Math.min(r.width / w, r.height / h, 1);
-    return { s, x: (r.width - w * s) / 2, y: (r.height - h * s) / 2 };
-  };
+  useEffect(() => {
+    const el = box.current!;
+    const measure = () => {
+      const r = el.getBoundingClientRect();
+      setScreen({ w: r.width, h: r.height });
+    };
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+
+  useEffect(() => {
+    let alive = true;
+    const img = new Image();
+    img.src = mapUrl(map);
+    img.decode().then(
+      async () => {
+        const w = img.naturalWidth;
+        const h = img.naturalHeight;
+        const k = SMALL_SIDE / Math.max(w, h);
+        const small =
+          k < 1
+            ? await createImageBitmap(img, { resizeWidth: Math.round(w * k), resizeHeight: Math.round(h * k), resizeQuality: "high" }).catch(
+                () => null,
+              )
+            : null;
+        if (!alive) return small?.close();
+        art.current = { full: img, small };
+        setSize({ w, h });
+        setView(fitIn(box.current!, w, h));
+      },
+      () => alive && setFailed(true),
+    );
+    return () => {
+      alive = false;
+      art.current?.small?.close();
+      art.current = null;
+    };
+  }, [map]);
+
+  const fitOf = (w: number, h: number) => fitIn(box.current!, w, h);
   const minZoom = () => (size ? fitOf(size.w, size.h).s : 1) / 2;
   const zoomAt = (factor: number, cx: number, cy: number) =>
     setView((v) => {
@@ -167,6 +210,33 @@ export function MapViewer({ map, dm, onClose }: { map: MapInfo; dm?: boolean; on
 
   const shown = live ? [...strokes, { id: "live", by: me, color, width: pen.px / view.s, points: live }] : strokes;
 
+  useEffect(() => {
+    const c = canvas.current;
+    const a = art.current;
+    if (!c || !a || !size) return;
+    const frame = requestAnimationFrame(() => {
+      const ctx = c.getContext("2d");
+      if (!ctx) return;
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.clearRect(0, 0, c.width, c.height);
+      ctx.setTransform(dpr * view.s, 0, 0, dpr * view.s, dpr * view.x, dpr * view.y);
+      ctx.imageSmoothingQuality = "high";
+      const useSmall = a.small && view.s * dpr * size.w <= a.small.width;
+      ctx.drawImage(useSmall ? a.small! : a.full, 0, 0, size.w, size.h);
+      ctx.lineCap = "round";
+      ctx.lineJoin = "round";
+      for (const s of shown) {
+        ctx.beginPath();
+        ctx.moveTo(s.points[0]!, s.points[1]!);
+        for (let i = 2; i < s.points.length; i += 2) ctx.lineTo(s.points[i]!, s.points[i + 1]!);
+        ctx.strokeStyle = s.color;
+        ctx.lineWidth = s.width;
+        ctx.stroke();
+      }
+    });
+    return () => cancelAnimationFrame(frame);
+  });
+
   return (
     <div role="dialog" aria-label={map.name} className="fixed inset-0 z-50 flex flex-col bg-black">
       <header className="flex items-center gap-2 bg-black/80 px-3 py-2 text-white">
@@ -198,39 +268,14 @@ export function MapViewer({ map, dm, onClose }: { map: MapInfo; dm?: boolean; on
       >
         {!size && !failed && <p className="absolute inset-0 flex items-center justify-center text-[13px] text-white/70">Loading map...</p>}
         {failed && <p className="absolute inset-0 flex items-center justify-center text-[13px] text-white/70">Could not load this map.</p>}
-        <div
-          className={`absolute left-0 top-0 origin-top-left will-change-transform ${size ? "" : "invisible"}`}
-          style={{ transform: `translate(${view.x}px, ${view.y}px) scale(${view.s})` }}
-        >
-          <img
-            src={mapUrl(map)}
-            alt={map.name}
-            draggable={false}
-            onLoad={(e) => {
-              const w = e.currentTarget.naturalWidth;
-              const h = e.currentTarget.naturalHeight;
-              setSize({ w, h });
-              setView(fitOf(w, h));
-            }}
-            onError={() => setFailed(true)}
-            className="block max-w-none"
-          />
-          {size && (
-            <svg aria-hidden width={size.w} height={size.h} viewBox={`0 0 ${size.w} ${size.h}`} className="pointer-events-none absolute left-0 top-0">
-              {shown.map((s) => (
-                <polyline
-                  key={s.id}
-                  points={pointsAttr(s.points)}
-                  fill="none"
-                  stroke={s.color}
-                  strokeWidth={s.width}
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                />
-              ))}
-            </svg>
-          )}
-        </div>
+        <canvas
+          ref={canvas}
+          role="img"
+          aria-label={map.name}
+          width={Math.round(screen.w * dpr)}
+          height={Math.round(screen.h * dpr)}
+          className="absolute inset-0 size-full"
+        />
       </div>
       {drawing ? (
         <footer className="flex flex-wrap items-center gap-2 bg-black/80 px-3 py-2 text-white">
