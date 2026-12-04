@@ -142,7 +142,9 @@ export function startSync() {
   stream.onopen = () => {
     scheduleSync(0);
     window.dispatchEvent(new CustomEvent("clumbo:encounter", { detail: "*" }));
+    window.dispatchEvent(new CustomEvent("clumbo:maps", { detail: "*" }));
   };
+  stream.addEventListener("maps", (e) => window.dispatchEvent(new CustomEvent("clumbo:maps", { detail: e.data })));
   stream.addEventListener("encounter", (e) => window.dispatchEvent(new CustomEvent("clumbo:encounter", { detail: e.data })));
   window.addEventListener("online", () => scheduleSync(0));
   document.addEventListener("visibilitychange", () => {

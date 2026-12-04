@@ -8,6 +8,7 @@ import { docStore } from "./src/server/docs";
 import { packStore } from "./src/server/packs";
 import { encounterStore } from "./src/server/encounters";
 import { soundStore } from "./src/server/sounds";
+import { mapStore } from "./src/server/maps";
 import { err } from "./src/server/http";
 import type { ContentPack } from "./src/model/content";
 
@@ -81,6 +82,7 @@ const docs = docStore(db, (cursor) => broadcast(`data: ${cursor}\n\n`));
 const packs = packStore(db, builtInPacks);
 const sounds = soundStore(db, docs);
 const encounters = encounterStore(db, { ...docs, changed: (id) => broadcast(`event: encounter\ndata: ${id}\n\n`) });
+const maps = mapStore(db, `${dataDir}/maps`, { ...docs, changed: (id) => broadcast(`event: maps\ndata: ${id}\n\n`) });
 if (auth.mode === "none") console.warn("No sign-in configured: set OIDC_ISSUER and OIDC_CLIENT_ID, or AUTH_DEV=1 for local use.");
 
 async function api(req: Request, path: string, server: Server<undefined>) {
@@ -94,8 +96,8 @@ async function api(req: Request, path: string, server: Server<undefined>) {
     const res = await packs.route(req, path, user, dmAnywhere);
     if (res) return res;
   }
-  if (path.startsWith("/api/encounters/") || path.startsWith("/api/campaigns/")) {
-    const res = (await sounds.route(req, path, user)) ?? (await encounters.route(req, path, user));
+  if (path.startsWith("/api/encounters/") || path.startsWith("/api/campaigns/") || path.startsWith("/api/maps/")) {
+    const res = (await sounds.route(req, path, user)) ?? (await maps.route(req, path, user)) ?? (await encounters.route(req, path, user));
     if (res) return res;
   }
   if (path === "/api/sync" && req.method === "POST") return Response.json(docs.sync(user, (await req.json()) as SyncRequest));

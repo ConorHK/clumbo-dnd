@@ -21,6 +21,7 @@ import { Home } from "./Home";
 import { CampaignPage, DmPage } from "./Campaign";
 import { EncounterPage } from "./Encounter";
 import { EncounterBanner } from "./Turn";
+import { MapBanner } from "./Maps";
 import { href, useRoute } from "./route";
 import { SignIn } from "./SignIn";
 import { Create } from "./Create";
@@ -225,6 +226,7 @@ function CharacterSheet({ c }: { c: Character }) {
         )}
         <Header c={c} s={s} send={send} editable={editable} search={<SheetSearch index={index} onPick={find} />} />
         {editable && <EncounterBanner c={c} s={s} send={send} />}
+        {editable && <MapBanner c={c} />}
         <div className="mt-4 grid gap-4 lg:grid-cols-[360px_1fr] 2xl:grid-cols-[360px_360px_1fr]">
           <aside className="flex flex-col gap-4">
             <Hp c={c} s={s} send={send} />

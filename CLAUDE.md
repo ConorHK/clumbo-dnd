@@ -37,7 +37,9 @@ After `bun.lock` changes, reset `outputHash` in `package.nix`: set it to a wrong
 
 ## Server layout
 
-`server.ts` only wires routes. Each store in `src/server/` owns its tables and permission checks: `docs.ts` (sync of characters, campaigns, library items and events), `auth.ts`, `packs.ts`, `encounters.ts` and `sounds.ts`. Types the browser shares with the server live in `src/model/`; `src/ui/` never imports from `src/server/`.
+`server.ts` only wires routes. Each store in `src/server/` owns its tables and permission checks: `docs.ts` (sync of characters, campaigns, library items and events), `auth.ts`, `packs.ts`, `encounters.ts`, `sounds.ts` and `maps.ts`.
+
+Map images live on disk in `$DATA_DIR/maps/`. `images.ts` rebuilds every upload from its PNG chunks or JPEG segments, keeping picture data only, so metadata, GPS tags and trailing payloads never reach players. Maps delete themselves after a day unless the DM keeps them longer. Types the browser shares with the server live in `src/model/`; `src/ui/` never imports from `src/server/`.
 
 ## Content packs
 

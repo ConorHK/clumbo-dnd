@@ -16,6 +16,7 @@ import { Expansions } from "./Expansions";
 import { CharacterFace } from "./Avatar";
 import { usePlayers, type Player } from "./players";
 import { EncountersCard } from "./Encounter";
+import { MapsCard } from "./Maps";
 import { PartyLookup } from "./PartyLookup";
 import { DmParty } from "./DmParty";
 import { GroupInventory } from "./GroupInventory";
@@ -237,6 +238,7 @@ export function DmPage({ id }: { id: string }) {
             <DmParty campaign={campaign} />
           )}
           <EncountersCard campaign={campaign} />
+          <MapsCard campaign={campaign} />
           <CampaignItems campaign={campaign} />
           <GroupInventory campaign={campaign} />
         </>
