@@ -145,6 +145,14 @@ const STEPS: Step[] = [
     text: "Tap it for its stats. Enter damage as players hit.",
   },
   {
+    chapter: RUN,
+    when: fight,
+    at: encounterPage,
+    target: "initiative",
+    title: "Turn order",
+    text: "Tap a name to mark whose turn it is.",
+  },
+  {
     chapter: PLAY,
     when: (x) => player(x) && !dm(x),
     at: home,

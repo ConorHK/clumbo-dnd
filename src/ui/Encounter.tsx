@@ -20,6 +20,7 @@ import { fieldInput } from "./kit";
 import { StatBlock } from "./StatBlock";
 import { MonsterPicker } from "./MonsterPicker";
 import { EnemyEditor } from "./EnemyEditor";
+import { DmInitiative, OrderList } from "./Initiative";
 
 const STATES = { draft: "Not started", open: "Running", done: "Ended" } as const;
 const CONDITIONS = CATALOG.filter((d) => d.group === "condition").map((d) => d.name);
@@ -174,6 +175,7 @@ export function EncounterPage({ campaignId, id }: { campaignId: string; id: stri
       </div>
       {enc.state === "draft" && <p className="text-[12px] text-muted">Players see this encounter after you start it.</p>}
       {campaign.members.length > 0 && <PartyLookup campaign={campaign} />}
+      <DmInitiative enc={enc} campaign={campaign} save={save} />
 
       <Card
         title="Enemies"
@@ -205,7 +207,14 @@ export function EncounterPage({ campaignId, id }: { campaignId: string; id: stri
                   };
                 })
               }
-              onRemove={() => save((e) => ({ ...e, enemies: e.enemies.filter((y) => y.id !== x.id) }))}
+              onRemove={() =>
+                save((e) => ({
+                  ...e,
+                  enemies: e.enemies.filter((y) => y.id !== x.id),
+                  order: e.order?.filter((s) => s.id !== x.id),
+                  turn: e.turn === x.id ? undefined : e.turn,
+                }))
+              }
             />
           ))}
         </div>
@@ -249,6 +258,9 @@ export function EncounterPage({ campaignId, id }: { campaignId: string; id: stri
       )}
       {preview && (
         <Sheet open wide onClose={() => setPreview(false)} title={`What players see in ${enc.name}`}>
+          <div className="mb-3 border border-line">
+            <OrderList view={playerView(enc, [])} />
+          </div>
           <div className="divide-y divide-line border border-line">
             {enc.enemies.every((x) => x.hidden) && <p className="px-3 py-2.5 text-[13px] text-muted">Empty</p>}
             {playerView(enc, []).enemies.map((v) => (

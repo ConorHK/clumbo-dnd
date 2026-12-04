@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test";
 import { Database } from "bun:sqlite";
 import { encounterStore } from "./encounters";
-import { blankMonster, diceOnly, enemiesFrom, playerView, statusOf, type Encounter } from "../model/encounter";
+import { blankMonster, diceOnly, enemiesFrom, nextTurn, placeSlot, playerView, statusOf, type Encounter } from "../model/encounter";
 import type { Campaign, Character } from "../model/types";
 import { sample } from "../model/sample";
 
@@ -103,6 +103,40 @@ test("loot comes off a defeated enemy once", async () => {
   expect(got.item.name).toBe("Greataxe");
   expect((await act(pat, { kind: "loot", charId: "fighter", enemyId: a!.id, itemId: "i1" }))!.status).toBe(409);
   expect((await (await act(pat, { kind: "loot", charId: "ranger", enemyId: a!.id, gold: true }))!.json()).gold).toBe(5);
+});
+
+test("players set initiative for their own characters only", async () => {
+  expect((await act(outsider, { kind: "init", charId: "ranger", init: 12 }))!.status).toBe(403);
+  expect((await act(pat, { kind: "init", charId: "ranger", init: 1.5 }))!.status).toBe(400);
+  await act(pat, { kind: "init", charId: "ranger", init: 12 });
+  const { view } = await (await act(pat, { kind: "init", charId: "fighter", init: 18 }))!.json();
+  expect(view.order.map((s: { name: string }) => s.name)).toEqual(["Fen", "Rae"]);
+});
+
+test("players see the order and turn but never hidden enemies", async () => {
+  const cur = (await list(dm)).encounters[0] as unknown as Encounter;
+  const order = [
+    ...cur.order!,
+    { id: a!.id, kind: "enemy" as const, name: "Orc 1", init: 5 },
+    { id: b!.id, kind: "enemy" as const, name: "Orc 2", init: 3 },
+  ];
+  await call(dm, "PUT", "/api/encounters/e1", { ...cur, order, turn: b!.id });
+  const view = (await list(pat)).encounters[0] as { order: { name: string }[]; turn?: string };
+  expect(view.order.map((s) => s.name)).toEqual(["Fen", "Rae", "Orc 1"]);
+  expect(view.turn).toBeUndefined();
+  expect((await call(dm, "PUT", "/api/encounters/e1", { ...cur, order: [{ id: "x", init: "high" }] }))!.status).toBe(400);
+});
+
+test("initiative slots sort high to low and next turn skips the defeated", () => {
+  const slot = (id: string, init: number) => ({ id, kind: "char" as const, name: id, init });
+  const order = [slot("a", 20), slot("b", 10)];
+  expect(placeSlot(order, slot("c", 15)).map((s) => s.id)).toEqual(["a", "c", "b"]);
+  expect(placeSlot(order, slot("c", 10)).map((s) => s.id)).toEqual(["a", "b", "c"]);
+  expect(placeSlot(order, slot("a", 5)).map((s) => s.id)).toEqual(["b", "a"]);
+  const views = ["a", "b", "c"].map((id) => ({ id, name: id, init: 0, enemy: false, defeated: id === "b" }));
+  expect(nextTurn(views, undefined)).toBe("a");
+  expect(nextTurn(views, "a")).toBe("c");
+  expect(nextTurn(views, "c")).toBe("a");
 });
 
 test("status follows the share of hit points left", () => {

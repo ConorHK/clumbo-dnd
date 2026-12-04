@@ -1,7 +1,7 @@
 import type { Database } from "bun:sqlite";
 import type { Campaign, Character, Item } from "../model/types";
 import { inCampaign, isDm, type User } from "../model/perm";
-import { playerView, revealerOf, type Act, type Encounter } from "../model/encounter";
+import { placeSlot, playerView, revealerOf, validInit, type Act, type Encounter } from "../model/encounter";
 import { err } from "./http";
 
 interface Lookup {
@@ -43,7 +43,10 @@ export function encounterStore(db: Database, look: Lookup) {
     }
     const out: { item?: Item; gold?: number } = {};
     if (a.kind === "unmark") e.marks = e.marks.filter((m) => m.charId !== ch.id);
-    else if (a.kind === "mark") {
+    else if (a.kind === "init") {
+      if (!validInit(a.init)) return err("Enter a whole number for initiative.", 400);
+      e.order = placeSlot(e.order ?? [], { id: ch.id, kind: "char", name: ch.name, init: a.init });
+    } else if (a.kind === "mark") {
       const r = revealerOf(ch);
       const enemy = e.enemies.find((x) => x.id === a.enemyId && !x.hidden);
       if (!r) return err(`${ch.name} has no feature that reveals this.`, 403);
@@ -95,7 +98,8 @@ export function encounterStore(db: Database, look: Lookup) {
         const next = JSON.parse(text) as Encounter;
         const camp = look.campaign(cur?.campaignId ?? next.campaignId);
         if (!camp || !isDm(u, camp)) return err("Only the DM can change encounters.", 403);
-        if (next.id !== id || !Array.isArray(next.enemies) || !["draft", "open", "done"].includes(next.state)) {
+        const badOrder = next.order !== undefined && (!Array.isArray(next.order) || !next.order.every((s) => validInit(s?.init)));
+        if (next.id !== id || !Array.isArray(next.enemies) || !["draft", "open", "done"].includes(next.state) || badOrder) {
           return err("This is not an encounter.", 400);
         }
         if (cur && cur.updatedAt !== next.updatedAt) return Response.json(cur, { status: 409 });

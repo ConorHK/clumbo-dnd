@@ -17,6 +17,7 @@ import { AttackCard } from "./Actions";
 import { SpellRow, isReady } from "./Spells";
 import { EnemyCard, StatusBadge } from "./EnemyCard";
 import { actOn, useEncounters } from "./encounters";
+import { PlayerInitiative } from "./Initiative";
 
 const ACTIONS = [
   { name: "Dash", text: "Move up to your speed again this turn." },
@@ -49,7 +50,9 @@ export function EncounterBanner({ c, s, send }: { c: Character; s: SheetState; s
       {running.map((e) => (
         <div key={e.id} className="mt-3 flex items-center gap-3 border border-accent/40 bg-accent/10 px-3 py-2">
           <span className="min-w-0 flex-1 truncate text-[13px]">
-            <b className="font-semibold">{e.name}</b> is running
+            {e.turn === c.id ? "Your turn in " : ""}
+            <b className="font-semibold">{e.name}</b>
+            {e.turn === c.id ? "" : " is running"}
           </span>
           <Btn variant="accent" onClick={() => setOpen(e.id)}>
             Open encounter
@@ -138,6 +141,9 @@ function TurnPanel({
         </label>
       }
     >
+      <div className="mb-4">
+        <PlayerInitiative c={c} view={view} />
+      </div>
       {!helper ? (
         <Enemies c={c} view={view} campaignId={campaignId} concentration={s.concentration} />
       ) : (

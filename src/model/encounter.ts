@@ -27,6 +27,13 @@ interface Mark {
   feature: string;
 }
 
+export interface Slot {
+  id: string;
+  kind: "char" | "enemy";
+  name: string;
+  init: number;
+}
+
 export interface Encounter {
   id: string;
   campaignId: string;
@@ -36,12 +43,15 @@ export interface Encounter {
   updatedAt: number;
   shown?: Shown;
   marks: Mark[];
+  order?: Slot[];
+  turn?: string;
 }
 
 export type Act =
   | { kind: "mark"; charId: string; enemyId: string }
   | { kind: "unmark"; charId: string }
-  | { kind: "loot"; charId: string; enemyId: string; itemId?: string; gold?: boolean };
+  | { kind: "loot"; charId: string; enemyId: string; itemId?: string; gold?: boolean }
+  | { kind: "init"; charId: string; init: number };
 
 export type Status = "Healthy" | "Bloodied" | "Near death" | "Defeated";
 
@@ -66,11 +76,43 @@ export interface EnemyView {
   gold?: number;
 }
 
+export interface SlotView {
+  id: string;
+  name: string;
+  init: number;
+  enemy: boolean;
+  defeated: boolean;
+}
+
 export interface EncounterView {
   id: string;
   campaignId: string;
   name: string;
   enemies: EnemyView[];
+  order: SlotView[];
+  turn?: string;
+}
+
+export const validInit = (n: unknown): n is number => Number.isInteger(n) && (n as number) >= -10 && (n as number) <= 99;
+
+export function placeSlot(order: Slot[], slot: Slot): Slot[] {
+  const rest = order.filter((x) => x.id !== slot.id);
+  const at = rest.findIndex((x) => x.init < slot.init);
+  return at < 0 ? [...rest, slot] : [...rest.slice(0, at), slot, ...rest.slice(at)];
+}
+
+export function nextTurn(order: SlotView[], turn: string | undefined): string | undefined {
+  const at = order.findIndex((x) => x.id === turn);
+  return [...order.slice(at + 1), ...order.slice(0, at + 1)].find((x) => !x.defeated)?.id;
+}
+
+export function orderView(e: Encounter, dm: boolean): SlotView[] {
+  return (e.order ?? []).flatMap((s): SlotView[] => {
+    if (s.kind === "char") return [{ id: s.id, name: s.name, init: s.init, enemy: false, defeated: false }];
+    const x = e.enemies.find((y) => y.id === s.id);
+    if (!x || (x.hidden && !dm)) return [];
+    return [{ id: s.id, name: x.name, init: s.init, enemy: true, defeated: x.hp <= 0 }];
+  });
 }
 
 const DEFAULT_SHOWN: Shown = { status: true, type: true, weaknesses: false };
@@ -122,7 +164,9 @@ export function playerView(e: Encounter, myChars: string[]): EncounterView {
       }
       return v;
     });
-  return { id: e.id, campaignId: e.campaignId, name: e.name, enemies };
+  const order = orderView(e, false);
+  const turn = order.some((s) => s.id === e.turn) ? e.turn : undefined;
+  return { id: e.id, campaignId: e.campaignId, name: e.name, enemies, order, ...(turn ? { turn } : {}) };
 }
 
 export function enemiesFrom(m: MonsterData, count: number, taken: string[]): Enemy[] {
