@@ -17,6 +17,7 @@ import { EditButton } from "./EditCharacter";
 import { armorClass } from "../model/items";
 import { CharacterFace } from "./Avatar";
 import { SpellDetails } from "./Spells";
+import { RestSwaps } from "./Features";
 
 export function Header({ c, s, send, editable, search }: { c: Character; s: SheetState; send: Send; editable: boolean; search?: ReactNode }) {
   const d20 = useD20();
@@ -101,6 +102,7 @@ export function Header({ c, s, send, editable, search }: { c: Character; s: Shee
         <p className="mb-4 text-[13px] text-muted">
           Restores HP, spell slots and resources, and regains {Math.max(1, Math.floor(c.level / 2))} hit dice.
         </p>
+        <RestSwaps c={c} rest="long" />
         <div className="flex justify-end gap-2">
           <Btn variant="ghost" onClick={() => setRest(null)}>
             Cancel
@@ -303,6 +305,7 @@ function ShortRest({ c, s, open, onClose, send }: { c: Character; s: SheetState;
         onChange={(e) => setHealed(e.target.value.replace(/\D/g, ""))}
         className="mb-4 h-10 w-full border border-line bg-bg px-3 outline-none focus:border-accent"
       />
+      <RestSwaps c={c} rest="short" />
       <div className="flex justify-end gap-2">
         <Btn variant="ghost" onClick={close}>
           Cancel

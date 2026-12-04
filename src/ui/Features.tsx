@@ -1,6 +1,7 @@
 import { useState } from "react";
 import type { Character, Feature } from "../model/types";
-import { featureOptions } from "../model/options";
+import { featureOptions, swapRule, withOptions, type SwapRule } from "../model/options";
+import { useCampaignPacks } from "./packs";
 import type { SheetState } from "../model/reduce";
 import { GLOSSARY } from "../model/glossary";
 import type { Send } from "./App";
@@ -34,14 +35,45 @@ function TipButton({ title, text, className, children }: { title: string; text: 
   );
 }
 
-export function Features({ c, s, send, editable }: { c: Character; s: SheetState; send: Send; editable: boolean }) {
+function useFeatures(c: Character) {
+  const packs = useCampaignPacks(c.id) ?? [];
   const toast = useToast();
+  const features = c.features.map((f) => withOptions(f, packs));
   const choose = async (i: number, choice: string) => {
-    const f = c.features[i]!;
-    await bumpCharacter(c, { features: c.features.map((x, j) => (j === i ? { ...x, choice } : x)) });
+    const f = features[i]!;
+    await bumpCharacter(c, { features: features.map((x, j) => (j === i ? { ...x, choice } : x)) });
     scheduleSync();
     toast({ text: `${f.name}: ${choice}` });
   };
+  return { features, choose };
+}
+
+export function RestSwaps({ c, rest }: { c: Character; rest: SwapRule }) {
+  const { features, choose } = useFeatures(c);
+  const swappable = features
+    .map((f, i) => ({ f, i, rule: swapRule(f.text) }))
+    .filter((x) => x.rule && (rest === "long" || x.rule === "short") && featureOptions(x.f.text).options.length);
+  if (swappable.length === 0) return null;
+  return (
+    <section className="mb-4 flex flex-col gap-2">
+      <h4 className="text-[13px] font-semibold">Swap your choices</h4>
+      {swappable.map(({ f, i }) => (
+        <div key={f.name} className="flex flex-col gap-1.5">
+          <span className="text-[12px] text-muted">{f.name}</span>
+          <OptionList feature={f} editable short onChoose={(choice) => choose(i, choice)} />
+        </div>
+      ))}
+    </section>
+  );
+}
+
+const SWAP_HINT: Record<SwapRule, string> = {
+  short: "Swap this after a short or long rest.",
+  long: "Swap this after a long rest.",
+};
+
+export function Features({ c, s, send, editable }: { c: Character; s: SheetState; send: Send; editable: boolean }) {
+  const { features, choose } = useFeatures(c);
   const resources = resourcesOf(c);
   return (
     <div className="flex flex-col gap-4">
@@ -78,7 +110,7 @@ export function Features({ c, s, send, editable }: { c: Character; s: SheetState
       )}
       <Card title={<Term k="Features">Features and traits</Term>}>
         <div className="divide-y divide-line">
-          {c.features.map((f, i) => (
+          {features.map((f, i) => (
             <div key={`${f.name}-${i}`} data-find={`feature:${f.name}`} className="px-3 py-2.5">
               <div className="flex items-baseline justify-between gap-2">
                 <span className="text-[13px] font-medium">{f.name}</span>
@@ -171,11 +203,32 @@ function EditableText({ title, value, empty, onSave }: { title: string; value: s
 function FeatureBody({ feature, editable, onChoose }: { feature: Feature; editable: boolean; onChoose: (choice: string) => void }) {
   const { intro, options, after } = featureOptions(feature.text);
   if (!options.length) return <p className="mt-0.5 whitespace-pre-line text-[13px] leading-relaxed text-muted">{feature.text}</p>;
+  const rule = swapRule(feature.text);
   return (
     <div className="mt-1 flex flex-col gap-1.5">
       <p className="whitespace-pre-line text-[13px] leading-relaxed text-muted">{intro}</p>
       {!feature.choice && <p className="text-[12px] font-medium text-warn">Choose one option.</p>}
-      {options.map((o) => {
+      <OptionList feature={feature} editable={editable} onChoose={onChoose} />
+      {rule && feature.choice && <p className="text-[12px] text-faint">{SWAP_HINT[rule]}</p>}
+      {after && <p className="whitespace-pre-line text-[13px] leading-relaxed text-muted">{after}</p>}
+    </div>
+  );
+}
+
+function OptionList({
+  feature,
+  editable,
+  short,
+  onChoose,
+}: {
+  feature: Feature;
+  editable: boolean;
+  short?: boolean;
+  onChoose: (choice: string) => void;
+}) {
+  return (
+    <>
+      {featureOptions(feature.text).options.map((o) => {
         const on = feature.choice === o.name;
         return (
           <button
@@ -190,12 +243,11 @@ function FeatureBody({ feature, editable, onChoose }: { feature: Feature; editab
             <span className={`mt-1 size-3 shrink-0 rounded-full border ${on ? "border-accent bg-accent" : "border-faint"}`} />
             <span>
               <span className="block text-[13px] font-medium">{o.name}</span>
-              <span className="block text-[12px] text-muted">{o.text}</span>
+              {!short && <span className="block text-[12px] text-muted">{o.text}</span>}
             </span>
           </button>
         );
       })}
-      {after && <p className="whitespace-pre-line text-[13px] leading-relaxed text-muted">{after}</p>}
-    </div>
+    </>
   );
 }

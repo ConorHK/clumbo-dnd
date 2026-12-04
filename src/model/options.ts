@@ -1,3 +1,23 @@
+import type { ContentPack } from "./content";
+import type { Feature } from "./types";
+
+export type SwapRule = "short" | "long";
+
+export function swapRule(text: string): SwapRule | undefined {
+  if (/finish a Short or Long Rest[^.]*\b(replace|change)\b/i.test(text)) return "short";
+  if (/finish a Long Rest[^.]*\b(replace|change)\b/i.test(text)) return "long";
+  return undefined;
+}
+
+export function withOptions(f: Feature, packs: ContentPack[]): Feature {
+  const split = f.name.match(/^(.+?):\s*(.+)$/);
+  if (!split || f.choice) return f;
+  const [, name, picked] = split as unknown as [string, string, string];
+  const full = packs.flatMap((p) => p.features ?? []).find((x) => x.name.toLowerCase() === name.toLowerCase());
+  const option = full && featureOptions(full.text).options.find((o) => o.name.toLowerCase() === picked.toLowerCase());
+  return full && option ? { name: full.name, source: f.source, text: full.text, choice: option.name } : f;
+}
+
 export interface FeatureOption {
   name: string;
   text: string;
