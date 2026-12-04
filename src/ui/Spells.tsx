@@ -17,6 +17,17 @@ const DAILY_PREP = ["cleric", "druid", "paladin", "wizard"];
 
 const preparesDaily = (c: Character) => DAILY_PREP.includes(c.className.toLowerCase());
 
+const SPELL_SWAPS: Record<string, string> = {
+  cleric: "After a long rest, change any prepared spells. Swap one cantrip when you gain a level.",
+  druid: "After a long rest, change any prepared spells. Swap one cantrip when you gain a level.",
+  wizard: "After a long rest, change any prepared spells and swap one cantrip.",
+  paladin: "After a long rest, swap one spell.",
+  ranger: "After a long rest, swap one spell.",
+  bard: "When you gain a level, swap one spell and one cantrip.",
+  sorcerer: "When you gain a level, swap one spell and one cantrip.",
+  warlock: "When you gain a level, swap one spell and one cantrip.",
+};
+
 export const isReady = (sp: Spell, s: SheetState, c: Character) =>
   !preparesDaily(c) || sp.level === 0 || !!sp.alwaysPrepared || s.prepared.includes(sp.id);
 
@@ -64,6 +75,9 @@ export function Spells({ c, s, send }: { c: Character; s: SheetState; send: Send
             </span>
           )}
         </div>
+        {managing && SPELL_SWAPS[c.className.toLowerCase()] && (
+          <p className="border-t border-line px-3 py-2 text-[12px] text-muted">{SPELL_SWAPS[c.className.toLowerCase()]}</p>
+        )}
       </Card>
       {levels.map((l) => {
         const total = c.slots[l - 1] ?? 0;

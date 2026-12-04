@@ -198,7 +198,11 @@ const MASTERY_TEXT: Record<string, string> = {
   Vex: "When you hit and deal damage, you have advantage on your next attack against that creature before the end of your next turn.",
 };
 
-function masteredWeapons(c: Character) {
+export const MASTERY_WEAPONS = Object.keys(MASTERY_OF).map((w) => ({ name: w.replace(/\b\w/g, (l) => l.toUpperCase()), mastery: MASTERY_OF[w]! }));
+
+export function masteredWeapons(c: Character) {
+  const picked = c.features.find((f) => /^weapon mastery$/i.test(f.name) && f.picks);
+  if (picked) return new Set(picked.picks!.map((w) => w.toLowerCase()));
   const out = new Set<string>();
   for (const f of c.features) {
     const named = f.name.match(/^(\w+) \((.+)\)$/);

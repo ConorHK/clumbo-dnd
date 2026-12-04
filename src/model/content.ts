@@ -175,12 +175,12 @@ export function usePacks(ids: string[] = []) {
   return packs;
 }
 
-export function useMonsters(ids: string[] = []) {
+export function useMonsters(ids: string[] = [], enabled = true) {
   const packs = usePacks(ids);
   const [srd, setSrd] = useState<ContentPack | null>(null);
   useEffect(() => {
-    fetchPack(SRD_MONSTERS).then(setSrd);
-  }, []);
+    if (enabled) fetchPack(SRD_MONSTERS).then(setSrd);
+  }, [enabled]);
   if (!packs) return null;
   return [...(srd?.monsters ?? []), ...packs.flatMap((p) => p.monsters ?? [])].sort((a, b) => a.name.localeCompare(b.name));
 }

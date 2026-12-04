@@ -129,6 +129,7 @@ export interface Feature {
   source: string;
   text: string;
   choice?: string;
+  picks?: string[];
 }
 
 export interface Character {

@@ -17,7 +17,7 @@ import { EditButton } from "./EditCharacter";
 import { armorClass } from "../model/items";
 import { CharacterFace } from "./Avatar";
 import { SpellDetails } from "./Spells";
-import { RestSwaps } from "./Features";
+import { RestSwaps } from "./Choices";
 
 export function Header({ c, s, send, editable, search }: { c: Character; s: SheetState; send: Send; editable: boolean; search?: ReactNode }) {
   const d20 = useD20();

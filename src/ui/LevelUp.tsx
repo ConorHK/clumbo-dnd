@@ -10,6 +10,8 @@ import { ABILITIES, mod, roll, sign } from "../model/rules";
 import { applyLevel, averageHp, classFor, featuresAt, grantsAsi, subclassesFor } from "../model/progression";
 import { Btn, Sheet, chipBtn } from "./kit";
 import { featureOptions } from "../model/options";
+import { choicesOf, withPicks, type Choices } from "../model/choices";
+import { LevelSwaps, useFeatures } from "./Choices";
 import { useToast } from "./toast";
 
 export function LevelUpButton({ c }: { c: Character }) {
@@ -64,13 +66,22 @@ function LevelUpSheet({ c, packs, cls, onClose }: { c: Character; packs: Content
 
   const [open, setOpen] = useState<string | null>(null);
   const [picks, setPicks] = useState<Record<string, string>>({});
-  const choosable = gained.map((f) => ({ f, ...featureOptions(f.text) })).filter((x) => x.options.length);
+  const model = useFeatures(c);
+  const [swaps, setSwaps] = useState<Record<string, string[]>>({});
+  const choosable = gained
+    .map((f) => ({ f, ch: choicesOf({ name: f.name, source: "", text: f.text }, model.ctx) }))
+    .filter((x): x is { f: (typeof gained)[number]; ch: Choices } => !!x.ch && !x.ch.multi);
   const picked = choosable.every((x) => picks[x.f.name]);
   const ready = hp !== null && (!needsSubclass || !!subclass) && (!asi || !!asiChoice) && picked;
 
   const confirm = async () => {
     if (!ready) return;
-    const next = applyLevel({ ...c, attacks: pinAttacks(c) }, packs, cls, { hp, subclass, asi: asiChoice, options: picks });
+    const features = c.features.map((f, i) => {
+      const ch = model.choices[i];
+      const swap = swaps[model.features[i]!.name];
+      return ch && swap ? withPicks(model.features[i]!, ch, swap) : f;
+    });
+    const next = applyLevel({ ...c, features, attacks: pinAttacks(c) }, packs, cls, { hp, subclass, asi: asiChoice, options: picks });
     await saveCharacter(next);
     scheduleSync();
     toast({
@@ -198,10 +209,10 @@ function LevelUpSheet({ c, packs, cls, onClose }: { c: Character; packs: Content
             </div>
           )}
         </Section>
-        {choosable.map(({ f, options }) => (
+        {choosable.map(({ f, ch }) => (
           <Section key={f.id} title={`Choose for ${f.name}`}>
             <div className="flex flex-col gap-1.5">
-              {options.map((o) => (
+              {ch.options.map((o) => (
                 <label key={o.name} className="flex cursor-pointer items-start gap-2 border border-line p-2">
                   <input
                     type="radio"
@@ -219,6 +230,8 @@ function LevelUpSheet({ c, packs, cls, onClose }: { c: Character; packs: Content
             </div>
           </Section>
         ))}
+
+        <LevelSwaps model={model} swaps={swaps} onSwap={(name, p) => setSwaps((s) => ({ ...s, [name]: p }))} />
 
         {cls.spellcasting && (
           <Section title="Spellcasting">

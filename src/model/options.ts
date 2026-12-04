@@ -1,44 +1,37 @@
-import type { ContentPack } from "./content";
-import type { Feature } from "./types";
-
-export type SwapRule = "short" | "long";
-
-export function swapRule(text: string): SwapRule | undefined {
-  if (/finish a Short or Long Rest[^.]*\b(replace|change)\b/i.test(text)) return "short";
-  if (/finish a Long Rest[^.]*\b(replace|change)\b/i.test(text)) return "long";
-  return undefined;
-}
-
-export function withOptions(f: Feature, packs: ContentPack[]): Feature {
-  const split = f.name.match(/^(.+?):\s*(.+)$/);
-  if (!split || f.choice) return f;
-  const [, name, picked] = split as unknown as [string, string, string];
-  const full = packs.flatMap((p) => p.features ?? []).find((x) => x.name.toLowerCase() === name.toLowerCase());
-  const option = full && featureOptions(full.text).options.find((o) => o.name.toLowerCase() === picked.toLowerCase());
-  return full && option ? { name: full.name, source: f.source, text: full.text, choice: option.name } : f;
-}
-
 export interface FeatureOption {
   name: string;
   text: string;
 }
 
-const OPTION = /^([A-Z][^.]{1,40})\.\s+(.+)$/s;
+const OPTION = /^(?:-\s*)?([A-Z][^.]{1,40})\.\s+(.+)$/s;
+const TRIGGER = /one of the following[^.]*of your choice|choose one of the following/i;
 
-export function featureOptions(text: string): { intro: string; options: FeatureOption[]; after: string } {
-  const paras = text
-    .split(/\n\s*\n/)
-    .map((p) => p.trim())
-    .filter(Boolean);
-  const at = paras.findIndex((p) => /one of the following[^.]*of your choice/i.test(p));
-  if (at < 0) return { intro: text, options: [], after: "" };
+function optionsIn(parts: string[]) {
+  const at = parts.findIndex((p) => TRIGGER.test(p));
+  if (at < 0) return null;
   const options: FeatureOption[] = [];
   let i = at + 1;
-  for (; i < paras.length; i++) {
-    const m = paras[i]!.match(OPTION);
+  for (; i < parts.length; i++) {
+    const m = parts[i]!.match(OPTION);
     if (!m) break;
     options.push({ name: m[1]!.trim(), text: m[2]!.trim() });
   }
-  if (options.length < 2) return { intro: text, options: [], after: "" };
-  return { intro: paras.slice(0, at + 1).join("\n\n"), options, after: paras.slice(i).join("\n\n") };
+  return options.length < 2 ? null : { at, end: i, options };
+}
+
+export function featureOptions(text: string): { intro: string; options: FeatureOption[]; after: string } {
+  const split = (re: RegExp) =>
+    text
+      .split(re)
+      .map((p) => p.trim())
+      .filter(Boolean);
+  for (const [re, join] of [
+    [/\n\s*\n/, "\n\n"],
+    [/\n/, "\n"],
+  ] as const) {
+    const parts = split(re);
+    const found = optionsIn(parts);
+    if (found) return { intro: parts.slice(0, found.at + 1).join(join), options: found.options, after: parts.slice(found.end).join(join) };
+  }
+  return { intro: text, options: [], after: "" };
 }
