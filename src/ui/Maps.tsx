@@ -72,12 +72,23 @@ export function MapsCard({ campaign }: { campaign: Campaign }) {
         {maps?.map((m) => (
           <div key={m.id} className="flex flex-col gap-1.5 px-3 py-2.5">
             <div className="flex items-center gap-2">
-              <button type="button" onClick={() => setOpen(m)} className="min-w-0 flex-1 text-left">
-                <span className="block truncate text-[13px] font-medium">{m.name}</span>
+              <div className="min-w-0 flex-1">
+                <input
+                  key={m.name}
+                  defaultValue={m.name}
+                  aria-label="Map name"
+                  onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()}
+                  onBlur={(e) => {
+                    const name = e.target.value.trim();
+                    if (!name) e.target.value = m.name;
+                    else if (name !== m.name) change(m, { name }, `Renamed to ${name}`);
+                  }}
+                  className="block w-full border-b border-transparent bg-transparent text-[13px] font-medium outline-none hover:border-line focus:border-accent"
+                />
                 <span className="block truncate text-[11px] text-faint">
                   {sizeOf(m.bytes)} / {lifeOf(m, now)}
                 </span>
-              </button>
+              </div>
               <span className="text-[12px] text-muted">Shared</span>
               <Switch
                 on={m.shared}
