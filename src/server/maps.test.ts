@@ -4,7 +4,7 @@ import { existsSync, mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { mapStore } from "./maps";
 import { cleanImage } from "./images";
-import { DAY, type MapInfo } from "../model/map";
+import { DAY, type MapInfo, type Stroke } from "../model/map";
 import type { Campaign } from "../model/types";
 import { sample } from "../model/sample";
 
@@ -118,4 +118,28 @@ test("maps delete themselves after a day unless kept longer", async () => {
   store.sweep();
   expect(existsSync(`${dir}/${week.id}`)).toBe(false);
   expect(((await (await call(dm, "GET", "/api/campaigns/camp/maps"))!.json()) as MapInfo[]).map((m) => m.name)).toEqual(["World"]);
+});
+
+test("everyone who sees a map draws on it and clears only their own lines", async () => {
+  const m = (await (await call(dm, "POST", "/api/campaigns/camp/maps?name=Board&keep=forever", png(100, 50)))!.json()) as MapInfo;
+  const line = (id: string, extra: Record<string, unknown> = {}) =>
+    JSON.stringify({ id, color: "#e11d48", width: 4, points: [1, 2, 30, 40], ...extra });
+  expect((await call(pat, "POST", `/api/maps/${m.id}/strokes`, line("p1")))!.status).toBe(404);
+  await call(dm, "PATCH", `/api/maps/${m.id}`, JSON.stringify({ shared: true }));
+  await call(dm, "POST", `/api/maps/${m.id}/strokes`, line("d1"));
+  await call(pat, "POST", `/api/maps/${m.id}/strokes`, line("p1", { by: "dm", points: [-5, 2, 9999, 40] }));
+  const all = (await (await call(pat, "GET", `/api/maps/${m.id}/strokes`))!.json()) as Stroke[];
+  expect(all.map((s) => [s.id, s.by])).toEqual([
+    ["d1", "dm"],
+    ["p1", "pat"],
+  ]);
+  expect(all[1]!.points).toEqual([0, 2, 100, 40]);
+  expect((await call(pat, "POST", `/api/maps/${m.id}/strokes`, line("bad", { color: "url(#x)" })))!.status).toBe(400);
+  expect((await call(pat, "POST", `/api/maps/${m.id}/strokes`, line("bad", { points: [1, "<script>"] })))!.status).toBe(400);
+  expect((await call(pat, "DELETE", `/api/maps/${m.id}/strokes/d1`))!.status).toBe(403);
+  expect((await call(pat, "DELETE", `/api/maps/${m.id}/strokes?who=all`))!.status).toBe(403);
+  const left = (await (await call(pat, "DELETE", `/api/maps/${m.id}/strokes`))!.json()) as Stroke[];
+  expect(left.map((s) => s.id)).toEqual(["d1"]);
+  await call(pat, "POST", `/api/maps/${m.id}/strokes`, line("p2"));
+  expect(await (await call(dm, "DELETE", `/api/maps/${m.id}/strokes?who=all`))!.json()).toEqual([]);
 });

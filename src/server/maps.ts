@@ -2,7 +2,7 @@ import type { Database } from "bun:sqlite";
 import { mkdirSync, rmSync } from "node:fs";
 import type { Campaign, Character } from "../model/types";
 import { inCampaign, isDm, type User } from "../model/perm";
-import { MAP_MAX_BYTES, expiryFor, mapName, type Keep, type MapInfo } from "../model/map";
+import { MAP_MAX_BYTES, MAX_STROKES, cleanStroke, expiryFor, mapName, type Keep, type MapInfo, type Stroke } from "../model/map";
 import { cleanImage } from "./images";
 import { err } from "./http";
 
@@ -22,11 +22,26 @@ export function mapStore(db: Database, dir: string, look: Lookup, now = () => Da
   const put = db.query("insert or replace into maps (id, campaign_id, expires_at, body) values ($id, $cid, $exp, $body)");
   const remove = db.query("delete from maps where id = ?");
   const expired = db.query<{ body: string }, [number]>("select body from maps where expires_at is not null and expires_at <= ?");
+  db.exec("create table if not exists map_strokes (map_id text primary key, body text not null)");
+  const getStrokes = db.query<{ body: string }, [string]>("select body from map_strokes where map_id = ?");
+  const putStrokes = db.query("insert or replace into map_strokes (map_id, body) values ($id, $body)");
+  const dropStrokes = db.query("delete from map_strokes where map_id = ?");
+  const strokesOf = (id: string) => {
+    const row = getStrokes.get(id);
+    return row ? (JSON.parse(row.body) as Stroke[]) : [];
+  };
+  const setStrokes = (m: MapInfo, strokes: Stroke[]) => {
+    if (strokes.length) putStrokes.run({ id: m.id, body: JSON.stringify(strokes) });
+    else dropStrokes.run(m.id);
+    look.changed(m.campaignId);
+    return Response.json(strokes);
+  };
 
   const fileOf = (id: string) => `${dir}/${id}`;
   const save = (m: MapInfo) => put.run({ id: m.id, cid: m.campaignId, exp: m.expiresAt, body: JSON.stringify(m) });
   const drop = (m: MapInfo) => {
     remove.run(m.id);
+    dropStrokes.run(m.id);
     rmSync(fileOf(m.id), { force: true });
     look.changed(m.campaignId);
   };
@@ -68,6 +83,30 @@ export function mapStore(db: Database, dir: string, look: Lookup, now = () => Da
     return Response.json(m);
   }
 
+  async function strokes(req: Request, m: MapInfo, u: User, dm: boolean, sid?: string) {
+    const all = strokesOf(m.id);
+    if (req.method === "GET" && !sid) return Response.json(all);
+    if (req.method === "POST" && !sid) {
+      if (all.length >= MAX_STROKES) return err("This map is full. Clear some drawings first.", 409);
+      const s = cleanStroke(await req.json().catch(() => null), m, u.id);
+      if (!s) return err("This is not a drawing.", 400);
+      return setStrokes(m, [...all.filter((x) => x.id !== s.id), s]);
+    }
+    if (req.method !== "DELETE") return null;
+    if (sid) {
+      const s = all.find((x) => x.id === sid);
+      if (!s) return Response.json(all);
+      if (s.by !== u.id && !dm) return err("You can only remove your own drawings.", 403);
+      return setStrokes(
+        m,
+        all.filter((x) => x !== s),
+      );
+    }
+    const everyone = new URL(req.url).searchParams.get("who") === "all";
+    if (everyone && !dm) return err("Only the DM can clear every drawing.", 403);
+    return setStrokes(m, everyone ? [] : all.filter((x) => x.by !== u.id));
+  }
+
   return {
     sweep,
     async route(req: Request, path: string, u: User): Promise<Response | null> {
@@ -83,12 +122,16 @@ export function mapStore(db: Database, dir: string, look: Lookup, now = () => Da
         const seen = isDm(u, camp) ? all : all.filter((m) => m.shared);
         return Response.json(seen.sort((a, b) => b.createdAt - a.createdAt));
       }
-      const one = path.match(/^\/api\/maps\/([\w-]+)(\/image)?$/);
+      const one = path.match(/^\/api\/maps\/([\w-]+)(\/image|\/strokes(?:\/([\w-]+))?)?$/);
       if (!one) return null;
       const m = load(one[1]!);
       const camp = m && look.campaign(m.campaignId);
       if (!m || !camp || !inCampaign(u, camp, look.characters())) return err("This map is gone.", 404);
       const dm = isDm(u, camp);
+      if (one[2]?.startsWith("/strokes")) {
+        if (!dm && !m.shared) return err("This map is gone.", 404);
+        return strokes(req, m, u, dm, one[3]);
+      }
       if (one[2]) {
         if (req.method !== "GET") return null;
         if (!dm && !m.shared) return err("This map is gone.", 404);
