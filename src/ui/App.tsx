@@ -132,6 +132,15 @@ function CharacterSheet({ c }: { c: Character }) {
     setTab(t);
   };
 
+  const pickTab = (t: Tab) => {
+    const r = mainRef.current?.getBoundingClientRect();
+    const seen = r ? Math.min(r.bottom, window.innerHeight) - Math.max(r.top, 0) : window.innerHeight;
+    switchTab(t);
+    if (seen >= window.innerHeight * 0.2) return;
+    const behavior = matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth";
+    requestAnimationFrame(() => mainRef.current?.scrollIntoView({ behavior, block: "start" }));
+  };
+
   const index = useMemo(() => buildIndex(c, s, (id) => s.spells.some((sp) => sp.id === id && isReady(sp, s, c))), [c, s]);
   const [flash, setFlash] = useState<{ key: string; label: string; n: number } | null>(null);
   const find = (e: Entry) => {
@@ -234,13 +243,13 @@ function CharacterSheet({ c }: { c: Character }) {
             <Inspiration s={s} send={send} />
             <SavesSkills c={c} parts="skills" />
           </aside>
-          <main ref={mainRef} className="min-w-0" style={hold ? { minHeight: hold } : undefined}>
+          <main ref={mainRef} className="min-w-0 scroll-mt-3" style={hold ? { minHeight: hold } : undefined}>
             <nav
               data-tour="tabs"
               className="sticky top-0 z-30 -mx-4 mb-3 hidden border-b border-line bg-bg/90 px-4 backdrop-blur lg:mx-0 lg:flex lg:px-0"
             >
               {TABS.filter((t) => !("mobileOnly" in t)).map((t) => (
-                <TabButton key={t.id} active={tab === t.id} onClick={() => switchTab(t.id)}>
+                <TabButton key={t.id} active={tab === t.id} onClick={() => pickTab(t.id)}>
                   {t.label}
                 </TabButton>
               ))}
@@ -257,7 +266,7 @@ function CharacterSheet({ c }: { c: Character }) {
               key={t.id}
               data-tour={`sheet-tab-${t.id}`}
               type="button"
-              onClick={() => switchTab(t.id)}
+              onClick={() => pickTab(t.id)}
               className={`flex-1 py-3 text-xs font-medium ${tab === t.id ? "text-fg" : "text-faint"}`}
             >
               {t.label}
