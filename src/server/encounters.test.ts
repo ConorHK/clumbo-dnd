@@ -163,3 +163,19 @@ test("monster actions show dice, not averages", () => {
     "Melee Attack Roll: +4, reach 5 ft. Hit: 1d6 + 2 Slashing damage, plus 1d4 Slashing damage if the attack roll had Advantage.",
   );
 });
+
+test("allies show apart from enemies, in the order and never as loot", async () => {
+  const [guide] = enemiesFrom({ ...orc, name: "Guide" }, 1, []);
+  const ally = { ...guide!, ally: true, hp: 0, loot: [{ id: "i9", name: "Map", qty: 1 }] };
+  const base: Encounter = { ...enc, enemies: [a!, ally], order: [{ id: ally.id, kind: "enemy", name: "Guide", init: 12 }] };
+  const view = playerView(base, []);
+  expect(view.enemies.map((v) => v.name)).toEqual(["Orc 1"]);
+  expect(view.allies).toEqual([{ id: ally.id, name: "Guide", status: "Defeated", defeated: true, conditions: [] }]);
+  expect(view.order).toMatchObject([{ name: "Guide", enemy: false, ally: true }]);
+  expect(playerView({ ...base, enemies: [a!, { ...ally, hidden: true }] }, []).allies).toEqual([]);
+
+  const cur = (await list(dm)).encounters[0] as unknown as Encounter;
+  await call(dm, "PUT", "/api/encounters/e1", { ...cur, state: "open", enemies: [...cur.enemies, ally] });
+  expect((await act(pat, { kind: "loot", charId: "ranger", enemyId: ally.id, itemId: "i9" }))!.status).toBe(409);
+  expect((await act(pat, { kind: "mark", charId: "ranger", enemyId: ally.id }))!.status).toBe(404);
+});

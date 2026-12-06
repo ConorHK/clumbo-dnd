@@ -17,6 +17,7 @@ export interface Enemy {
   notes?: string;
   shown?: Shown;
   hidden?: boolean;
+  ally?: boolean;
   loot: Item[];
   gold: number;
 }
@@ -81,6 +82,7 @@ export interface SlotView {
   name: string;
   init: number;
   enemy: boolean;
+  ally?: boolean;
   defeated: boolean;
 }
 
@@ -89,6 +91,7 @@ export interface EncounterView {
   campaignId: string;
   name: string;
   enemies: EnemyView[];
+  allies: EnemyView[];
   order: SlotView[];
   turn?: string;
 }
@@ -111,7 +114,7 @@ export function orderView(e: Encounter, dm: boolean): SlotView[] {
     if (s.kind === "char") return [{ id: s.id, name: s.name, init: s.init, enemy: false, defeated: false }];
     const x = e.enemies.find((y) => y.id === s.id);
     if (!x || (x.hidden && !dm)) return [];
-    return [{ id: s.id, name: x.name, init: s.init, enemy: true, defeated: x.hp <= 0 }];
+    return [{ id: s.id, name: x.name, init: s.init, enemy: !x.ally, ...(x.ally ? { ally: true } : {}), defeated: x.hp <= 0 }];
   });
 }
 
@@ -146,7 +149,7 @@ const weaknessesOf = (m: MonsterData): Weaknesses => ({
 
 export function playerView(e: Encounter, myChars: string[]): EncounterView {
   const enemies = e.enemies
-    .filter((x) => !x.hidden)
+    .filter((x) => !x.hidden && !x.ally)
     .map((x): EnemyView => {
       const status = statusOf(x.hp, x.stats.hp);
       const defeated = status === "Defeated";
@@ -164,9 +167,17 @@ export function playerView(e: Encounter, myChars: string[]): EncounterView {
       }
       return v;
     });
+  const allies = e.enemies
+    .filter((x) => !x.hidden && x.ally)
+    .map((x): EnemyView => {
+      const status = statusOf(x.hp, x.stats.hp);
+      const v: EnemyView = { id: x.id, name: x.name, status, defeated: status === "Defeated", conditions: x.conditions };
+      if (x.description) v.description = x.description;
+      return v;
+    });
   const order = orderView(e, false);
   const turn = order.some((s) => s.id === e.turn) ? e.turn : undefined;
-  return { id: e.id, campaignId: e.campaignId, name: e.name, enemies, order, ...(turn ? { turn } : {}) };
+  return { id: e.id, campaignId: e.campaignId, name: e.name, enemies, allies, order, ...(turn ? { turn } : {}) };
 }
 
 export function enemiesFrom(m: MonsterData, count: number, taken: string[]): Enemy[] {

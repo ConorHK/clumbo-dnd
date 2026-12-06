@@ -50,12 +50,12 @@ export function encounterStore(db: Database, look: Lookup, audit: Audit = () => 
       e.order = placeSlot(e.order ?? [], { id: ch.id, kind: "char", name: ch.name, init: a.init });
     } else if (a.kind === "mark") {
       const r = revealerOf(ch);
-      const enemy = e.enemies.find((x) => x.id === a.enemyId && !x.hidden);
+      const enemy = e.enemies.find((x) => x.id === a.enemyId && !x.hidden && !x.ally);
       if (!r) return err(`${ch.name} has no feature that reveals this.`, 403);
       if (!enemy) return err("That enemy is gone.", 404);
       e.marks = [...e.marks.filter((m) => m.charId !== ch.id), { charId: ch.id, enemyId: enemy.id, feature: r.feature }];
     } else {
-      const enemy = e.enemies.find((x) => x.id === a.enemyId && !x.hidden);
+      const enemy = e.enemies.find((x) => x.id === a.enemyId && !x.hidden && !x.ally);
       if (!enemy || enemy.hp > 0) return err("Defeat this enemy before looting it.", 409);
       if (a.gold) {
         if (!enemy.gold) return err("Someone already took the gold.", 409);
@@ -155,6 +155,7 @@ export function encounterChange(before: Encounter | null, after: Encounter): { a
     if (gained.length) parts.push(`${x.name} is ${gained.join(", ")}`);
     if (lost.length) parts.push(`${x.name} is no longer ${lost.join(", ")}`);
     if (!!old.hidden !== !!x.hidden) parts.push(`${x.name} is ${x.hidden ? "hidden" : "shown"}`);
+    if (!!old.ally !== !!x.ally) parts.push(`${x.name} is ${x.ally ? "an ally" : "an enemy"}`);
   }
   if (before.turn !== after.turn) {
     const slot = after.order?.find((o) => o.id === after.turn);

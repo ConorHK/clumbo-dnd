@@ -68,7 +68,9 @@ function OrderRow({
           : "Up next"
         : s.enemy
           ? "Enemy"
-          : "Party";
+          : s.ally
+            ? "Ally"
+            : "Party";
   const body = (
     <>
       {!onPick && <Die value={s.init} className={`size-9 ${s.enemy ? "text-danger" : "text-accent"}`} />}
@@ -189,7 +191,7 @@ export function DmInitiative({ enc, campaign, save }: { enc: Encounter; campaign
               value={s.init}
               hint="0"
               label={`${s.name} initiative`}
-              onSet={(init) => place({ id: s.id, kind: s.enemy ? "enemy" : "char", name: s.name, init })}
+              onSet={(init) => place({ id: s.id, kind: s.enemy || s.ally ? "enemy" : "char", name: s.name, init })}
             />
             <Btn variant="ghost" className="h-7 w-7 px-0" title={`Move ${s.name} up`} disabled={i === 0} onClick={() => move(s.id, -1)}>
               <Chevron up />
@@ -217,7 +219,7 @@ export function DmInitiative({ enc, campaign, save }: { enc: Encounter; campaign
             <h4 className="flex-1 text-[11px] font-medium uppercase tracking-wider text-muted">Not in the order</h4>
             {waitingEnemies.length > 0 && (
               <Btn variant="ghost" className="h-7 text-accent" onClick={rollAll}>
-                Roll for enemies
+                {waitingEnemies.some((x) => x.ally) ? "Roll for allies and enemies" : "Roll for enemies"}
               </Btn>
             )}
           </header>

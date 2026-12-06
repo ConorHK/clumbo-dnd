@@ -144,6 +144,16 @@ function TurnPanel({
       <div className="mb-4">
         <PlayerInitiative c={c} view={view} />
       </div>
+      {view.allies.length > 0 && (
+        <section className="mb-4 border border-line">
+          <h4 className="border-b border-line px-3 py-1.5 text-[11px] font-medium uppercase tracking-wider text-muted">Allies</h4>
+          <div className="divide-y divide-line">
+            {view.allies.map((x) => (
+              <EnemyCard key={x.id} e={x} />
+            ))}
+          </div>
+        </section>
+      )}
       {!helper ? (
         <Enemies c={c} view={view} campaignId={campaignId} concentration={s.concentration} />
       ) : (

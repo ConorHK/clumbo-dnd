@@ -107,7 +107,7 @@ export function EncounterPage({ campaignId, id }: { campaignId: string; id: stri
   const { list } = useEncounters(campaignId);
   const server = list?.dm ? list.encounters.find((e) => e.id === id) : undefined;
   const { enc, save } = useEditable(server);
-  const [adding, setAdding] = useState(false);
+  const [adding, setAdding] = useState<"enemy" | "ally" | null>(null);
   const [preview, setPreview] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const toast = useToast();
@@ -177,48 +177,62 @@ export function EncounterPage({ campaignId, id }: { campaignId: string; id: stri
       {campaign.members.length > 0 && <PartyLookup campaign={campaign} />}
       <DmInitiative enc={enc} campaign={campaign} save={save} />
 
-      <Card
-        title="Enemies"
-        tour="enemies"
-        right={
-          <Btn variant="ghost" className="h-7 text-accent" onClick={() => setAdding(true)}>
-            Add enemies
+      {(["enemy", "ally"] as const).map((side) => {
+        const rows = enc.enemies.filter((x) => !!x.ally === (side === "ally"));
+        if (side === "ally" && !rows.length) return null;
+        return (
+          <Card
+            key={side}
+            title={side === "ally" ? "Allies" : "Enemies"}
+            tour={side === "ally" ? "allies" : "enemies"}
+            right={
+              <Btn variant="ghost" className="h-7 text-accent" onClick={() => setAdding(side)}>
+                {side === "ally" ? "Add allies" : "Add enemies"}
+              </Btn>
+            }
+          >
+            <div className="divide-y divide-line">
+              {rows.length === 0 && <p className="px-3 py-2.5 text-[13px] text-muted">Empty</p>}
+              {rows.map((x) => (
+                <EnemyRow
+                  key={x.id}
+                  e={x}
+                  campaignId={campaignId}
+                  onChange={(change) => setEnemy(x.id, change)}
+                  onCopy={() =>
+                    save((e) => {
+                      const [copy] = enemiesFrom(
+                        x.stats,
+                        1,
+                        e.enemies.map((y) => y.name),
+                      );
+                      return {
+                        ...e,
+                        enemies: [...e.enemies, { ...x, id: copy!.id, name: copy!.name, hp: x.stats.hp, conditions: [], loot: [], gold: 0 }],
+                      };
+                    })
+                  }
+                  onRemove={() =>
+                    save((e) => ({
+                      ...e,
+                      enemies: e.enemies.filter((y) => y.id !== x.id),
+                      order: e.order?.filter((s) => s.id !== x.id),
+                      turn: e.turn === x.id ? undefined : e.turn,
+                    }))
+                  }
+                />
+              ))}
+            </div>
+          </Card>
+        );
+      })}
+      {!enc.enemies.some((x) => x.ally) && (
+        <div className="-mt-2 flex justify-end">
+          <Btn variant="ghost" className="h-7 text-accent" onClick={() => setAdding("ally")}>
+            Add allies to the party
           </Btn>
-        }
-      >
-        <div className="divide-y divide-line">
-          {enc.enemies.length === 0 && <p className="px-3 py-2.5 text-[13px] text-muted">Empty</p>}
-          {enc.enemies.map((x) => (
-            <EnemyRow
-              key={x.id}
-              e={x}
-              campaignId={campaignId}
-              onChange={(change) => setEnemy(x.id, change)}
-              onCopy={() =>
-                save((e) => {
-                  const [copy] = enemiesFrom(
-                    x.stats,
-                    1,
-                    e.enemies.map((y) => y.name),
-                  );
-                  return {
-                    ...e,
-                    enemies: [...e.enemies, { ...x, id: copy!.id, name: copy!.name, hp: x.stats.hp, conditions: [], loot: [], gold: 0 }],
-                  };
-                })
-              }
-              onRemove={() =>
-                save((e) => ({
-                  ...e,
-                  enemies: e.enemies.filter((y) => y.id !== x.id),
-                  order: e.order?.filter((s) => s.id !== x.id),
-                  turn: e.turn === x.id ? undefined : e.turn,
-                }))
-              }
-            />
-          ))}
         </div>
-      </Card>
+      )}
 
       <Card title="Players see" tour="players-see">
         <div className="divide-y divide-line">
@@ -239,8 +253,10 @@ export function EncounterPage({ campaignId, id }: { campaignId: string; id: stri
       {adding && (
         <MonsterPicker
           campaign={campaign}
-          onClose={() => setAdding(false)}
+          ally={adding === "ally"}
+          onClose={() => setAdding(null)}
           onAdd={(m, count) => {
+            const ally = adding === "ally";
             save((e) => ({
               ...e,
               enemies: [
@@ -249,10 +265,11 @@ export function EncounterPage({ campaignId, id }: { campaignId: string; id: stri
                   m,
                   count,
                   e.enemies.map((x) => x.name),
-                ),
+                ).map((x) => (ally ? { ...x, ally } : x)),
               ],
             }));
-            toast({ text: count === 1 ? `Added ${m.name || "an enemy"}` : `Added ${m.name} x${count}` });
+            const who = m.name || (ally ? "an ally" : "an enemy");
+            toast({ text: count === 1 ? `Added ${who}` : `Added ${m.name} x${count}` });
           }}
         />
       )}
@@ -262,11 +279,18 @@ export function EncounterPage({ campaignId, id }: { campaignId: string; id: stri
             <OrderList view={playerView(enc, [])} />
           </div>
           <div className="divide-y divide-line border border-line">
-            {enc.enemies.every((x) => x.hidden) && <p className="px-3 py-2.5 text-[13px] text-muted">Empty</p>}
+            {playerView(enc, []).enemies.length === 0 && <p className="px-3 py-2.5 text-[13px] text-muted">Empty</p>}
             {playerView(enc, []).enemies.map((v) => (
               <EnemyCard key={v.id} e={v} />
             ))}
           </div>
+          {playerView(enc, []).allies.length > 0 && (
+            <div className="mt-3 divide-y divide-line border border-line">
+              {playerView(enc, []).allies.map((v) => (
+                <EnemyCard key={v.id} e={v} />
+              ))}
+            </div>
+          )}
           <div className="mt-4 flex justify-end">
             <Btn variant="accent" onClick={() => setPreview(false)}>
               Close
@@ -359,7 +383,7 @@ function EnemyRow({
 
           <div className="-mx-2.5">
             <ShowRow
-              label="Players see this enemy"
+              label={e.ally ? "Players see this ally" : "Players see this enemy"}
               hint="Turn off to hide it until it appears"
               on={!e.hidden}
               onChange={(on) => onChange((x) => ({ ...x, hidden: !on }))}
@@ -390,46 +414,48 @@ function EnemyRow({
             </select>
           </div>
 
-          <section>
-            <header className="flex items-center justify-between border-b border-line py-1">
-              <h4 className="text-[11px] font-medium uppercase tracking-wider text-muted">Loot</h4>
-              <Btn variant="ghost" className="h-7 text-accent" onClick={() => setLooting(true)}>
-                Add item
-              </Btn>
-            </header>
-            <div className="divide-y divide-line">
-              {e.loot.map((i) => (
-                <div key={i.id} className="flex items-center gap-2 py-1.5">
-                  <span className="min-w-0 flex-1">
-                    <ItemName i={i} />
-                  </span>
-                  <Btn
-                    variant="ghost"
-                    className="h-7 w-7 px-0 text-faint"
-                    title={`Remove ${i.name}`}
-                    onClick={() => onChange((x) => ({ ...x, loot: x.loot.filter((y) => y.id !== i.id) }))}
-                  >
-                    x
-                  </Btn>
-                </div>
-              ))}
-              <label className="flex items-center gap-2 py-1.5 text-[13px]">
-                <span className="flex-1 text-muted">Gold pieces</span>
-                <input
-                  key={e.gold}
-                  inputMode="numeric"
-                  defaultValue={e.gold || ""}
-                  placeholder="0"
-                  onBlur={(ev) => {
-                    const g = Number(ev.target.value.replace(/\D/g, "")) || 0;
-                    if (g !== e.gold) onChange((x) => ({ ...x, gold: g }));
-                  }}
-                  className={`${fieldInput} w-20 tabular-nums`}
-                />
-              </label>
-            </div>
-          </section>
-          {e.loot.length > 0 && <p className="-mt-2 text-[11px] text-faint">Players can take loot once the enemy is defeated.</p>}
+          {!e.ally && (
+            <section>
+              <header className="flex items-center justify-between border-b border-line py-1">
+                <h4 className="text-[11px] font-medium uppercase tracking-wider text-muted">Loot</h4>
+                <Btn variant="ghost" className="h-7 text-accent" onClick={() => setLooting(true)}>
+                  Add item
+                </Btn>
+              </header>
+              <div className="divide-y divide-line">
+                {e.loot.map((i) => (
+                  <div key={i.id} className="flex items-center gap-2 py-1.5">
+                    <span className="min-w-0 flex-1">
+                      <ItemName i={i} />
+                    </span>
+                    <Btn
+                      variant="ghost"
+                      className="h-7 w-7 px-0 text-faint"
+                      title={`Remove ${i.name}`}
+                      onClick={() => onChange((x) => ({ ...x, loot: x.loot.filter((y) => y.id !== i.id) }))}
+                    >
+                      x
+                    </Btn>
+                  </div>
+                ))}
+                <label className="flex items-center gap-2 py-1.5 text-[13px]">
+                  <span className="flex-1 text-muted">Gold pieces</span>
+                  <input
+                    key={e.gold}
+                    inputMode="numeric"
+                    defaultValue={e.gold || ""}
+                    placeholder="0"
+                    onBlur={(ev) => {
+                      const g = Number(ev.target.value.replace(/\D/g, "")) || 0;
+                      if (g !== e.gold) onChange((x) => ({ ...x, gold: g }));
+                    }}
+                    className={`${fieldInput} w-20 tabular-nums`}
+                  />
+                </label>
+              </div>
+            </section>
+          )}
+          {!e.ally && e.loot.length > 0 && <p className="-mt-2 text-[11px] text-faint">Players can take loot once the enemy is defeated.</p>}
 
           {e.notes && <p className="whitespace-pre-line border-l-2 border-line pl-2 text-[12px] text-muted">{e.notes}</p>}
           <StatBlock name={e.name} m={e.stats} />

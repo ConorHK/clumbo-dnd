@@ -92,4 +92,4 @@ The first account to sign in becomes admin. Characters have an `owner`, campaign
 
 ## Encounters
 
-DMs build encounters on the DM dashboard. Encounters live in the server `encounters` table (`src/server/encounters.ts`), outside the sync log: players only ever get `playerView` from `src/model/encounter.ts`, which never includes stats, hit points or hidden enemies. Players write through `POST /api/encounters/:id/act` (loot, Hunter's Lore); DM saves carry the copy's `updatedAt` and get a 409 with the newer copy when a player changed it meanwhile.
+DMs build encounters on the DM dashboard. NPC allies are enemies with `ally` set: players see their name, health and conditions, never stats or loot. Encounters live in the server `encounters` table (`src/server/encounters.ts`), outside the sync log: players only ever get `playerView` from `src/model/encounter.ts`, which never includes stats, hit points or hidden enemies. Players write through `POST /api/encounters/:id/act` (loot, Hunter's Lore); DM saves carry the copy's `updatedAt` and get a 409 with the newer copy when a player changed it meanwhile.

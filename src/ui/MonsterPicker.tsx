@@ -11,10 +11,12 @@ export function MonsterPicker({
   campaign,
   onAdd,
   onClose,
+  ally,
 }: {
   campaign: Campaign;
   onAdd: (m: MonsterData, count: number) => void;
   onClose: () => void;
+  ally?: boolean;
 }) {
   const monsters = useMonsters(campaign.packs);
   const [q, setQ] = useState("");
@@ -25,11 +27,11 @@ export function MonsterPicker({
     return (monsters ?? []).filter((m) => words.every((w) => `${m.name} ${m.type}`.toLowerCase().includes(w))).slice(0, 40);
   }, [monsters, q]);
   return (
-    <Sheet open wide onClose={onClose} title="Add enemies">
+    <Sheet open wide onClose={onClose} title={ally ? "Add allies" : "Add enemies"}>
       <div data-tour="monster-search" className="flex gap-2">
         <input
           autoFocus
-          placeholder="Search, like goblin or undead"
+          placeholder={ally ? "Search, like guard or priest" : "Search, like goblin or undead"}
           value={q}
           onChange={(e) => setQ(e.target.value)}
           className={`${fieldInput} flex-1`}
@@ -65,7 +67,9 @@ export function MonsterPicker({
         ))}
       </div>
       <div className="mt-3 flex justify-between gap-2">
-        <Btn onClick={() => onAdd({ ...blankMonster(), name: q.trim() || "Enemy" }, n)}>Add a custom enemy</Btn>
+        <Btn onClick={() => onAdd({ ...blankMonster(), name: q.trim() || (ally ? "Ally" : "Enemy") }, n)}>
+          {ally ? "Add a custom ally" : "Add a custom enemy"}
+        </Btn>
         <Btn variant="accent" onClick={onClose}>
           Done
         </Btn>
