@@ -6,6 +6,7 @@ import { scheduleSync } from "../model/sync";
 import { ABILITIES, SKILLS, mod, sign } from "../model/rules";
 import { Btn, Sheet, chipBtn } from "./kit";
 import { useToast } from "./toast";
+import { useCampaignPacks } from "./packs";
 
 export function EditButton({ c }: { c: Character }) {
   const [open, setOpen] = useState(false);
@@ -47,6 +48,7 @@ function EditSheet({ c, onClose }: { c: Character; onClose: () => void }) {
   const toast = useToast();
   const [d, setD] = useState<Character>(c);
   const set = (patch: Partial<Character>) => setD((x) => ({ ...x, ...patch }));
+  const classes = (useCampaignPacks(c.id) ?? []).flatMap((p) => p.classes ?? []);
 
   const rank = (s: Skill): Rank => (d.skillExpertise.includes(s) ? "expert" : d.skillProfs.includes(s) ? "prof" : "none");
   const cycle = (s: Skill) => {
@@ -81,13 +83,17 @@ function EditSheet({ c, onClose }: { c: Character; onClose: () => void }) {
               <input value={d.background ?? ""} onChange={(e) => set({ background: e.target.value || undefined })} className={field} />
             </Field>
             <Field label="Class">
-              <input value={d.className} onChange={(e) => set({ className: e.target.value })} className={field} />
+              <input list="class-names" value={d.className} onChange={(e) => set({ className: e.target.value })} className={field} />
+              <datalist id="class-names">
+                {classes.map((x) => (
+                  <option key={x.id} value={x.name} />
+                ))}
+              </datalist>
             </Field>
             <Field label="Subclass">
               <input value={d.subclass ?? ""} onChange={(e) => set({ subclass: e.target.value || undefined })} className={field} />
             </Field>
           </div>
-          <p className="text-[11px] text-faint">Level up uses the class name to find its rules, so keep it matching a class like Ranger.</p>
         </Section>
 
         <Section title="Ability scores">

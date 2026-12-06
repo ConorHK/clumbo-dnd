@@ -45,7 +45,7 @@ const STEPS: Step[] = [
     target: "page",
     overview: true,
     title: "Your home page",
-    text: "Your campaigns and characters, all in one place.",
+    text: "Your campaigns and characters are listed here.",
   },
   {
     chapter: RUN,
@@ -64,7 +64,7 @@ const STEPS: Step[] = [
     target: "page",
     overview: true,
     title: "The DM dashboard",
-    text: "Everything you need to run the table.",
+    text: "Run fights, track the party and share maps here.",
   },
   {
     chapter: RUN,
@@ -159,7 +159,7 @@ const STEPS: Step[] = [
     target: "page",
     overview: true,
     title: "Your home page",
-    text: "Your campaigns and characters, all in one place.",
+    text: "Your campaigns and characters are listed here.",
   },
   {
     chapter: PLAY,
@@ -177,7 +177,7 @@ const STEPS: Step[] = [
     target: "page",
     overview: true,
     title: "Your character sheet",
-    text: "Everything about your character, on one page.",
+    text: "Your stats, health, attacks and spells.",
   },
   { chapter: PLAY, when: player, at: sheet, target: "search", title: "Find anything", text: "Search any stat, spell or item." },
   { chapter: PLAY, when: player, at: sheet, target: "hp", title: "Your health", text: "Track damage and healing here." },

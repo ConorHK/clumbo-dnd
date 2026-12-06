@@ -20,7 +20,7 @@ export function SignIn() {
               <p className="text-[13px] text-muted">Sign in to open your characters.</p>
               <a
                 href={signInUrl()}
-                className="inline-flex h-9 items-center justify-center bg-accent px-4 text-[14px] font-medium text-white hover:brightness-110"
+                className="inline-flex h-9 items-center justify-center bg-accent px-4 text-[14px] font-medium text-on-accent hover:brightness-110"
               >
                 Sign in
               </a>
@@ -40,7 +40,7 @@ export function SignIn() {
               <button
                 type="submit"
                 disabled={!name.trim()}
-                className="h-9 bg-accent px-4 text-[14px] font-medium text-white hover:brightness-110 disabled:opacity-40"
+                className="h-9 bg-accent px-4 text-[14px] font-medium text-on-accent hover:brightness-110 disabled:opacity-40"
               >
                 Sign in
               </button>

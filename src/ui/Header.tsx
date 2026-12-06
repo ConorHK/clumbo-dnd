@@ -1,4 +1,4 @@
-import { useRef, useState, useSyncExternalStore, type ReactNode } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { syncStore } from "../model/sync";
 import { SettingsButton } from "./Display";
 import { useAppRolls } from "./dicePref";
@@ -168,14 +168,23 @@ function Portrait({ c, s, send }: { c: Character; s: SheetState; send: Send }) {
 }
 
 const syncLook = {
-  synced: { dot: "bg-ok", label: "Synced" },
   syncing: { dot: "bg-warn animate-pulse", label: "Syncing" },
   offline: { dot: "bg-danger", label: "Offline, saved on device" },
   signedOut: { dot: "bg-danger", label: "Signed out, saved on device" },
 };
 
+const SLOW_SYNC_MS = 1500;
+
 function SyncDot() {
   const status = useSyncExternalStore(syncStore.subscribe, syncStore.get);
+  const [slow, setSlow] = useState(false);
+  useEffect(() => {
+    setSlow(false);
+    if (status !== "syncing") return;
+    const t = setTimeout(() => setSlow(true), SLOW_SYNC_MS);
+    return () => clearTimeout(t);
+  }, [status]);
+  if (status === "synced" || (status === "syncing" && !slow)) return null;
   const look = syncLook[status];
   return (
     <div className="mt-1 flex items-center gap-1.5 text-[11px] text-faint">

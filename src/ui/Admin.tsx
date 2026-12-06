@@ -58,7 +58,7 @@ export function Admin() {
       </a>
       <h1 className="text-xl font-semibold tracking-tight">Admin</h1>
 
-      <Card title="Players" right={<span className="text-[11px] text-faint">Emails are visible to admins only</span>}>
+      <Card title="Players">
         <div className="divide-y divide-line">
           {accounts === null && <p className="px-3 py-2.5 text-[13px] text-muted">Loading players...</p>}
           {players.map((p) => (

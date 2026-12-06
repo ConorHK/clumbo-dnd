@@ -221,7 +221,7 @@ function SpellPicker({
               key={l}
               type="button"
               onClick={() => setLevel(l)}
-              className={`rounded-full px-2.5 py-1 text-[12px] font-medium ${level === l ? "bg-accent text-white" : "bg-raised text-muted"}`}
+              className={`rounded-full px-2.5 py-1 text-[12px] font-medium ${level === l ? "bg-accent text-on-accent" : "bg-raised text-muted"}`}
             >
               {l === "all" ? "All" : l === 0 ? "Cantrips" : `Level ${l}`}
             </button>

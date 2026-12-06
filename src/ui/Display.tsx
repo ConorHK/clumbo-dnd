@@ -24,7 +24,7 @@ function Choices<T extends string | number>({
           aria-pressed={value === o.value}
           onClick={() => onChange(o.value)}
           className={`flex-1 border-l border-line px-2 py-1.5 text-[13px] first:border-l-0 ${
-            value === o.value ? "bg-accent font-medium text-white" : "hover:bg-raised"
+            value === o.value ? "bg-accent font-medium text-on-accent" : "hover:bg-raised"
           }`}
         >
           {o.label}
@@ -34,11 +34,11 @@ function Choices<T extends string | number>({
   );
 }
 
-function Setting({ title, hint, children }: { title: string; hint: string; children: ReactNode }) {
+function Setting({ title, hint, children }: { title: string; hint?: string; children: ReactNode }) {
   return (
     <section className="flex flex-col gap-1.5 border-b border-line pb-4 last:border-b-0 last:pb-0">
       <h4 className="text-[13px] font-semibold">{title}</h4>
-      <p className="text-[12px] text-muted">{hint}</p>
+      {hint && <p className="text-[12px] text-muted">{hint}</p>}
       {children}
     </section>
   );
@@ -69,7 +69,7 @@ function SettingsPanel({ onClose }: { onClose: () => void }) {
             onChange={(v) => setAppRolls(v === "app")}
           />
         </Setting>
-        <Setting title="Text size" hint="Make all text and buttons bigger.">
+        <Setting title="Text size">
           <Choices
             label="Text size"
             value={size}

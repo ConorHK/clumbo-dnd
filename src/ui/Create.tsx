@@ -35,7 +35,7 @@ export function Create({ campaignId }: { campaignId?: string }) {
   const classes = packs.flatMap((p) => p.classes ?? []);
   const species = packs.flatMap((p) => p.species ?? []);
   const backgrounds = packs.flatMap((p) => p.backgrounds ?? []);
-  if (!classes.length) return <Page narrow>The loaded rules have no classes yet.</Page>;
+  if (!classes.length) return <Page narrow>No classes found.</Page>;
 
   const cls = classes.find((c) => c.id === d.classId);
   const sp = species.find((s) => s.id === d.speciesId);
@@ -76,7 +76,7 @@ export function Create({ campaignId }: { campaignId?: string }) {
             type="button"
             onClick={() => (i <= step || done.slice(0, i).every(Boolean)) && setStep(i)}
             className={`rounded-full px-2.5 py-1 text-[12px] font-medium ${
-              i === step ? "bg-accent text-white" : done[i] ? "bg-ok/12 text-ok" : "bg-raised text-faint"
+              i === step ? "bg-accent text-on-accent" : done[i] ? "bg-ok/12 text-ok" : "bg-raised text-faint"
             }`}
           >
             {i + 1}. {s}

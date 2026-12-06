@@ -357,17 +357,14 @@ function EnemyRow({
             </Btn>
           </div>
 
-          <section className="border border-line bg-panel">
-            <h4 className="border-b border-line px-2.5 py-1.5 text-[11px] font-medium uppercase tracking-wider text-muted">Players see</h4>
-            <div className="divide-y divide-line">
-              <ShowRow
-                label="This enemy"
-                hint="Turn off to hide it until it appears"
-                on={!e.hidden}
-                onChange={(on) => onChange((x) => ({ ...x, hidden: !on }))}
-              />
-            </div>
-          </section>
+          <div className="-mx-2.5">
+            <ShowRow
+              label="Players see this enemy"
+              hint="Turn off to hide it until it appears"
+              on={!e.hidden}
+              onChange={(on) => onChange((x) => ({ ...x, hidden: !on }))}
+            />
+          </div>
 
           <div className="flex flex-wrap items-center gap-1">
             {e.conditions.map((cnd) => (
@@ -393,8 +390,8 @@ function EnemyRow({
             </select>
           </div>
 
-          <section className="border border-line bg-panel">
-            <header className="flex items-center justify-between border-b border-line px-2.5 py-1">
+          <section>
+            <header className="flex items-center justify-between border-b border-line py-1">
               <h4 className="text-[11px] font-medium uppercase tracking-wider text-muted">Loot</h4>
               <Btn variant="ghost" className="h-7 text-accent" onClick={() => setLooting(true)}>
                 Add item
@@ -402,7 +399,7 @@ function EnemyRow({
             </header>
             <div className="divide-y divide-line">
               {e.loot.map((i) => (
-                <div key={i.id} className="flex items-center gap-2 px-2.5 py-1.5">
+                <div key={i.id} className="flex items-center gap-2 py-1.5">
                   <span className="min-w-0 flex-1">
                     <ItemName i={i} />
                   </span>
@@ -416,7 +413,7 @@ function EnemyRow({
                   </Btn>
                 </div>
               ))}
-              <label className="flex items-center gap-2 px-2.5 py-1.5 text-[13px]">
+              <label className="flex items-center gap-2 py-1.5 text-[13px]">
                 <span className="flex-1 text-muted">Gold pieces</span>
                 <input
                   key={e.gold}

@@ -56,7 +56,7 @@ export const chipBtn = "whitespace-nowrap border border-line bg-raised px-2 py-0
 const variants = {
   ghost: "text-muted hover:bg-raised hover:text-fg",
   solid: "bg-raised text-fg border border-line hover:border-faint",
-  accent: "bg-accent text-white hover:brightness-110",
+  accent: "bg-accent text-on-accent hover:brightness-110",
   danger: "bg-danger/15 text-danger hover:bg-danger/25",
   ok: "bg-ok/15 text-ok hover:bg-ok/25",
 };

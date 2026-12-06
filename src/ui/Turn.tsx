@@ -8,7 +8,7 @@ import { attacksPerAction } from "../model/rules";
 import { speedOf } from "../model/effects";
 import { playerView, revealerOf, type EncounterView, type EnemyView } from "../model/encounter";
 import type { Send } from "./App";
-import { Badge, Btn, Sheet, Switch } from "./kit";
+import { Btn, Sheet, Switch } from "./kit";
 import { setTurnHelper, useTurnHelper } from "./turnPref";
 import { useToast } from "./toast";
 import { BONUS_ACTION, featuresUsing, isAction, isBonus, isReaction, itemsUsing } from "../model/actions";
@@ -74,7 +74,7 @@ function Step({ n, title, children }: { n: number; title: string; children: Reac
   return (
     <section className="flex flex-col gap-2">
       <h4 className="flex items-center gap-2 text-[13px] font-semibold">
-        <span className="flex size-5 items-center justify-center rounded-full bg-accent text-[11px] text-white">{n}</span>
+        <span className="flex size-5 items-center justify-center rounded-full bg-accent text-[11px] text-on-accent">{n}</span>
         {title}
       </h4>
       <div className="flex flex-col gap-2 pl-7">{children}</div>
@@ -337,14 +337,14 @@ function Enemies({ c, view, campaignId, concentration }: { c: Character; view: E
             </div>
           )}
           {e.defeated && (e.loot?.length || e.gold) ? (
-            <div className="mt-1 divide-y divide-line border border-line">
+            <div className="mt-1 divide-y divide-line border-t border-line">
               {e.gold ? <LootRow name={`${e.gold} gold pieces`} busy={busy} onMe={() => take(e, "me")} onGroup={() => take(e, "group")} /> : null}
               {e.loot?.map((i) => (
                 <LootRow key={i.id} name={i.name} busy={busy} onMe={() => take(e, "me", i.id)} onGroup={() => take(e, "group", i.id)} />
               ))}
             </div>
           ) : e.defeated ? (
-            <Badge>Nothing to loot</Badge>
+            <p className="text-[12px] text-faint">Nothing to loot</p>
           ) : null}
         </EnemyCard>
       ))}
@@ -354,7 +354,7 @@ function Enemies({ c, view, campaignId, concentration }: { c: Character; view: E
 
 function LootRow({ name, busy, onMe, onGroup }: { name: string; busy: boolean; onMe: () => void; onGroup: () => void }) {
   return (
-    <div className="flex items-center gap-2 px-2.5 py-1.5">
+    <div className="flex items-center gap-2 py-1.5">
       <span className="min-w-0 flex-1 truncate text-[13px]">{name}</span>
       <Btn className="h-7" disabled={busy} onClick={onMe}>
         Take

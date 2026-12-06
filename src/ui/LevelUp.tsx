@@ -165,7 +165,7 @@ function LevelUpSheet({ c, packs, cls, onClose }: { c: Character; packs: Content
                   </span>
                 </label>
               ))}
-              {subclasses.length === 0 && <p className="text-[13px] text-muted">No subclasses in the loaded rules.</p>}
+              {subclasses.length === 0 && <p className="text-[13px] text-muted">No subclasses for this class.</p>}
             </div>
           </Section>
         )}

@@ -8,10 +8,11 @@
   --color-fg: #f7f8f8;
   --color-muted: #8a8f98;
   --color-faint: #5c6068;
-  --color-accent: #7170ff;
+  --color-accent: #d6a64a;
+  --color-on-accent: #14110a;
   --color-danger: #eb5757;
   --color-ok: #4cb782;
-  --color-warn: #f2c94c;
+  --color-warn: #f2994a;
   --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
 }
 
@@ -29,10 +30,11 @@ html {
   --color-fg: #1b1c1f;
   --color-muted: #5f636b;
   --color-faint: #8d9199;
-  --color-accent: #5e6ad2;
+  --color-accent: #8a6514;
+  --color-on-accent: #ffffff;
   --color-danger: #d43d3d;
   --color-ok: #2a9461;
-  --color-warn: #b7860b;
+  --color-warn: #c25e12;
 }
 
 @media (prefers-color-scheme: light) {
@@ -45,10 +47,11 @@ html {
     --color-fg: #1b1c1f;
     --color-muted: #5f636b;
     --color-faint: #8d9199;
-    --color-accent: #5e6ad2;
+    --color-accent: #8a6514;
+    --color-on-accent: #ffffff;
     --color-danger: #d43d3d;
     --color-ok: #2a9461;
-    --color-warn: #b7860b;
+    --color-warn: #c25e12;
   }
 }
 
