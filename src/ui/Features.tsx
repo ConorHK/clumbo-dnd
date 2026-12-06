@@ -19,6 +19,12 @@ function sourceText(c: Character, source: string) {
   return `Source: ${source}.`;
 }
 
+export function isTrait(c: Character, f: Feature) {
+  const race = c.race.trim().toLowerCase();
+  const source = f.source.trim().toLowerCase();
+  return !!race && !!source && (race === source || race.endsWith(` ${source}`) || source.endsWith(` ${race}`));
+}
+
 function TipButton({ title, text, className, children }: { title: string; text: string; className: string; children: string }) {
   const tip = useTip();
   return (
@@ -33,9 +39,45 @@ function TipButton({ title, text, className, children }: { title: string; text: 
   );
 }
 
+type Row = { f: Feature; i: number; ch: Choices | null; trait: boolean };
+
+function FeatureCard({
+  title,
+  c,
+  rows,
+  editable,
+  onSet,
+}: {
+  title: "Features" | "Traits";
+  c: Character;
+  rows: Row[];
+  editable: boolean;
+  onSet: (i: number, picks: string[]) => void;
+}) {
+  if (!rows.length) return null;
+  return (
+    <Card title={<Term k={title} />}>
+      <div className="divide-y divide-line">
+        {rows.map(({ f, i, ch }) => (
+          <div key={`${f.name}-${i}`} data-find={`feature:${f.name}`} className="px-3 py-2.5">
+            <div className="flex items-baseline justify-between gap-2">
+              <span className="text-[13px] font-medium">{f.name}</span>
+              <TipButton title={f.source} text={sourceText(c, f.source)} className="shrink-0 text-[11px] text-faint">
+                {f.source}
+              </TipButton>
+            </div>
+            <FeatureBody c={c} feature={f} ch={ch} editable={editable} onSet={(picks) => onSet(i, picks)} />
+          </div>
+        ))}
+      </div>
+    </Card>
+  );
+}
+
 export function Features({ c, s, send, editable }: { c: Character; s: SheetState; send: Send; editable: boolean }) {
   const { features, choices, set } = useFeatures(c);
   const resources = resourcesOf(c);
+  const rows = features.map((f, i) => ({ f, i, ch: choices[i] ?? null, trait: isTrait(c, f) }));
   return (
     <div className="flex flex-col gap-4">
       {resources.length > 0 && (
@@ -69,21 +111,8 @@ export function Features({ c, s, send, editable }: { c: Character; s: SheetState
           </div>
         </Card>
       )}
-      <Card title={<Term k="Features">Features and traits</Term>}>
-        <div className="divide-y divide-line">
-          {features.map((f, i) => (
-            <div key={`${f.name}-${i}`} data-find={`feature:${f.name}`} className="px-3 py-2.5">
-              <div className="flex items-baseline justify-between gap-2">
-                <span className="text-[13px] font-medium">{f.name}</span>
-                <TipButton title={f.source} text={sourceText(c, f.source)} className="shrink-0 text-[11px] text-faint">
-                  {f.source}
-                </TipButton>
-              </div>
-              <FeatureBody c={c} feature={f} ch={choices[i] ?? null} editable={editable} onSet={(picks) => set(i, picks)} />
-            </div>
-          ))}
-        </div>
-      </Card>
+      <FeatureCard title="Features" c={c} rows={rows.filter((r) => !r.trait)} editable={editable} onSet={set} />
+      <FeatureCard title="Traits" c={c} rows={rows.filter((r) => r.trait)} editable={editable} onSet={set} />
       <Card title={<Term k="Proficiencies" />}>
         <div className="divide-y divide-line">
           {c.proficiencies.map((p) => (
