@@ -1,18 +1,18 @@
 @import "tailwindcss";
 
 @theme {
-  --color-bg: #08090a;
-  --color-panel: #101113;
-  --color-raised: #17181b;
-  --color-line: #23252a;
-  --color-fg: #f7f8f8;
-  --color-muted: #8a8f98;
-  --color-faint: #5c6068;
-  --color-accent: #d6a64a;
-  --color-on-accent: #14110a;
-  --color-danger: #eb5757;
-  --color-ok: #4cb782;
-  --color-warn: #f2994a;
+  --color-bg: #1c1c1c;
+  --color-panel: #222222;
+  --color-raised: #262626;
+  --color-line: #3a3a3a;
+  --color-fg: #dfdfaf;
+  --color-muted: #878787;
+  --color-faint: #626262;
+  --color-accent: #87afaf;
+  --color-on-accent: #1c1c1c;
+  --color-danger: #c26565;
+  --color-ok: #9a9a62;
+  --color-warn: #fed975;
   --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
 }
 
@@ -23,35 +23,35 @@ html {
 
 :root[data-theme="light"] {
   color-scheme: light;
-  --color-bg: #f7f7f8;
-  --color-panel: #ffffff;
-  --color-raised: #f0f0f2;
-  --color-line: #e2e3e6;
-  --color-fg: #1b1c1f;
-  --color-muted: #5f636b;
-  --color-faint: #8d9199;
-  --color-accent: #8a6514;
-  --color-on-accent: #ffffff;
-  --color-danger: #d43d3d;
-  --color-ok: #2a9461;
-  --color-warn: #c25e12;
+  --color-bg: #f2f1e8;
+  --color-panel: #fbfaf3;
+  --color-raised: #e9e7da;
+  --color-line: #d8d5c2;
+  --color-fg: #1c1c1c;
+  --color-muted: #5f5f5f;
+  --color-faint: #878787;
+  --color-accent: #4c7a7a;
+  --color-on-accent: #fbfaf3;
+  --color-danger: #9a4747;
+  --color-ok: #65653d;
+  --color-warn: #9a7414;
 }
 
 @media (prefers-color-scheme: light) {
   :root:not([data-theme="dark"]) {
     color-scheme: light;
-    --color-bg: #f7f7f8;
-    --color-panel: #ffffff;
-    --color-raised: #f0f0f2;
-    --color-line: #e2e3e6;
-    --color-fg: #1b1c1f;
-    --color-muted: #5f636b;
-    --color-faint: #8d9199;
-    --color-accent: #8a6514;
-    --color-on-accent: #ffffff;
-    --color-danger: #d43d3d;
-    --color-ok: #2a9461;
-    --color-warn: #c25e12;
+    --color-bg: #f2f1e8;
+    --color-panel: #fbfaf3;
+    --color-raised: #e9e7da;
+    --color-line: #d8d5c2;
+    --color-fg: #1c1c1c;
+    --color-muted: #5f5f5f;
+    --color-faint: #878787;
+    --color-accent: #4c7a7a;
+    --color-on-accent: #fbfaf3;
+    --color-danger: #9a4747;
+    --color-ok: #65653d;
+    --color-warn: #9a7414;
   }
 }
 
