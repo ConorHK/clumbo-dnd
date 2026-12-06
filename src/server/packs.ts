@@ -2,6 +2,7 @@ import type { Database } from "bun:sqlite";
 import type { ContentPack, PackInfo } from "../model/content";
 import type { User } from "../model/perm";
 import { err } from "./http";
+import type { Audit } from "./audit";
 
 const LISTS = ["spells", "classes", "subclasses", "features", "species", "backgrounds", "feats", "monsters", "items"] as const;
 const MAX_BYTES = 20_000_000;
@@ -35,7 +36,7 @@ export function dedupe(pack: ContentPack, others: ContentPack[]) {
   return skipped;
 }
 
-export function packStore(db: Database, builtIn: () => Promise<ContentPack[]> = async () => []) {
+export function packStore(db: Database, builtIn: () => Promise<ContentPack[]> = async () => [], audit: Audit = () => {}) {
   db.exec("create table if not exists packs (id text primary key, body text not null, info text not null, uploaded_by text not null)");
   const list = db.query<{ info: string }, []>("select info from packs order by id");
   const get = db.query<{ body: string; uploaded_by: string }, [string]>("select body, uploaded_by from packs where id = ?");
@@ -99,6 +100,7 @@ export function packStore(db: Database, builtIn: () => Promise<ContentPack[]> = 
         const uploadedBy = cur?.uploaded_by ?? user.id;
         const info: PackInfo = { id: pack.id, name: pack.name, attribution: pack.attribution, counts, uploadedBy };
         put.run({ id: pack.id, body: JSON.stringify(pack), info: JSON.stringify(info), by: uploadedBy });
+        audit(user, { action: cur ? "Replaced expansion" : "Uploaded expansion", target: pack.name });
         return Response.json({ ...info, skipped });
       }
       const m = path.match(/^\/api\/packs\/([a-z0-9-]+)$/);
@@ -109,6 +111,7 @@ export function packStore(db: Database, builtIn: () => Promise<ContentPack[]> = 
       if (req.method === "DELETE") {
         if (cur.uploaded_by !== user.id && !user.admin) return err("Only an admin or the uploader can delete it.", 403);
         remove.run(m[1]!);
+        audit(user, { action: "Deleted expansion", target: (JSON.parse(cur.body) as ContentPack).name });
         return Response.json({ ok: true });
       }
       return null;

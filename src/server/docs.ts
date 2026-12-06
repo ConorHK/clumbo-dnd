@@ -1,6 +1,8 @@
 import type { Database } from "bun:sqlite";
 import type { Campaign, Character, LibraryItem, SyncRequest, SyncResponse } from "../model/types";
 import { canEditCharacter, canEditLibrary, canEditParty, canSetOwner, isDm, joinedMembers, visibleTo, type User } from "../model/perm";
+import { describe } from "../model/reduce";
+import type { Audit } from "./audit";
 
 type Row = { body: string };
 type Rejected = NonNullable<SyncResponse["rejected"]>;
@@ -8,7 +10,12 @@ type Rejected = NonNullable<SyncResponse["rejected"]>;
 const parse = <T>(row: Row | null) => (row ? (JSON.parse(row.body) as T) : null);
 const parseAll = <T>(rows: Row[]) => rows.map((r) => JSON.parse(r.body) as T);
 
-export function docStore(db: Database, changed: (cursor: number) => void) {
+export function docStore(
+  db: Database,
+  changed: (cursor: number) => void,
+  audit: Audit = () => {},
+  userName: (id: string) => string | undefined = () => undefined,
+) {
   db.exec(`
     create table if not exists characters (id text primary key, body text not null, seq integer not null);
     create table if not exists library (id text primary key, body text not null, seq integer not null);
@@ -25,6 +32,8 @@ export function docStore(db: Database, changed: (cursor: number) => void) {
     create table if not exists meta (k text primary key, v integer not null);
     insert or ignore into meta values ('seq', 0);
   `);
+  const eventCols = db.query<{ name: string }, []>("select name from pragma_table_info('events')").all();
+  if (!eventCols.some((c) => c.name === "by")) db.exec("alter table events add column by text");
 
   const bump = db.query<{ v: number }, []>("update meta set v = v + 1 where k = 'seq' returning v");
   const head = db.query<{ v: number }, []>("select v from meta where k = 'seq'");
@@ -36,7 +45,7 @@ export function docStore(db: Database, changed: (cursor: number) => void) {
      where coalesce(json_extract(excluded.body, '$.rev'), 0) > coalesce(json_extract(characters.body, '$.rev'), 0)`,
   );
   const putEvent = db.query(`
-    insert into events (id, char_id, ts, ev, deleted, seq) values ($id, $charId, $ts, $ev, $deleted, $seq)
+    insert into events (id, char_id, ts, ev, deleted, seq, by) values ($id, $charId, $ts, $ev, $deleted, $seq, $by)
     on conflict(id) do update set deleted = excluded.deleted, seq = excluded.seq
     where events.deleted < excluded.deleted
   `);
@@ -74,7 +83,14 @@ export function docStore(db: Database, changed: (cursor: number) => void) {
     for (const l of items) {
       const cur = libraryItem(l.id);
       if (!canEditLibrary(u, l, camps) || (cur && !canEditLibrary(u, cur, camps))) deny(l.id);
-      else n += putLibrary.run({ id: l.id, body: JSON.stringify(l), seq: nextSeq() }).changes;
+      else if (putLibrary.run({ id: l.id, body: JSON.stringify(l), seq: nextSeq() }).changes) {
+        n++;
+        audit(u, {
+          action: l.deleted ? "Deleted library item" : cur ? "Edited library item" : "Added library item",
+          target: l.name,
+          campaignId: l.campaignId,
+        });
+      }
     }
     return n;
   }
@@ -92,9 +108,13 @@ export function docStore(db: Database, changed: (cursor: number) => void) {
   function writeCharacters(u: User, chars: Character[], camps: Campaign[], deny: (id: string) => void) {
     let n = 0;
     for (const c of chars) {
+      const before = character(c.id);
       const body = characterToSave(u, c, camps);
       if (!body) deny(c.id);
-      else n += putChar.run({ id: c.id, body: JSON.stringify(body), seq: nextSeq() }).changes;
+      else if (putChar.run({ id: c.id, body: JSON.stringify(body), seq: nextSeq() }).changes) {
+        n++;
+        audit(u, { ...characterChange(before, body), target: body.name, campaignId: campOf(c.id, camps) });
+      }
     }
     return n;
   }
@@ -111,11 +131,55 @@ export function docStore(db: Database, changed: (cursor: number) => void) {
   function writeCampaigns(u: User, camps: Campaign[], deny: (id: string) => void) {
     let n = 0;
     for (const c of camps) {
+      const before = campaign(c.id);
       const body = campaignToSave(u, c);
       if (!body) deny(c.id);
-      else n += putCampaign.run({ id: c.id, body: JSON.stringify(body), seq: nextSeq() }).changes;
+      else if (putCampaign.run({ id: c.id, body: JSON.stringify(body), seq: nextSeq() }).changes) {
+        n++;
+        audit(u, { ...campaignChange(before, body), target: body.name, campaignId: body.id });
+      }
     }
     return n;
+  }
+
+  const campOf = (charId: string, camps: Campaign[]) => camps.find((x) => !x.deleted && x.members.includes(charId))?.id ?? null;
+  const nameOf = (id: string) => character(id)?.name ?? "Unknown character";
+
+  function characterChange(before: Character | null, after: Character): { action: string; detail?: string } {
+    if (!before) return { action: "Created character" };
+    if (after.deleted && !before.deleted) return { action: "Deleted character" };
+    if (!after.deleted && before.deleted) return { action: "Restored character" };
+    if (after.owner !== before.owner)
+      return { action: "Changed character owner", detail: after.owner ? `Player is now ${userName(after.owner) ?? after.owner}` : "No player" };
+    if (after.level !== before.level) return { action: "Levelled up", detail: `Level ${before.level} to ${after.level}` };
+    return { action: "Edited character" };
+  }
+
+  function campaignChange(before: Campaign | null, after: Campaign): { action: string; detail?: string } {
+    if (!before) return { action: "Created campaign" };
+    if (after.deleted && !before.deleted) return { action: "Deleted campaign" };
+    const added = after.members.filter((m) => !before.members.includes(m)).map(nameOf);
+    const removed = before.members.filter((m) => !after.members.includes(m)).map(nameOf);
+    if (added.length || removed.length) {
+      const detail = [added.length && `Added ${added.join(", ")}`, removed.length && `Removed ${removed.join(", ")}`].filter(Boolean).join(". ");
+      return { action: "Changed the party", detail };
+    }
+    return { action: "Edited campaign" };
+  }
+
+  function eventEntry(e: SyncRequest["events"][number], camps: Campaign[]) {
+    const ch = character(e.charId);
+    const camp = ch ? null : campaign(e.charId);
+    let text: string = e.ev.t;
+    try {
+      text = ch ? describe(ch, e.ev) : describe({ spells: [], resources: [], features: [] } as unknown as Character, e.ev);
+    } catch {}
+    return {
+      action: e.deleted ? "Undid" : ch ? "Changed sheet" : "Changed group inventory",
+      target: ch?.name ?? camp?.name ?? e.charId,
+      detail: text,
+      campaignId: ch ? campOf(ch.id, camps) : (camp?.id ?? null),
+    };
   }
 
   function canLog(u: User, ownerId: string, camps: Campaign[]) {
@@ -133,14 +197,19 @@ export function docStore(db: Database, changed: (cursor: number) => void) {
     for (const e of events) {
       if (!canLog(u, e.charId, camps)) deny(e.id);
       else {
-        n += putEvent.run({
+        const done = putEvent.run({
           id: e.id,
           charId: e.charId,
           ts: e.ts,
           ev: JSON.stringify(e.ev),
           deleted: e.deleted ? 1 : 0,
           seq: nextSeq(),
+          by: u.id,
         }).changes;
+        if (done) {
+          n++;
+          audit(u, eventEntry(e, camps));
+        }
       }
     }
     return n;

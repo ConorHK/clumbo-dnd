@@ -5,11 +5,13 @@ import { inCampaign, isDm, type User } from "../model/perm";
 import { MAP_MAX_BYTES, MAX_STROKES, cleanStroke, expiryFor, mapName, type Keep, type MapInfo, type Stroke } from "../model/map";
 import { cleanImage } from "./images";
 import { err } from "./http";
+import type { Audit } from "./audit";
 
 interface Lookup {
   campaign: (id: string) => Campaign | null;
   characters: () => Character[];
   changed: (campaignId: string) => void;
+  audit?: Audit;
 }
 
 const SWEEP_MS = 3_600_000;
@@ -38,6 +40,8 @@ export function mapStore(db: Database, dir: string, look: Lookup, now = () => Da
   };
 
   const fileOf = (id: string) => `${dir}/${id}`;
+  const audit = (u: User, m: MapInfo, action: string, detail?: string) =>
+    look.audit?.(u, { action, target: m.name, detail, campaignId: m.campaignId });
   const save = (m: MapInfo) => put.run({ id: m.id, cid: m.campaignId, exp: m.expiresAt, body: JSON.stringify(m) });
   const drop = (m: MapInfo) => {
     remove.run(m.id);
@@ -56,7 +60,7 @@ export function mapStore(db: Database, dir: string, look: Lookup, now = () => Da
   const timer = setInterval(sweep, SWEEP_MS);
   timer.unref?.();
 
-  async function upload(req: Request, camp: Campaign, url: URL) {
+  async function upload(req: Request, camp: Campaign, url: URL, u: User) {
     const declared = Number(req.headers.get("content-length") ?? 0);
     if (declared > MAP_MAX_BYTES) return err("Pick a map under 50 MB.", 413);
     const bytes = new Uint8Array(await req.arrayBuffer());
@@ -80,6 +84,7 @@ export function mapStore(db: Database, dir: string, look: Lookup, now = () => Da
     await Bun.write(fileOf(m.id), img.data);
     save(m);
     look.changed(camp.id);
+    audit(u, m, "Uploaded map", m.expiresAt === null ? "Kept forever" : undefined);
     return Response.json(m);
   }
 
@@ -90,6 +95,7 @@ export function mapStore(db: Database, dir: string, look: Lookup, now = () => Da
       if (all.length >= MAX_STROKES) return err("This map is full. Clear some drawings first.", 409);
       const s = cleanStroke(await req.json().catch(() => null), m, u.id);
       if (!s) return err("This is not a drawing.", 400);
+      audit(u, m, "Drew on map");
       return setStrokes(m, [...all.filter((x) => x.id !== s.id), s]);
     }
     if (req.method !== "DELETE") return null;
@@ -97,6 +103,7 @@ export function mapStore(db: Database, dir: string, look: Lookup, now = () => Da
       const s = all.find((x) => x.id === sid);
       if (!s) return Response.json(all);
       if (s.by !== u.id && !dm) return err("You can only remove your own drawings.", 403);
+      audit(u, m, "Removed a line");
       return setStrokes(
         m,
         all.filter((x) => x !== s),
@@ -104,6 +111,7 @@ export function mapStore(db: Database, dir: string, look: Lookup, now = () => Da
     }
     const everyone = new URL(req.url).searchParams.get("who") === "all";
     if (everyone && !dm) return err("Only the DM can clear every drawing.", 403);
+    audit(u, m, everyone ? "Cleared every drawing" : "Cleared their drawings");
     return setStrokes(m, everyone ? [] : all.filter((x) => x.by !== u.id));
   }
 
@@ -115,7 +123,7 @@ export function mapStore(db: Database, dir: string, look: Lookup, now = () => Da
       if (list) {
         const camp = look.campaign(decodeURIComponent(list[1]!));
         if (!camp || !inCampaign(u, camp, look.characters())) return err("You are not in this campaign.", 403);
-        if (req.method === "POST") return isDm(u, camp) ? upload(req, camp, url) : err("Only the DM can add maps.", 403);
+        if (req.method === "POST") return isDm(u, camp) ? upload(req, camp, url, u) : err("Only the DM can add maps.", 403);
         if (req.method !== "GET") return null;
         sweep();
         const all = byCampaign.all(camp.id).map((r) => JSON.parse(r.body) as MapInfo);
@@ -155,10 +163,17 @@ export function mapStore(db: Database, dir: string, look: Lookup, now = () => Da
         if (typeof body.keep === "string") next.expiresAt = expiryFor(body.keep as Keep, now());
         save(next);
         look.changed(m.campaignId);
+        const parts = [
+          next.name !== m.name && `Renamed from ${m.name}`,
+          next.shared !== m.shared && (next.shared ? "Shared with players" : "Hidden from players"),
+          next.expiresAt !== m.expiresAt && (next.expiresAt === null ? "Kept forever" : "Changed how long it is kept"),
+        ].filter(Boolean);
+        if (parts.length) audit(u, next, "Changed map", parts.join(". "));
         return Response.json(next);
       }
       if (req.method === "DELETE") {
         drop(m);
+        audit(u, m, "Deleted map");
         return Response.json({ ok: true });
       }
       return null;

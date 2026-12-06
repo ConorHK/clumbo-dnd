@@ -2,6 +2,7 @@ import type { Database } from "bun:sqlite";
 import type { Campaign, Character } from "../model/types";
 import { inCampaign, type User } from "../model/perm";
 import { err } from "./http";
+import type { Audit } from "./audit";
 
 interface Lookup {
   campaign: (id: string) => Campaign | null;
@@ -10,7 +11,7 @@ interface Lookup {
 
 const MAX_BYTES = 1_000_000;
 
-export function soundStore(db: Database, look: Lookup) {
+export function soundStore(db: Database, look: Lookup, audit: Audit = () => {}) {
   db.exec("create table if not exists campaign_sounds (campaign_id text primary key, type text not null, data blob not null)");
   const get = db.query<{ type: string; data: Uint8Array }, [string]>("select type, data from campaign_sounds where campaign_id = ?");
   const put = db.query("insert or replace into campaign_sounds (campaign_id, type, data) values ($id, $type, $data)");
@@ -36,10 +37,12 @@ export function soundStore(db: Database, look: Lookup) {
         if (!data.length) return err("Choose an audio file.", 400);
         if (data.length > MAX_BYTES) return err("Pick a sound under 1 MB.", 413);
         put.run({ id: key, type, data });
+        audit(u, { action: "Changed spell sound", target: m[2] ?? "Default sound", campaignId: camp.id });
         return Response.json({ ok: true });
       }
       if (req.method === "DELETE") {
         remove.run(key);
+        audit(u, { action: "Removed spell sound", target: m[2] ?? "Default sound", campaignId: camp.id });
         return Response.json({ ok: true });
       }
       return null;

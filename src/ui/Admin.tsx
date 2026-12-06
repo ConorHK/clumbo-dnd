@@ -9,6 +9,7 @@ import { Badge, Btn, Card, Page } from "./kit";
 import { href } from "./route";
 import { useToast } from "./toast";
 import { SpellEffects } from "./SpellEffects";
+import { ActivityCard } from "./Activity";
 
 interface Account {
   id: string;
@@ -71,6 +72,8 @@ export function Admin() {
           ))}
         </div>
       </Card>
+
+      <ActivityCard campaigns={campaigns} players={players} />
 
       <Card title="Campaigns">
         <div className="divide-y divide-line">

@@ -9,6 +9,7 @@ import { packStore } from "./src/server/packs";
 import { encounterStore } from "./src/server/encounters";
 import { soundStore } from "./src/server/sounds";
 import { mapStore } from "./src/server/maps";
+import { auditStore } from "./src/server/audit";
 import { err } from "./src/server/http";
 import type { ContentPack } from "./src/model/content";
 
@@ -77,12 +78,13 @@ const builtInPacks = () =>
     return out;
   })());
 
-const auth = createAuth(db, authConfigFromEnv());
-const docs = docStore(db, (cursor) => broadcast(`data: ${cursor}\n\n`));
-const packs = packStore(db, builtInPacks);
-const sounds = soundStore(db, docs);
-const encounters = encounterStore(db, { ...docs, changed: (id) => broadcast(`event: encounter\ndata: ${id}\n\n`) });
-const maps = mapStore(db, `${dataDir}/maps`, { ...docs, changed: (id) => broadcast(`event: maps\ndata: ${id}\n\n`) });
+const audit = auditStore(db);
+const auth = createAuth(db, authConfigFromEnv(), audit.log);
+const docs = docStore(db, (cursor) => broadcast(`data: ${cursor}\n\n`), audit.log, auth.nameOf);
+const packs = packStore(db, builtInPacks, audit.log);
+const sounds = soundStore(db, docs, audit.log);
+const encounters = encounterStore(db, { ...docs, changed: (id) => broadcast(`event: encounter\ndata: ${id}\n\n`) }, audit.log);
+const maps = mapStore(db, `${dataDir}/maps`, { ...docs, changed: (id) => broadcast(`event: maps\ndata: ${id}\n\n`), audit: audit.log });
 if (auth.mode === "none") console.warn("No sign-in configured: set OIDC_ISSUER and OIDC_CLIENT_ID, or AUTH_DEV=1 for local use.");
 
 async function api(req: Request, path: string, server: Server<undefined>) {
@@ -91,6 +93,8 @@ async function api(req: Request, path: string, server: Server<undefined>) {
   const user = auth.userOf(req);
   if (!user) return err("Sign in first.", 401);
   if (path === "/api/import/pdf" && req.method === "POST") return importRoute(req);
+  const audited = audit.route(req, path, user);
+  if (audited) return audited;
   if (path.startsWith("/api/packs")) {
     const dmAnywhere = user.admin || docs.campaigns().some((c) => !c.deleted && c.dm === user.id);
     const res = await packs.route(req, path, user, dmAnywhere);

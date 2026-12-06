@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import * as oidc from "openid-client";
 import type { User } from "../model/perm";
 import { err } from "./http";
+import type { Audit } from "./audit";
 
 const COOKIE = "clumbo_session";
 const YEAR = 60 * 60 * 24 * 365;
@@ -29,7 +30,7 @@ export function authConfigFromEnv(): AuthConfig {
 
 const token = () => Buffer.from(crypto.getRandomValues(new Uint8Array(32))).toString("base64url");
 
-export function createAuth(db: Database, cfg: AuthConfig) {
+export function createAuth(db: Database, cfg: AuthConfig, audit: Audit = () => {}) {
   db.exec(`
     create table if not exists users (
       id text primary key,
@@ -83,6 +84,8 @@ export function createAuth(db: Database, cfg: AuthConfig) {
     "delete from logins where state = ? returning verifier, return_to, created",
   );
   const listUsers = db.query<{ id: string; name: string }, []>("select id, name from users order by name");
+  const userName = db.query<{ name: string; admin: number }, [string]>("select name, admin from users where id = ?");
+  const nameOf = (id: string) => userName.get(id)?.name;
 
   const origin = (req: Request) => cfg.publicUrl ?? new URL(req.url).origin;
   const secure = (req: Request) => origin(req).startsWith("https://");
@@ -115,6 +118,8 @@ export function createAuth(db: Database, cfg: AuthConfig) {
   function startSession(req: Request, userId: string, location: string) {
     const t = token();
     insertSession.run({ token: t, userId, created: Date.now() });
+    const row = userName.get(userId);
+    if (row) audit({ id: userId, name: row.name, admin: !!row.admin }, { action: "Signed in", target: row.name });
     const cookie = `${COOKIE}=${t}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${YEAR}${secure(req) ? "; Secure" : ""}`;
     return new Response(null, { status: 302, headers: { location, "set-cookie": cookie } });
   }
@@ -200,12 +205,17 @@ export function createAuth(db: Database, cfg: AuthConfig) {
       if (req.method === "POST") {
         const body = (await req.json()) as { id: string; name?: string; admin?: boolean };
         const name = body.name?.trim().slice(0, 40);
-        if (name) setName.run({ id: body.id, name });
+        const was = nameOf(body.id) ?? body.id;
+        if (name && name !== was) {
+          setName.run({ id: body.id, name });
+          audit(me, { action: "Renamed user", target: name, detail: `Was ${was}` });
+        }
         if (body.admin !== undefined) {
           if (!body.admin && countAdmins.get()!.n <= 1 && adminList.all().find((u) => u.id === body.id)?.admin) {
             return err("Keep at least one admin.", 409);
           }
           setAdmin.run({ id: body.id, admin: body.admin ? 1 : 0 });
+          audit(me, { action: body.admin ? "Made admin" : "Removed admin", target: nameOf(body.id) ?? body.id });
         }
         return Response.json({ ok: true });
       }
@@ -213,5 +223,5 @@ export function createAuth(db: Database, cfg: AuthConfig) {
     return null;
   }
 
-  return { mode, userOf, route };
+  return { mode, userOf, route, nameOf };
 }

@@ -3,6 +3,7 @@ import type { Campaign, Character, Item } from "../model/types";
 import { inCampaign, isDm, type User } from "../model/perm";
 import { placeSlot, playerView, revealerOf, validInit, type Act, type Encounter } from "../model/encounter";
 import { err } from "./http";
+import type { Audit } from "./audit";
 
 interface Lookup {
   campaign: (id: string) => Campaign | null;
@@ -13,7 +14,7 @@ interface Lookup {
 
 const MAX_BYTES = 2_000_000;
 
-export function encounterStore(db: Database, look: Lookup) {
+export function encounterStore(db: Database, look: Lookup, audit: Audit = () => {}) {
   db.exec("create table if not exists encounters (id text primary key, campaign_id text not null, body text not null)");
   const byCampaign = db.query<{ body: string }, [string]>("select body from encounters where campaign_id = ?");
   const get = db.query<{ body: string }, [string]>("select body from encounters where id = ?");
@@ -42,6 +43,7 @@ export function encounterStore(db: Database, look: Lookup) {
       return err("Pick one of your characters in this campaign.", 403);
     }
     const out: { item?: Item; gold?: number } = {};
+    const enemyName = (id: string) => e.enemies.find((x) => x.id === id)?.name ?? "an enemy";
     if (a.kind === "unmark") e.marks = e.marks.filter((m) => m.charId !== ch.id);
     else if (a.kind === "init") {
       if (!validInit(a.init)) return err("Enter a whole number for initiative.", 400);
@@ -67,6 +69,15 @@ export function encounterStore(db: Database, look: Lookup) {
       }
     }
     save(e);
+    const entry =
+      a.kind === "init"
+        ? { action: "Set initiative", detail: `${ch.name}: ${a.init}` }
+        : a.kind === "mark"
+          ? { action: "Revealed weaknesses", detail: `${ch.name} on ${enemyName(a.enemyId)}` }
+          : a.kind === "unmark"
+            ? { action: "Stopped revealing", detail: ch.name }
+            : { action: "Looted", detail: `${ch.name} took ${out.item?.name ?? `${out.gold} gold`} from ${enemyName(a.enemyId)}` };
+    audit(u, { ...entry, target: e.name, campaignId: camp.id });
     return Response.json({ ok: true, ...out, view: playerView(e, mine(u, camp)) });
   }
 
@@ -105,6 +116,7 @@ export function encounterStore(db: Database, look: Lookup) {
         if (cur && cur.updatedAt !== next.updatedAt) return Response.json(cur, { status: 409 });
         const saved: Encounter = { ...next, campaignId: camp.id, marks: cur?.marks ?? [] };
         save(saved);
+        audit(u, { ...encounterChange(cur, saved), target: saved.name, campaignId: camp.id });
         return Response.json(saved);
       }
       if (req.method === "DELETE") {
@@ -113,9 +125,43 @@ export function encounterStore(db: Database, look: Lookup) {
         if (!camp || !isDm(u, camp)) return err("Only the DM can delete encounters.", 403);
         remove.run(id);
         look.changed(cur.campaignId);
+        audit(u, { action: "Deleted encounter", target: cur.name, campaignId: cur.campaignId });
         return Response.json({ ok: true });
       }
       return null;
     },
   };
+}
+
+const STATE_ACTION = { draft: "Reset encounter", open: "Started encounter", done: "Ended encounter" } as const;
+
+export function encounterChange(before: Encounter | null, after: Encounter): { action: string; detail?: string } {
+  if (!before) return { action: "Created encounter" };
+  if (before.state !== after.state)
+    return { action: before.state === "done" && after.state === "open" ? "Ran encounter again" : STATE_ACTION[after.state] };
+  const was = new Map(before.enemies.map((x) => [x.id, x]));
+  const now = new Map(after.enemies.map((x) => [x.id, x]));
+  const parts: string[] = [];
+  const added = after.enemies.filter((x) => !was.has(x.id)).map((x) => x.name);
+  const removed = before.enemies.filter((x) => !now.has(x.id)).map((x) => x.name);
+  if (added.length) parts.push(`Added ${added.join(", ")}`);
+  if (removed.length) parts.push(`Removed ${removed.join(", ")}`);
+  for (const x of after.enemies) {
+    const old = was.get(x.id);
+    if (!old) continue;
+    if (old.hp !== x.hp) parts.push(`${x.name}: ${old.hp} to ${x.hp} hit points`);
+    const gained = x.conditions.filter((c) => !old.conditions.includes(c));
+    const lost = old.conditions.filter((c) => !x.conditions.includes(c));
+    if (gained.length) parts.push(`${x.name} is ${gained.join(", ")}`);
+    if (lost.length) parts.push(`${x.name} is no longer ${lost.join(", ")}`);
+    if (!!old.hidden !== !!x.hidden) parts.push(`${x.name} is ${x.hidden ? "hidden" : "shown"}`);
+  }
+  if (before.turn !== after.turn) {
+    const slot = after.order?.find((o) => o.id === after.turn);
+    const name = after.enemies.find((x) => x.id === after.turn)?.name ?? slot?.name;
+    parts.push(name ? `Turn: ${name}` : "Turn cleared");
+  }
+  if (JSON.stringify(before.order ?? []) !== JSON.stringify(after.order ?? [])) parts.push("Changed initiative");
+  if (before.name !== after.name) parts.push(`Renamed from ${before.name}`);
+  return parts.length ? { action: "Changed encounter", detail: parts.join(". ") } : { action: "Edited encounter" };
 }
