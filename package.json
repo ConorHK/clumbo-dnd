@@ -1,6 +1,7 @@
 {
   "name": "clumbo-dnd",
   "private": true,
+  "type": "module",
   "scripts": {
     "dev": "vite",
     "dev:api": "PORT=8124 bun --watch server.ts",
